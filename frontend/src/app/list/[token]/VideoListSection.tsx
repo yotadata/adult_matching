@@ -622,7 +622,9 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <X size={16} />
         </button>
 
-        <div className="relative w-full aspect-video bg-black overflow-hidden">
+        {/* padding-top: 56.25% で 16:9 を確保（aspect-video は絶対配置の子のみだと高さゼロになる） */}
+        <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
+        <div className="absolute inset-0 bg-black overflow-hidden">
           {/* サムネイル＋Playボタン（未再生時） */}
           {!started && (
             <div
@@ -663,6 +665,7 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
               className="absolute inset-0 w-full h-full"
             />
           )}
+        </div>
         </div>
 
         <div className="p-3 flex items-center justify-between gap-3">
