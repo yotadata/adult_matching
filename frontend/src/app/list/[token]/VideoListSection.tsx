@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -592,18 +592,14 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 }
 
 function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliateUrl: string; onClose: () => void }) {
-  const [showVideo, setShowVideo] = useState(false);
-  const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // ユーザーが▶をクリックして初めて再生開始
+  const [started, setStarted] = useState(false);
   const thumb = getThumb(video);
   const embed = resolveEmbedUrl({
     source: video.source,
     externalId: video.external_id,
     sampleVideoUrl: video.sample_video_url,
   });
-
-  useEffect(() => {
-    return () => { if (overlayTimer.current) clearTimeout(overlayTimer.current); };
-  }, []);
 
   return (
     <div
@@ -621,41 +617,48 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <X size={16} />
         </button>
 
-        <div className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
-          {!showVideo && (
-            <div
-              className="absolute inset-0 flex items-center justify-center z-10 cursor-pointer"
-              style={{ backgroundImage: thumb ? `url(${thumb})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}
-              onClick={() => setShowVideo(true)}
-            >
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <Play className="text-white w-14 h-14 opacity-80" fill="white" />
+        {/* padding-top: 56.25% で 16:9 の高さを確保（子が全て absolute でも潰れない） */}
+        <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
+          <div className="absolute inset-0 bg-black overflow-hidden">
+            {/* 未再生: サムネイル＋▶ */}
+            {!started && (
+              <div
+                className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundImage: thumb ? `url(${thumb})` : undefined,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  backgroundColor: '#111',
+                }}
+                onClick={() => setStarted(true)}
+              >
+                <div className="absolute inset-0 bg-black/40" />
+                <div className="relative z-10 w-16 h-16 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 transition-colors">
+                  <Play className="text-white w-8 h-8 ml-1" fill="white" />
+                </div>
               </div>
-            </div>
-          )}
-          {embed?.type === 'mp4' ? (
-            <video
-              src={embed.url}
-              controls
-              autoPlay
-              playsInline
-              onCanPlay={() => setShowVideo(true)}
-              className="absolute inset-0 w-full h-full bg-black"
-            />
-          ) : embed?.type === 'iframe' ? (
-            <iframe
-              src={embed.url}
-              frameBorder="0"
-              scrolling="no"
-              referrerPolicy="no-referrer"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              loading="eager"
-              onLoad={() => {
-                overlayTimer.current = setTimeout(() => setShowVideo(true), 1500);
-              }}
-              className="absolute inset-0 w-full h-full"
-            />
-          ) : null}
+            )}
+            {started && embed?.type === 'mp4' && (
+              <video
+                src={embed.url}
+                controls
+                autoPlay
+                playsInline
+                className="absolute inset-0 w-full h-full bg-black"
+              />
+            )}
+            {started && embed?.type === 'iframe' && (
+              <iframe
+                src={embed.url}
+                frameBorder="0"
+                scrolling="no"
+                referrerPolicy="no-referrer"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                loading="eager"
+                className="absolute inset-0 w-full h-full"
+              />
+            )}
+          </div>
         </div>
 
         <div className="p-3 flex items-center justify-between gap-3">
