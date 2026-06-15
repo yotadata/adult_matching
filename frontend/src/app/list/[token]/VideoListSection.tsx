@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -592,8 +592,8 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 }
 
 function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliateUrl: string; onClose: () => void }) {
-  // ユーザーが▶をクリックして初めて再生開始
-  const [started, setStarted] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
+  const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thumb = getThumb(video);
   const embed = resolveEmbedUrl({
     source: video.source,
@@ -601,13 +601,17 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
     sampleVideoUrl: video.sample_video_url,
   });
 
+  useEffect(() => {
+    return () => { if (overlayTimer.current) clearTimeout(overlayTimer.current); };
+  }, []);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-2xl overflow-hidden bg-[#0d1117] shadow-2xl"
+        className="relative w-full max-w-2xl bg-[#0d1117] rounded-2xl border border-[#30363d] shadow-xl flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         <button
@@ -617,48 +621,49 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <X size={16} />
         </button>
 
-        {/* padding-top: 56.25% で 16:9 の高さを確保（子が全て absolute でも潰れない） */}
-        <div className="relative w-full" style={{ paddingTop: '56.25%' }}>
-          <div className="absolute inset-0 bg-black overflow-hidden">
-            {/* 未再生: サムネイル＋▶ */}
-            {!started && (
-              <div
-                className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
-                style={{
-                  backgroundImage: thumb ? `url(${thumb})` : undefined,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  backgroundColor: '#111',
-                }}
-                onClick={() => setStarted(true)}
-              >
-                <div className="absolute inset-0 bg-black/40" />
-                <div className="relative z-10 w-16 h-16 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 transition-colors">
-                  <Play className="text-white w-8 h-8 ml-1" fill="white" />
-                </div>
+        {/* グリッドと同じ 4:3 動画エリア */}
+        <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
+          {showVideo === false && (
+            <div
+              className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
+              style={{
+                backgroundImage: thumb ? `url(${thumb})` : undefined,
+                backgroundColor: thumb ? undefined : '#1f2937',
+              }}
+              onClick={() => setShowVideo(true)}
+            >
+              <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+                <Play className="text-white w-16 h-16 opacity-80" fill="white" />
               </div>
-            )}
-            {started && embed?.type === 'mp4' && (
-              <video
-                src={embed.url}
-                controls
-                autoPlay
-                playsInline
-                className="absolute inset-0 w-full h-full bg-black"
-              />
-            )}
-            {started && embed?.type === 'iframe' && (
-              <iframe
-                src={embed.url}
-                frameBorder="0"
-                scrolling="no"
-                referrerPolicy="no-referrer"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                loading="eager"
-                className="absolute inset-0 w-full h-full"
-              />
-            )}
-          </div>
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-white/80 bg-black/40 px-2 py-0.5 rounded whitespace-nowrap">
+                注: 再生には最大2回のクリックが必要な場合があります
+              </div>
+            </div>
+          )}
+          {embed?.type === 'mp4' ? (
+            <video
+              src={embed.url}
+              controls
+              autoPlay
+              playsInline
+              onCanPlay={() => setShowVideo(true)}
+              className="absolute top-0 left-0 w-full h-full bg-black"
+            />
+          ) : embed?.type === 'iframe' ? (
+            <iframe
+              scrolling="no"
+              referrerPolicy="no-referrer"
+              src={embed.url}
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+              loading="eager"
+              onLoad={() => {
+                if (overlayTimer.current) clearTimeout(overlayTimer.current);
+                overlayTimer.current = setTimeout(() => setShowVideo(true), 1500);
+              }}
+              className="absolute top-0 left-0 w-full h-full overflow-hidden"
+            />
+          ) : null}
         </div>
 
         <div className="p-3 flex items-center justify-between gap-3">
