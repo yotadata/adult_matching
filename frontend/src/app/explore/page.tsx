@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
+import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
 
 type Video = {
   id: string;
@@ -283,6 +284,10 @@ function ExplorePageInner() {
 
   const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [popularTags, setPopularTags] = useState<Tag[]>([]);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [selectedPerformer, setSelectedPerformer] = useState<FacetOption | null>(null);
+  const [selectedMaker, setSelectedMaker] = useState<FacetOption | null>(null);
+  const [selectedSeries, setSelectedSeries] = useState<FacetOption | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [lists, setLists] = useState<PublicList[]>([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -318,12 +323,22 @@ function ExplorePageInner() {
     });
   }, []);
 
-  const fetchVideos = useCallback(async (q: string, tag: Tag | null, newOffset: number, append = false) => {
+  const fetchVideos = useCallback(async (
+    q: string,
+    tag: Tag | null,
+    performer: FacetOption | null,
+    maker: FacetOption | null,
+    series: FacetOption | null,
+    newOffset: number,
+    append = false,
+  ) => {
     setLoading(true);
     const { data } = await supabase.rpc('explore_videos', {
       p_query: q.trim() || null,
       p_tag_id: tag?.id ?? null,
-      p_performer_id: null,
+      p_performer_id: performer?.id ?? null,
+      p_maker: maker?.name ?? null,
+      p_series: series?.name ?? null,
       p_limit: LIMIT,
       p_offset: newOffset,
     });
@@ -337,14 +352,14 @@ function ExplorePageInner() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setOffset(0);
-      fetchVideos(query, selectedTag, 0, false);
+      fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, 0, false);
     }, 400);
-  }, [query, selectedTag, fetchVideos]);
+  }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, fetchVideos]);
 
   const handleLoadMore = () => {
     const next = offset + LIMIT;
     setOffset(next);
-    fetchVideos(query, selectedTag, next, true);
+    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, next, true);
   };
 
   const handleAddToList = useCallback(async (videoId: string) => {
@@ -403,7 +418,7 @@ function ExplorePageInner() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="タイトル・品番で検索"
+            placeholder="タイトル・品番・メーカー・シリーズで検索（スペース区切りで複数語）"
             className="flex-1 bg-transparent text-sm text-[#e6edf3] placeholder-[#484f58] outline-none"
           />
           {query && <button onClick={() => setQuery('')} className="text-[#656d76] hover:text-white"><X size={14} /></button>}
@@ -425,6 +440,46 @@ function ExplorePageInner() {
             </button>
           ))}
         </div>
+
+        <button
+          onClick={() => setShowAdvanced((v) => !v)}
+          className="flex items-center gap-1 text-xs font-bold text-[#8b949e] hover:text-[#e6edf3]"
+        >
+          <ChevronDown size={12} className={`transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+          詳細検索
+        </button>
+        {showAdvanced && (
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <FacetSearchInput
+              category="tag"
+              label="タグ"
+              placeholder="タグ名で検索"
+              selected={selectedTag}
+              onSelect={(opt) => setSelectedTag(opt as Tag | null)}
+            />
+            <FacetSearchInput
+              category="performer"
+              label="女優名"
+              placeholder="女優名で検索"
+              selected={selectedPerformer}
+              onSelect={setSelectedPerformer}
+            />
+            <FacetSearchInput
+              category="maker"
+              label="メーカー"
+              placeholder="メーカー名で検索"
+              selected={selectedMaker}
+              onSelect={setSelectedMaker}
+            />
+            <FacetSearchInput
+              category="series"
+              label="シリーズ"
+              placeholder="シリーズ名で検索"
+              selected={selectedSeries}
+              onSelect={setSelectedSeries}
+            />
+          </div>
+        )}
       </div>
 
       {/* グリッド（5列） */}
