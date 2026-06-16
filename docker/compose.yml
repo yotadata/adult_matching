@@ -75,6 +75,27 @@ services:
       retries: 20
       start_period: 5s
 
+  db-migrate:
+    image: postgres:15-alpine
+    platform: linux/amd64
+    container_name: supabase_db_migrate
+    restart: "no"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    env_file:
+      - ./env/dev.env
+    environment:
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - ../supabase/migrations:/migrations:ro
+    command: >-
+      sh -eu -c '
+      until pg_isready -h db -p 5432 -U postgres; do sleep 1; done;
+      for f in $$(ls /migrations/*.sql | sort); do
+        echo "Applying $$f";
+        psql -h db -U postgres -v ON_ERROR_STOP=1 -f "$$f" || exit 1;
+      done'
 
   rest:
     image: postgrest/postgrest:v13.0.7
@@ -284,6 +305,22 @@ services:
     volumes:
       - ../supabase/functions:/home/deno/functions:ro
     command: ["start", "--main-service", "/home/deno/functions/embed-user", "--port", "9004"]
+
+  edge-videos-grid:
+    image: supabase/edge-runtime:v1.69.11
+    platform: linux/amd64
+    container_name: supabase_edge_videos_grid
+    restart: unless-stopped
+    depends_on:
+      - rest
+      - auth
+    environment:
+      - SUPABASE_URL=http://kong:8000
+      - SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - VERIFY_JWT=false
+    volumes:
+      - ../supabase/functions:/home/deno/functions:ro
+    command: ["start", "--main-service", "/home/deno/functions/videos-grid", "--port", "9005"]
 
   meta:
     image: supabase/postgres-meta:v0.80.0
