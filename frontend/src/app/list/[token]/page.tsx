@@ -296,6 +296,10 @@ export default async function PublicListPage(
           >
             自分のリストを作る
           </Link>
+          <div className="mt-6 space-y-1">
+            <p className="text-[11px] text-[#484f58]">本ページの作品リンクには広告（アフィリエイトリンク）が含まれます。</p>
+            <p className="text-[11px] text-[#484f58]">本サービスはアダルトコンテンツ（18歳未満閲覧禁止）を取り扱っています。</p>
+          </div>
         </div>
       </div>
     </div>
