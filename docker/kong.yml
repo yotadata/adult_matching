@@ -8,7 +8,7 @@ services:
       - name: cors
         config:
           origins:
-            - "http://localhost:3000"
+            - "http://localhost:3002"
           methods:
             - GET
             - POST
@@ -37,7 +37,7 @@ services:
         config:
           add:
             headers:
-              - "Access-Control-Allow-Origin: http://localhost:3000"
+              - "Access-Control-Allow-Origin: http://localhost:3002"
               - "Access-Control-Allow-Credentials: true"
               - "Access-Control-Allow-Headers: Authorization, Content-Type, apikey, x-client-info, X-Client-Info, x-supabase-api-version, X-Supabase-Api-Version, X-Requested-With, Prefer, Range"
               - "Vary: Origin"
@@ -73,6 +73,13 @@ services:
       - name: functions_v1_videos_feed
         paths:
           - /functions/v1/videos-feed
+
+  - name: edge-videos-grid
+    url: http://edge-videos-grid:9005/
+    routes:
+      - name: functions_v1_videos_grid
+        paths:
+          - /functions/v1/videos-grid
 
   - name: edge-ai-recommend
     url: http://edge-ai-recommend:9001/
