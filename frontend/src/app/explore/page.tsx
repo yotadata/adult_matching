@@ -403,7 +403,7 @@ function ExplorePageInner() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="タイトル・品番で検索"
+            placeholder="タイトル・品番・メーカー・シリーズで検索（スペース区切りで複数語）"
             className="flex-1 bg-transparent text-sm text-[#e6edf3] placeholder-[#484f58] outline-none"
           />
           {query && <button onClick={() => setQuery('')} className="text-[#656d76] hover:text-white"><X size={14} /></button>}
