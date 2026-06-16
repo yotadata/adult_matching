@@ -64,14 +64,11 @@ export default async function UserListsPage(
   const data = await fetchUserLists(username);
   if (!data) notFound();
 
+  const totalLikes = data.lists.reduce((sum, l) => sum + (l.like_count ?? 0), 0);
+
   return (
     <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
-
-        {/* ナビ */}
-        <Link href="/grid" className="text-xs text-[#656d76] hover:text-[#8b949e] transition-colors mb-6 inline-block">
-          ← 性癖ラボへ戻る
-        </Link>
 
         {/* ヘッダー（キュレータープロフィール） */}
         <div className="mb-8 flex items-start gap-4">
@@ -99,7 +96,7 @@ export default async function UserListsPage(
               <p className="text-sm text-[#8b949e] leading-relaxed mb-2 whitespace-pre-wrap">{data.bio}</p>
             )}
             <div className="flex items-center gap-3 flex-wrap">
-              <p className="text-xs text-[#656d76]">{data.lists.length}件のリスト</p>
+              <p className="text-xs text-[#656d76]">{data.lists.length}件のリスト ・ いいね{totalLikes}</p>
               {data.x_url && (
                 <a
                   href={data.x_url}

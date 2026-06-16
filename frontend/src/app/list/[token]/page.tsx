@@ -48,6 +48,8 @@ type ListData = {
   list_type: 'liked' | 'custom';
   view_count: number;
   like_count: number;
+  curator_list_count: number;
+  curator_total_likes: number;
   videos: Video[];
   tags: TagStat[];
   performers: PerformerStat[];
@@ -160,10 +162,29 @@ export default async function PublicListPage(
     <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
-        {/* ナビ */}
-        <Link href="/grid" className="text-xs text-[#656d76] hover:text-[#8b949e] transition-colors mb-6 inline-block">
-          ← 性癖ラボへ戻る
-        </Link>
+        {/* 作者のリスト一覧へ */}
+        {data.username && (
+          <Link
+            href={`/u/${data.username}`}
+            className="flex items-center justify-between gap-3 mb-6 px-4 py-3 rounded-xl bg-[#161b22] border border-[#30363d] hover:border-violet-500/50 hover:bg-[#1c2128] transition-all group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-violet-500/20 border border-violet-500/30 flex items-center justify-center shrink-0 text-sm">
+                {name?.charAt(0) ?? '?'}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-[#656d76]">作成者</p>
+                <p className="text-sm font-bold text-[#e6edf3] truncate">{name}</p>
+                <p className="text-[11px] text-[#656d76]">
+                  {data.curator_list_count}件のリスト ・ いいね{data.curator_total_likes}
+                </p>
+              </div>
+            </div>
+            <span className="text-xs text-[#656d76] group-hover:text-violet-400 transition-colors shrink-0">
+              他のリストを見る →
+            </span>
+          </Link>
+        )}
 
         {/* ヘッダー */}
         <div className="mb-6 flex items-start justify-between gap-4">
@@ -198,27 +219,6 @@ export default async function PublicListPage(
             <CopyLinkButton url={pageUrl} />
           </div>
         </div>
-
-        {/* 作者のリスト一覧へ */}
-        {data.username && (
-          <Link
-            href={`/u/${data.username}`}
-            className="flex items-center justify-between gap-3 mb-8 px-4 py-3 rounded-xl bg-[#161b22] border border-[#30363d] hover:border-violet-500/50 hover:bg-[#1c2128] transition-all group"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-violet-500/20 border border-violet-500/30 flex items-center justify-center shrink-0 text-sm">
-                {name?.charAt(0) ?? '?'}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-[#656d76]">作成者</p>
-                <p className="text-sm font-bold text-[#e6edf3] truncate">{name}</p>
-              </div>
-            </div>
-            <span className="text-xs text-[#656d76] group-hover:text-violet-400 transition-colors shrink-0">
-              他のリストを見る →
-            </span>
-          </Link>
-        )}
 
         {/* 編集モード（オーナーのみ） */}
         <ListEditMode
