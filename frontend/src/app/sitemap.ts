@@ -117,9 +117,9 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
     while (true) {
       const from = page * PAGE_SIZE;
       const { data, error } = await supabaseAdmin
-        .from('lists')
+        .from('public_lists')
         .select('token, updated_at')
-        .eq('is_public', true)
+        .eq('is_active', true)
         .order('updated_at', { ascending: false })
         .range(from, from + PAGE_SIZE - 1);
       if (error || !data || data.length === 0) break;
@@ -141,9 +141,9 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
   if (id === '5') {
     // 公開リストを持つ user_id を一括取得し、profiles ビューで username を解決する
     const { data: listUsers, error: listError } = await supabaseAdmin
-      .from('lists')
+      .from('public_lists')
       .select('user_id')
-      .eq('is_public', true);
+      .eq('is_active', true);
     if (listError || !listUsers) return [];
 
     const userIds = [...new Set(listUsers.map((l) => l.user_id))];
