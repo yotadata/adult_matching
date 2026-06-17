@@ -7,6 +7,7 @@ import {
   ShieldOff, Search, Plus, ChevronDown, ChevronUp, Edit3, Key, Trash2, User,
 } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabase';
 
@@ -21,6 +22,7 @@ type ExcludedTag = { tag_id: string; name: string };
 type CuratorProfile = { bio: string; x_url: string; affiliate_fanza_id: string; affiliate_mgs_id: string };
 
 const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpen, onClose }) => {
+  const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string>('');
@@ -228,7 +230,7 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
       if (error) console.error('signOut error:', error.message);
     } catch (e) { console.error('logout exception', e); }
     onClose();
-    try { if (typeof window !== 'undefined') window.location.assign('/swipe'); } catch {}
+    try { if (typeof window !== 'undefined') window.location.assign(pathname); } catch {}
   };
 
   const likeRate = likeCount !== null && totalCount ? Math.round((likeCount / totalCount) * 100) : null;
