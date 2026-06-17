@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_supabase_supabase__apply_migration",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash scripts/db_sync_repair_list.sh && echo '⚠️ apply_migration を実行しました。supabase/migrations/ に _remote_only_stub.sql を作成してコミットに含めてください。'"
+          }
+        ]
+      }
+    ]
+  }
+}
