@@ -115,7 +115,7 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
   const addedToList = addToListId ? (addedToListIds?.has(video.id) ?? false) : false;
 
   return (
-    <div className="break-inside-avoid mb-2 relative group">
+    <div className="relative group">
       <div
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
@@ -487,19 +487,23 @@ function ExplorePageInner() {
         {videos.length === 0 && !loading ? (
           <p className="text-center text-[#656d76] py-20 text-sm">見つかりませんでした</p>
         ) : (
-          <div className="[column-count:2] sm:[column-count:3] lg:[column-count:5] [column-gap:8px]">
-            {videos.map((video) => (
-              <VideoCard
-                key={video.id}
-                video={video}
-                likedIds={likedIds}
-                onLike={handleLike}
-                lists={lists}
-                onClick={setModalVideo}
-                addToListId={addToListId}
-                addedToListIds={addedToListIds}
-                onAddToList={handleAddToList}
-              />
+          <div className="flex gap-2">
+            {[0, 1, 2].map((ci) => (
+              <div key={ci} className="flex-1 flex flex-col gap-2">
+                {videos.filter((_, i) => i % 3 === ci).map((video) => (
+                  <VideoCard
+                    key={video.id}
+                    video={video}
+                    likedIds={likedIds}
+                    onLike={handleLike}
+                    lists={lists}
+                    onClick={setModalVideo}
+                    addToListId={addToListId}
+                    addedToListIds={addedToListIds}
+                    onAddToList={handleAddToList}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         )}
