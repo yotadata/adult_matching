@@ -28,14 +28,19 @@ export default function VideoSearchModal({ listId, onClose, onAdded }: VideoSear
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [addingId, setAddingId] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const handleSearch = useCallback((q: string) => {
     setQuery(q);
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (abortRef.current) abortRef.current.abort();
     if (!q.trim()) { setResults([]); return; }
     debounceRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      abortRef.current = controller;
       setSearching(true);
       const { data } = await supabase.rpc('search_videos', { p_query: q.trim(), p_limit: 20 });
+      if (controller.signal.aborted) return;
       setResults((data as SearchResult[] | null) ?? []);
       setSearching(false);
     }, 400);
