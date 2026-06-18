@@ -35,6 +35,13 @@ jobs:
           echo "Linking to project: $PROJECT_REF"
           supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
 
+      - name: Repair remote-only migrations
+        working-directory: supabase
+        run: |
+          for v in 20260618140047; do
+            supabase migration repair --status reverted "$v" || true
+          done
+
       - name: Push migrations (push to main)
         if: github.event_name == 'push'
         working-directory: supabase
