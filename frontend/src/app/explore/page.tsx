@@ -298,6 +298,17 @@ function ExplorePageInner() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const LIMIT = 30;
 
+  const [colCount, setColCount] = useState(2);
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      setColCount(w >= 1024 ? 5 : w >= 640 ? 3 : 2);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -488,9 +499,9 @@ function ExplorePageInner() {
           <p className="text-center text-[#656d76] py-20 text-sm">見つかりませんでした</p>
         ) : (
           <div className="flex gap-2">
-            {[0, 1, 2].map((ci) => (
+            {Array.from({ length: colCount }, (_, ci) => (
               <div key={ci} className="flex-1 flex flex-col gap-2">
-                {videos.filter((_, i) => i % 3 === ci).map((video) => (
+                {videos.filter((_, i) => i % colCount === ci).map((video) => (
                   <VideoCard
                     key={video.id}
                     video={video}
