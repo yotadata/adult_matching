@@ -296,6 +296,7 @@ function ExplorePageInner() {
   const [modalVideo, setModalVideo] = useState<Video | null>(null);
   const [addedToListIds, setAddedToListIds] = useState<Set<string>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const LIMIT = 30;
 
   const [colCount, setColCount] = useState(2);
@@ -343,6 +344,9 @@ function ExplorePageInner() {
     newOffset: number,
     append = false,
   ) => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     const { data } = await supabase.rpc('explore_videos', {
       p_query: q.trim() || null,
@@ -353,6 +357,7 @@ function ExplorePageInner() {
       p_limit: LIMIT,
       p_offset: newOffset,
     });
+    if (controller.signal.aborted) return;
     const results = (data as Video[] | null) ?? [];
     setVideos((prev) => append ? [...prev, ...results] : results);
     setHasMore(results.length === LIMIT);
