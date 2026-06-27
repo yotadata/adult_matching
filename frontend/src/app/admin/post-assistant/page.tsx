@@ -154,6 +154,7 @@ export default function PostAssistantPage() {
               {selectedImageUrl && (
                 <ImageEditor
                   imageUrl={selectedImageUrl}
+                  token={token}
                   onBack={() => setSelectedImageUrl(null)}
                 />
               )}
@@ -170,7 +171,7 @@ export default function PostAssistantPage() {
 }
 
 // ------- 黒帯エディタ -------
-function ImageEditor({ imageUrl, onBack }: { imageUrl: string; onBack: () => void }) {
+function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: string | null; onBack: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const cachedImg = useRef<HTMLImageElement | null>(null);
@@ -180,23 +181,33 @@ function ImageEditor({ imageUrl, onBack }: { imageUrl: string; onBack: () => voi
   const [bars, setBars] = useState<BlackBar[]>([]);
   const [imgLoaded, setImgLoaded] = useState(false);
 
-  // 画像を1回だけロードしてキャッシュ
+  // 画像を1回だけロードしてキャッシュ（CORSを避けるためプロキシ経由）
   useEffect(() => {
+    if (!token) return;
     setImgLoaded(false);
     setBars([]);
     currentBarRef.current = null;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      cachedImg.current = img;
-      setImgLoaded(true);
-    };
-    img.src = imageUrl;
-  }, [imageUrl]);
+
+    const proxyUrl = `/api/admin/proxy-image?url=${encodeURIComponent(imageUrl)}`;
+
+    fetch(proxyUrl, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.blob())
+      .then(blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          cachedImg.current = img;
+          setImgLoaded(true);
+          URL.revokeObjectURL(objectUrl);
+        };
+        img.src = objectUrl;
+      })
+      .catch(console.error);
+  }, [imageUrl, token]);
 
   const redraw = useCallback((barsToRender: BlackBar[], cur: BlackBar | null) => {
     const canvas = canvasRef.current;
