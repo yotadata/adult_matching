@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image } from 'lucide-react';
+import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image as ImageIcon } from 'lucide-react';
 
 // ------- 型 -------
 interface VideoResult {
@@ -161,7 +161,7 @@ export default function PostAssistantPage() {
                           : 'border-transparent text-gray-500 hover:text-gray-300'
                       }`}
                     >
-                      <Image size={12} /> サンプル画像
+                      <ImageIcon size={12} /> サンプル画像
                     </button>
                   </div>
 
