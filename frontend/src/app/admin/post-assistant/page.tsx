@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image as ImageIcon } from 'lucide-react';
+import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image as ImageIcon, List, TrendingUp, Clock } from 'lucide-react';
 
 // ------- 型 -------
+interface AdminList {
+  id: string;
+  title: string | null;
+  list_type: string;
+}
+
 interface VideoResult {
   id: string;
   title: string;
@@ -25,6 +31,8 @@ interface BlackBar {
   h: number;
 }
 
+type SortMode = 'newest' | 'fanza_rank' | 'list';
+
 // ------- メインコンポーネント -------
 export default function PostAssistantPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -34,6 +42,9 @@ export default function PostAssistantPage() {
   const [selectedVideo, setSelectedVideo] = useState<VideoResult | null>(null);
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
   const [tab, setTab] = useState<'images' | 'video'>('images');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
+  const [adminLists, setAdminLists] = useState<AdminList[]>([]);
+  const [selectedListId, setSelectedListId] = useState<string>('');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -41,11 +52,22 @@ export default function PostAssistantPage() {
     });
   }, []);
 
+  // 管理者リスト取得
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/admin/lists', { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(j => setAdminLists(j.lists ?? []))
+      .catch(console.error);
+  }, [token]);
+
   const search = useCallback(async () => {
     if (!token) return;
     setSearching(true);
     try {
-      const res = await fetch(`/api/admin/videos?q=${encodeURIComponent(query)}&limit=30`, {
+      const params = new URLSearchParams({ q: query, limit: '30', sort: sortMode });
+      if (sortMode === 'list' && selectedListId) params.set('list_id', selectedListId);
+      const res = await fetch(`/api/admin/videos?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -53,11 +75,11 @@ export default function PostAssistantPage() {
     } finally {
       setSearching(false);
     }
-  }, [token, query]);
+  }, [token, query, sortMode, selectedListId]);
 
   useEffect(() => {
     if (token) search();
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, sortMode, selectedListId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectVideo = (v: VideoResult) => {
     setSelectedVideo(v);
@@ -72,6 +94,42 @@ export default function PostAssistantPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6">
         {/* 左パネル: 動画検索 */}
         <div className="flex flex-col gap-4">
+          {/* ソートモード切り替え */}
+          <div className="flex gap-1 rounded-lg bg-gray-800 p-1">
+            {([
+              { mode: 'newest', label: '最新', icon: <Clock size={11} /> },
+              { mode: 'fanza_rank', label: '人気順', icon: <TrendingUp size={11} /> },
+              { mode: 'list', label: 'リスト', icon: <List size={11} /> },
+            ] as const).map(({ mode, label, icon }) => (
+              <button
+                key={mode}
+                onClick={() => setSortMode(mode)}
+                className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${
+                  sortMode === mode ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                {icon}{label}
+              </button>
+            ))}
+          </div>
+
+          {/* リスト選択 */}
+          {sortMode === 'list' && (
+            <select
+              value={selectedListId}
+              onChange={e => setSelectedListId(e.target.value)}
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
+            >
+              <option value="">リストを選択...</option>
+              {adminLists.map(l => (
+                <option key={l.id} value={l.id}>
+                  {l.title ?? (l.list_type === 'liked' ? 'いいねリスト' : '無題')}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* 検索ボックス */}
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -220,19 +278,27 @@ export default function PostAssistantPage() {
 // ------- 動画キャプチャ -------
 function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (dataUrl: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [captureError, setCaptureError] = useState(false);
 
   const capture = () => {
     const video = videoRef.current;
     if (!video) return;
+    setCaptureError(false);
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')!.drawImage(video, 0, 0);
-    // dataURL → Blob URL に変換して ImageEditor に渡す
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      onCapture(URL.createObjectURL(blob));
-    }, 'image/jpeg', 0.92);
+    try {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        onCapture(URL.createObjectURL(blob));
+      }, 'image/jpeg', 0.92);
+    } catch (e) {
+      // crossOrigin なしで読み込んだ動画は canvas が tainted になりキャプチャ不可
+      if (e instanceof DOMException && e.name === 'SecurityError') {
+        setCaptureError(true);
+      }
+    }
   };
 
   return (
@@ -243,7 +309,6 @@ function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (d
           ref={videoRef}
           src={videoUrl}
           controls
-          crossOrigin="anonymous"
           className="w-full"
           preload="metadata"
         />
@@ -254,6 +319,11 @@ function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (d
       >
         <Camera size={14} /> 現在のフレームをキャプチャ
       </button>
+      {captureError && (
+        <p className="text-xs text-yellow-400">
+          この動画はキャプチャできません（CORSポリシー）。上の「サンプル画像」タブの静止画をご利用ください。
+        </p>
+      )}
       <p className="text-[11px] text-gray-600">
         動画を一時停止したい場所でキャプチャボタンを押してください。
       </p>
