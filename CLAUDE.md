@@ -89,39 +89,16 @@ Supabase ダッシュボードや MCP (`apply_migration`) でリモートに直�
 
 #### 毎回やること（リモート直接適用のたびに）
 
-1. **stub ファイルを作成する**
+**stub ファイルを作成してコミットするだけでよい。** CI が自動で repair する。
 
 ```bash
 echo "-- Remote-only migration stub (applied directly to remote)" \
   > supabase/migrations/<timestamp>_remote_only_stub.sql
+git add supabase/migrations/<timestamp>_remote_only_stub.sql
+git commit -m "fix: リモート直接適用マイグレーション <timestamp> のstub追加"
 ```
 
-2. **deploy ワークフローの repair リストに追加する**
-
-`.github/workflows/cicd-deploy-db.yml` の `Repair remote-only migrations` ステップにバージョン番号を追記する。
-
-```yaml
-for v in ... \
-         <timestamp>; do
-```
-
-3. **コミットに含める**
-
-stub ファイルと `cicd-deploy-db.yml` の変更を同じコミットに含める。
-
-#### stub が CI で一度適用されたら repair リストから外す
-
-`repair --status reverted` は `schema_migrations` の行を削除せずステータスを変更するだけのため、stub が CI で適用済み（行が存在する）の状態で再度 repair すると、次の `db push` が同じバージョンを INSERT しようとして `duplicate key` エラーになる。
-
-**stub が CI で正常に適用された（= `db push` が成功した）ことを確認したら、そのバージョンを repair リストから削除する PR を作成する。**
-
-```yaml
-# 削除する
-for v in ... \
-         <timestamp>; do  ← ここから該当バージョンを取り除く
-```
-
-repair リストに残すのは「まだ stub が適用されていない（= CI が一度も通っていない）バージョン」だけにする。
+CI（`apprelease-release.yml` / `cicd-deploy-db.yml`）は `*_remote_only_stub.sql` ファイルを自動検出して `repair --status reverted` を実行するため、**YAML を手動編集する必要はない。**
 
 #### なぜ必要か
 

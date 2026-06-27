@@ -154,6 +154,7 @@ export default function PostAssistantPage() {
               {selectedImageUrl && (
                 <ImageEditor
                   imageUrl={selectedImageUrl}
+                  token={token}
                   onBack={() => setSelectedImageUrl(null)}
                 />
               )}
@@ -170,54 +171,60 @@ export default function PostAssistantPage() {
 }
 
 // ------- 黒帯エディタ -------
-function ImageEditor({ imageUrl, onBack }: { imageUrl: string; onBack: () => void }) {
+function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: string | null; onBack: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const cachedImg = useRef<HTMLImageElement | null>(null);
+  const drawingRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const currentBarRef = useRef<BlackBar | null>(null);
   const [bars, setBars] = useState<BlackBar[]>([]);
-  const [drawing, setDrawing] = useState(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
-  const [currentBar, setCurrentBar] = useState<BlackBar | null>(null);
-  const [imgSize, setImgSize] = useState({ w: 0, h: 0 });
-  const [canvasScale, setCanvasScale] = useState(1);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
-  // 画像を Canvas に描画
+  // 画像を1回だけロードしてキャッシュ（CORSを避けるためプロキシ経由）
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      setImgSize({ w: img.naturalWidth, h: img.naturalHeight });
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(img, 0, 0);
-      setBars([]);
-      setCurrentBar(null);
-    };
-    img.src = imageUrl;
-  }, [imageUrl]);
+    if (!token) return;
+    setImgLoaded(false);
+    setBars([]);
+    currentBarRef.current = null;
 
-  // 黒帯を再描画
-  useEffect(() => {
-    redraw();
-  }, [bars, currentBar]); // eslint-disable-line react-hooks/exhaustive-deps
+    const proxyUrl = `/api/admin/proxy-image?url=${encodeURIComponent(imageUrl)}`;
 
-  const redraw = useCallback(() => {
+    fetch(proxyUrl, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.blob())
+      .then(blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          cachedImg.current = img;
+          setImgLoaded(true);
+          URL.revokeObjectURL(objectUrl);
+        };
+        img.src = objectUrl;
+      })
+      .catch(console.error);
+  }, [imageUrl, token]);
+
+  const redraw = useCallback((barsToRender: BlackBar[], cur: BlackBar | null) => {
     const canvas = canvasRef.current;
-    if (!canvas || imgSize.w === 0) return;
+    const img = cachedImg.current;
+    if (!canvas || !img) return;
     const ctx = canvas.getContext('2d')!;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0);
-      ctx.fillStyle = '#000000';
-      [...bars, ...(currentBar ? [currentBar] : [])].forEach(b => {
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-      });
-    };
-    img.src = imageUrl;
-  }, [imageUrl, bars, currentBar, imgSize]);
+    ctx.drawImage(img, 0, 0);
+    ctx.fillStyle = '#000000';
+    [...barsToRender, ...(cur ? [cur] : [])].forEach(b => {
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    });
+  }, []);
+
+  // barsが確定したタイミングで再描画（ドラッグ中はonMouseMoveで直接描画）
+  useEffect(() => {
+    if (imgLoaded) redraw(bars, null);
+  }, [bars, imgLoaded, redraw]);
 
   // Canvas 上の座標をネイティブ解像度に変換
   const toCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -233,30 +240,34 @@ function ImageEditor({ imageUrl, onBack }: { imageUrl: string; onBack: () => voi
 
   const onMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const pos = toCanvasCoords(e);
-    setDragStart(pos);
-    setDrawing(true);
-    setCurrentBar({ id: crypto.randomUUID(), x: pos.x, y: pos.y, w: 0, h: 0 });
+    drawingRef.current = true;
+    dragStartRef.current = pos;
+    currentBarRef.current = { id: crypto.randomUUID(), x: pos.x, y: pos.y, w: 0, h: 0 };
   };
 
   const onMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!drawing || !dragStart) return;
+    if (!drawingRef.current || !dragStartRef.current) return;
     const pos = toCanvasCoords(e);
-    setCurrentBar({
-      id: currentBar?.id ?? crypto.randomUUID(),
-      x: Math.min(dragStart.x, pos.x),
-      y: Math.min(dragStart.y, pos.y),
-      w: Math.abs(pos.x - dragStart.x),
-      h: Math.abs(pos.y - dragStart.y),
-    });
+    const ds = dragStartRef.current;
+    const bar: BlackBar = {
+      id: currentBarRef.current?.id ?? crypto.randomUUID(),
+      x: Math.min(ds.x, pos.x),
+      y: Math.min(ds.y, pos.y),
+      w: Math.abs(pos.x - ds.x),
+      h: Math.abs(pos.y - ds.y),
+    };
+    currentBarRef.current = bar;
+    redraw(bars, bar);
   };
 
   const onMouseUp = () => {
-    if (currentBar && currentBar.w > 5 && currentBar.h > 5) {
-      setBars(prev => [...prev, currentBar]);
+    const cur = currentBarRef.current;
+    if (cur && cur.w > 5 && cur.h > 5) {
+      setBars(prev => [...prev, cur]);
     }
-    setDrawing(false);
-    setDragStart(null);
-    setCurrentBar(null);
+    drawingRef.current = false;
+    dragStartRef.current = null;
+    currentBarRef.current = null;
   };
 
   const undoLast = () => setBars(prev => prev.slice(0, -1));

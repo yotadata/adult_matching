@@ -33,10 +33,13 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
-      - name: Repair failed migrations
+      - name: Repair remote-only migrations
         working-directory: supabase
         run: |
-          for v in 20260618140047; do
+          # *_remote_only_stub.sql のタイムスタンプを自動検出して repair する
+          for f in migrations/*_remote_only_stub.sql; do
+            [ -f "$f" ] || continue
+            v=$(basename "$f" | cut -c1-14)
             supabase migration repair --status reverted "$v" || true
           done
 
