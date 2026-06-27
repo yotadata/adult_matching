@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight } from 'lucide-react';
+import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image } from 'lucide-react';
 
 // ------- 型 -------
 interface VideoResult {
@@ -14,6 +14,7 @@ interface VideoResult {
   thumbnail_url: string | null;
   distribution_code: string | null;
   product_released_at: string | null;
+  sample_video_url: string | null;
 }
 
 interface BlackBar {
@@ -32,6 +33,7 @@ export default function PostAssistantPage() {
   const [searching, setSearching] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<VideoResult | null>(null);
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
+  const [tab, setTab] = useState<'images' | 'video'>('images');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -57,8 +59,10 @@ export default function PostAssistantPage() {
     if (token) search();
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const selectImage = (url: string) => {
-    setSelectedImageUrl(url);
+  const selectVideo = (v: VideoResult) => {
+    setSelectedVideo(v);
+    setSelectedImageUrl(null);
+    setTab(v.sample_video_url ? 'video' : 'images');
   };
 
   return (
@@ -68,7 +72,6 @@ export default function PostAssistantPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6">
         {/* 左パネル: 動画検索 */}
         <div className="flex flex-col gap-4">
-          {/* 検索ボックス */}
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -90,12 +93,11 @@ export default function PostAssistantPage() {
             </button>
           </div>
 
-          {/* 動画リスト */}
           <div className="flex flex-col gap-2 max-h-[calc(100vh-200px)] overflow-y-auto pr-1">
             {videos.map(v => (
               <button
                 key={v.id}
-                onClick={() => { setSelectedVideo(v); setSelectedImageUrl(null); }}
+                onClick={() => selectVideo(v)}
                 className={`flex gap-3 p-3 rounded-lg border text-left transition-colors ${
                   selectedVideo?.id === v.id
                     ? 'border-purple-500 bg-purple-900/30'
@@ -111,7 +113,14 @@ export default function PostAssistantPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-white font-medium line-clamp-2 leading-tight">{v.title}</p>
                   <p className="text-[11px] text-gray-500 mt-0.5">{v.distribution_code ?? v.external_id ?? '—'}</p>
-                  <p className="text-[11px] text-gray-600">{v.image_urls?.length ?? 0}枚</p>
+                  <div className="flex gap-2 mt-0.5">
+                    {v.sample_video_url && (
+                      <span className="text-[10px] text-green-400 flex items-center gap-0.5">
+                        <Film size={10} /> 動画あり
+                      </span>
+                    )}
+                    <span className="text-[11px] text-gray-600">{v.image_urls?.length ?? 0}枚</span>
+                  </div>
                 </div>
                 <ChevronRight size={14} className="text-gray-600 flex-shrink-0 self-center" />
               </button>
@@ -128,26 +137,64 @@ export default function PostAssistantPage() {
             <>
               <p className="text-sm text-gray-300 font-medium line-clamp-1">{selectedVideo.title}</p>
 
-              {/* サムネイルグリッド */}
               {!selectedImageUrl && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                  {(selectedVideo.image_urls ?? []).map((url, i) => (
+                <>
+                  {/* タブ */}
+                  <div className="flex gap-1 border-b border-gray-700 pb-0">
+                    {selectedVideo.sample_video_url && (
+                      <button
+                        onClick={() => setTab('video')}
+                        className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+                          tab === 'video'
+                            ? 'border-purple-500 text-purple-400'
+                            : 'border-transparent text-gray-500 hover:text-gray-300'
+                        }`}
+                      >
+                        <Film size={12} /> 動画からキャプチャ
+                      </button>
+                    )}
                     <button
-                      key={i}
-                      onClick={() => selectImage(url)}
-                      className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-purple-400 transition-colors aspect-video"
+                      onClick={() => setTab('images')}
+                      className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
+                        tab === 'images'
+                          ? 'border-purple-500 text-purple-400'
+                          : 'border-transparent text-gray-500 hover:text-gray-300'
+                      }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt={`sample ${i + 1}`} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                        <Plus size={20} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <span className="absolute bottom-1 right-1 text-[10px] text-white/70 bg-black/50 px-1 rounded">
-                        {i + 1}
-                      </span>
+                      <Image size={12} /> サンプル画像
                     </button>
-                  ))}
-                </div>
+                  </div>
+
+                  {/* 動画キャプチャタブ */}
+                  {tab === 'video' && selectedVideo.sample_video_url && (
+                    <VideoCapture
+                      videoUrl={selectedVideo.sample_video_url}
+                      onCapture={setSelectedImageUrl}
+                    />
+                  )}
+
+                  {/* 静止画タブ */}
+                  {tab === 'images' && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                      {(selectedVideo.image_urls ?? []).map((url, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setSelectedImageUrl(url)}
+                          className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-purple-400 transition-colors aspect-video"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt={`sample ${i + 1}`} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                            <Plus size={20} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                          <span className="absolute bottom-1 right-1 text-[10px] text-white/70 bg-black/50 px-1 rounded">
+                            {i + 1}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
 
               {/* 黒帯エディタ */}
@@ -170,6 +217,50 @@ export default function PostAssistantPage() {
   );
 }
 
+// ------- 動画キャプチャ -------
+function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (dataUrl: string) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const capture = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')!.drawImage(video, 0, 0);
+    // dataURL → Blob URL に変換して ImageEditor に渡す
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      onCapture(URL.createObjectURL(blob));
+    }, 'image/jpeg', 0.92);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="relative rounded-xl overflow-hidden border border-gray-700 bg-black">
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <video
+          ref={videoRef}
+          src={videoUrl}
+          controls
+          crossOrigin="anonymous"
+          className="w-full"
+          preload="metadata"
+        />
+      </div>
+      <button
+        onClick={capture}
+        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-500 rounded-lg text-sm font-medium transition-colors"
+      >
+        <Camera size={14} /> 現在のフレームをキャプチャ
+      </button>
+      <p className="text-[11px] text-gray-600">
+        動画を一時停止したい場所でキャプチャボタンを押してください。
+      </p>
+    </div>
+  );
+}
+
 // ------- 黒帯エディタ -------
 function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: string | null; onBack: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -181,32 +272,39 @@ function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: str
   const [bars, setBars] = useState<BlackBar[]>([]);
   const [imgLoaded, setImgLoaded] = useState(false);
 
-  // 画像を1回だけロードしてキャッシュ（CORSを避けるためプロキシ経由）
   useEffect(() => {
-    if (!token) return;
     setImgLoaded(false);
     setBars([]);
     currentBarRef.current = null;
 
-    const proxyUrl = `/api/admin/proxy-image?url=${encodeURIComponent(imageUrl)}`;
+    const loadImage = (src: string) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        cachedImg.current = img;
+        setImgLoaded(true);
+      };
+      img.src = src;
+    };
 
-    fetch(proxyUrl, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.blob())
-      .then(blob => {
-        const objectUrl = URL.createObjectURL(blob);
-        const img = new Image();
-        img.onload = () => {
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
-          cachedImg.current = img;
-          setImgLoaded(true);
-          URL.revokeObjectURL(objectUrl);
-        };
-        img.src = objectUrl;
-      })
-      .catch(console.error);
+    // blob URL（動画キャプチャ）はそのまま使える。外部URLはプロキシ経由
+    if (imageUrl.startsWith('blob:')) {
+      loadImage(imageUrl);
+    } else if (token) {
+      const proxyUrl = `/api/admin/proxy-image?url=${encodeURIComponent(imageUrl)}`;
+      fetch(proxyUrl, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.blob())
+        .then(blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          loadImage(objectUrl);
+          // キャンバスにロードされたら解放
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+        })
+        .catch(console.error);
+    }
   }, [imageUrl, token]);
 
   const redraw = useCallback((barsToRender: BlackBar[], cur: BlackBar | null) => {
@@ -221,12 +319,10 @@ function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: str
     });
   }, []);
 
-  // barsが確定したタイミングで再描画（ドラッグ中はonMouseMoveで直接描画）
   useEffect(() => {
     if (imgLoaded) redraw(bars, null);
   }, [bars, imgLoaded, redraw]);
 
-  // Canvas 上の座標をネイティブ解像度に変換
   const toCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
@@ -284,7 +380,6 @@ function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: str
 
   return (
     <div className="flex flex-col gap-3">
-      {/* ツールバー */}
       <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={onBack}
@@ -317,7 +412,6 @@ function ImageEditor({ imageUrl, token, onBack }: { imageUrl: string; token: str
         </div>
       </div>
 
-      {/* Canvas */}
       <div
         ref={containerRef}
         className="relative rounded-xl overflow-hidden border border-gray-700 bg-black"

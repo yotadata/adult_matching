@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
   const query = supabaseAdmin
     .from('videos')
-    .select('id, title, external_id, source, image_urls, thumbnail_url, distribution_code, product_released_at')
+    .select('id, title, external_id, source, image_urls, thumbnail_url, distribution_code, product_released_at, sample_video_url')
     .not('image_urls', 'is', null)
     .order('product_released_at', { ascending: false })
     .limit(limit);
