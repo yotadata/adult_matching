@@ -278,19 +278,27 @@ export default function PostAssistantPage() {
 // ------- 動画キャプチャ -------
 function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (dataUrl: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [captureError, setCaptureError] = useState(false);
 
   const capture = () => {
     const video = videoRef.current;
     if (!video) return;
+    setCaptureError(false);
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext('2d')!.drawImage(video, 0, 0);
-    // dataURL → Blob URL に変換して ImageEditor に渡す
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      onCapture(URL.createObjectURL(blob));
-    }, 'image/jpeg', 0.92);
+    try {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        onCapture(URL.createObjectURL(blob));
+      }, 'image/jpeg', 0.92);
+    } catch (e) {
+      // crossOrigin なしで読み込んだ動画は canvas が tainted になりキャプチャ不可
+      if (e instanceof DOMException && e.name === 'SecurityError') {
+        setCaptureError(true);
+      }
+    }
   };
 
   return (
@@ -301,7 +309,6 @@ function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (d
           ref={videoRef}
           src={videoUrl}
           controls
-          crossOrigin="anonymous"
           className="w-full"
           preload="metadata"
         />
@@ -312,6 +319,11 @@ function VideoCapture({ videoUrl, onCapture }: { videoUrl: string; onCapture: (d
       >
         <Camera size={14} /> 現在のフレームをキャプチャ
       </button>
+      {captureError && (
+        <p className="text-xs text-yellow-400">
+          この動画はキャプチャできません（CORSポリシー）。上の「サンプル画像」タブの静止画をご利用ください。
+        </p>
+      )}
       <p className="text-[11px] text-gray-600">
         動画を一時停止したい場所でキャプチャボタンを押してください。
       </p>
