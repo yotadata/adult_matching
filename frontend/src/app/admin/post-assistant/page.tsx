@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Search, Download, Trash2, Plus, RotateCcw, ChevronRight, Camera, Film, Image as ImageIcon, List, TrendingUp, Clock } from 'lucide-react';
+import { resolveThumbnail } from '@/utils/thumbnail';
 
 // ------- 型 -------
 interface AdminList {
@@ -234,22 +235,30 @@ export default function PostAssistantPage() {
                   {/* 静止画タブ */}
                   {tab === 'images' && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                      {(selectedVideo.image_urls ?? []).map((url, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setSelectedImageUrl(url)}
-                          className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-purple-400 transition-colors aspect-video"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={url} alt={`sample ${i + 1}`} className="w-full h-full object-cover" />
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-                            <Plus size={20} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </div>
-                          <span className="absolute bottom-1 right-1 text-[10px] text-white/70 bg-black/50 px-1 rounded">
-                            {i + 1}
-                          </span>
-                        </button>
-                      ))}
+                      {(selectedVideo.image_urls ?? []).map((url, i) => {
+                        // FANZA_AMATEUR: js-NNN → jp-NNN (awsimgsrc) で高画質版をエディタに渡す
+                        const { primary: hiResUrl } = resolveThumbnail({
+                          source: selectedVideo.source,
+                          image_urls: [url],
+                        });
+                        const editorUrl = hiResUrl ?? url;
+                        return (
+                          <button
+                            key={i}
+                            onClick={() => setSelectedImageUrl(editorUrl)}
+                            className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-purple-400 transition-colors aspect-video"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={editorUrl} alt={`sample ${i + 1}`} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                              <Plus size={20} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <span className="absolute bottom-1 right-1 text-[10px] text-white/70 bg-black/50 px-1 rounded">
+                              {i + 1}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </>
