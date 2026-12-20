@@ -4,6 +4,7 @@ import ws from 'ws';
 import * as dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath = process.env.INGEST_FANZA_ENV_FILE && process.env.INGEST_FANZA_ENV_FILE.trim().length > 0
@@ -126,13 +127,15 @@ async function fetchFanzaApiItems(queryParams: Record<string, any>, service = 'd
 
   try {
     const response = await axios.get(apiUrl, { params });
-    return response.data.result;
+    const result = response.data?.result;
+    if (!result || !Number.isSafeInteger(Number(result.total_count)) || Number(result.total_count) < 0 || (result.status !== undefined && Number(result.status) !== 200) ||
+        (!Array.isArray(result.items) && Number(result.total_count) !== 0)) {
+      throw new Error('Invalid API result');
+    }
+    return { ...result, items: result.items ?? [] };
   } catch (error: any) {
     console.error(`Error fetching data from FANZA API:`, error.message);
-    if (error.response) {
-      console.error('API Response Error:', JSON.stringify(error.response.data, null, 2));
-    }
-    return null;
+    throw new Error('FANZA API request failed');
   }
 }
 
@@ -249,7 +252,7 @@ async function ensureTagGroupAssignment(tagId: string, tagName: string, currentG
     .eq('id', tagId)
     .is('tag_group_id', null);
 
-  if (error) console.error(`[ingest_fanza] failed to update tag_group for tag_id=${tagId}:`, error);
+  if (error) throw new Error('Tag group update failed');
 }
 
 async function getTagGroupIdByName(name: string): Promise<string | null> {
@@ -262,9 +265,7 @@ async function getTagGroupIdByName(name: string): Promise<string | null> {
     .maybeSingle();
 
   if (error) {
-    console.error(`[ingest_fanza] failed to fetch tag_group "${name}":`, error);
-    tagGroupIdCache.set(name, '');
-    return null;
+    throw new Error('Tag group lookup failed');
   }
 
   if (!data) {
@@ -288,7 +289,7 @@ async function ensurePerformerId(name: string | null, fanzaId: string | null): P
       .select('id, name, fanza_actress_id')
       .eq('fanza_actress_id', fanzaId)
       .maybeSingle();
-    if (fanzaLookupError) console.error('Error fetching performer by fanza_actress_id:', fanzaLookupError);
+    if (fanzaLookupError) throw new Error('Performer lookup failed');
     if (existingByFanza) {
       const performerId = existingByFanza.id;
       if (existingByFanza.fanza_actress_id) performerFanzaCache.set(existingByFanza.fanza_actress_id, performerId);
@@ -304,7 +305,7 @@ async function ensurePerformerId(name: string | null, fanzaId: string | null): P
       .select('id, name, fanza_actress_id')
       .eq('name', normalizedName)
       .maybeSingle();
-    if (nameLookupError) console.error('Error fetching performer by name:', nameLookupError);
+    if (nameLookupError) throw new Error('Performer lookup failed');
     if (existingByName) {
       const performerId = existingByName.id;
       performerNameCache.set(normalizedName, performerId);
@@ -340,14 +341,6 @@ async function ensurePerformerId(name: string | null, fanzaId: string | null): P
   if (fanzaId) performerFanzaCache.set(fanzaId, performerId);
 
   return performerId;
-}
-
-function isDuplicateError(error: any): boolean {
-  if (!error) return false;
-  if (error.code === '23505') return true;
-  const msg = typeof error.message === 'string' ? error.message : '';
-  const detail = typeof error.details === 'string' ? error.details : '';
-  return msg.includes('duplicate key') || detail.includes('duplicate key');
 }
 
 async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
@@ -391,7 +384,7 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
   const tagRows: { video_id: string; tag_id: string }[] = [];
   for (const genreName of uniqueGenres) {
     const tagId = await ensureTagId(genreName);
-    if (!tagId) continue;
+    if (!tagId) return false;
     tagRows.push({ video_id: videoId, tag_id: tagId });
   }
 
@@ -399,8 +392,9 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
     const { error: videoTagError } = await supabase
       .from('video_tags')
       .upsert(tagRows, { onConflict: 'video_id,tag_id' });
-    if (videoTagError && !isDuplicateError(videoTagError)) {
-      console.error(`[ingest_fanza] video_tags upsert failed video_id=${videoId}:`, videoTagError);
+    if (videoTagError) {
+      console.error('[ingest_fanza] video_tags upsert failed');
+      return false;
     }
   }
 
@@ -409,7 +403,7 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
     const name = typeof actress === 'string' ? actress : actress?.name ?? null;
     const fanzaId = typeof actress === 'object' ? actress?.id ?? null : null;
     const performerId = await ensurePerformerId(name, fanzaId);
-    if (!performerId) continue;
+    if (!performerId) return false;
     performerRows.push({ video_id: videoId, performer_id: performerId });
   }
 
@@ -422,12 +416,16 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
     const { error: videoPerformerError } = await supabase
       .from('video_performers')
       .upsert(Array.from(distinctRows.values()), { onConflict: 'video_id,performer_id' });
-    if (videoPerformerError && !isDuplicateError(videoPerformerError)) {
-      console.error(`[ingest_fanza] video_performers upsert failed video_id=${videoId}:`, videoPerformerError);
+    if (videoPerformerError) {
+      console.error('[ingest_fanza] video_performers upsert failed');
+      return false;
     }
   }
 
-  console.log(`[ingest_fanza] upserted external_id=${data.external_id} title="${data.title}"`);
+  if (!(await syncLinkedFlag(supabase, videoId))) {
+    console.error('[ingest_fanza] has_performer sync failed');
+    return false;
+  }
   return true;
 }
 
@@ -455,8 +453,8 @@ async function ingestSource(
 
     const result = await fetchFanzaApiItems(query, service, floor);
 
-    if (!result || !result.items || result.items.length === 0) {
-      console.log('[ingest_fanza] No more items to fetch or an error occurred.');
+    if (result.items.length === 0) {
+      if (fetchedCount < Math.max(totalCount, Number(result.total_count))) throw new Error('Unexpected empty API page');
       break;
     }
 
@@ -549,6 +547,7 @@ async function ingestSource(
 
     console.log(`[ingest_fanza] fetched ${fetchedCount} / ${totalCount}`);
 
+    if (fetchedCount >= totalCount) break;
     if (offset + hits > 50000) {
       console.log('[ingest_fanza] Offset limit (50000) reached. Stopping pagination.');
       break;
@@ -556,7 +555,7 @@ async function ingestSource(
     offset += hits;
   }
 
-  return { success: successCount, failure: failureCount, fetched: fetchedCount };
+  return { success: successCount, failure: failureCount + Number(fetchedCount < totalCount), fetched: fetchedCount };
 }
 
 async function updateRankings() {
@@ -570,6 +569,7 @@ async function updateRankings() {
   const hits = 100;
   const maxRank = 500;
   const updatedAt = new Date().toISOString();
+  let written = 0;
 
   for (const { service, floor, source } of rankingSources) {
     console.log(`\n[ingest_fanza] Fetching rankings: ${service}/${floor}`);
@@ -577,21 +577,27 @@ async function updateRankings() {
     // 今回取得したランキングデータを収集
     const rows: { source: string; rank: number; external_id: string; video_id: string | null; updated_at: string }[] = [];
     let rank = 1;
+    let expected = 0;
 
     for (let offset = 1; offset <= maxRank; offset += hits) {
       const result = await fetchFanzaApiItems({ hits, offset, sort: 'rank' }, service, floor);
-      if (!result?.items?.length) break;
+      if (offset === 1) expected = Math.min(maxRank, Number(result.total_count));
+      if (!result.items.length) {
+        if (offset <= Math.min(maxRank, Number(result.total_count))) throw new Error('Incomplete ranking response');
+        break;
+      }
 
       for (const item of result.items) {
         if (!item.content_id) { rank++; continue; }
 
         // video_id を external_id から解決
-        const { data: video } = await supabase
+        const { data: video, error: lookupError } = await supabase
           .from('videos')
           .select('id')
           .eq('external_id', item.content_id)
           .maybeSingle();
 
+        if (lookupError) throw new Error('Ranking record lookup failed');
         rows.push({
           source,
           rank,
@@ -603,26 +609,28 @@ async function updateRankings() {
       }
     }
 
+    if (rows.length === 0 || rows.length !== expected) throw new Error('Incomplete ranking response; previous data retained');
     // 対象ソースを全削除してから挿入（圏外落ちを自動的に除去）
     const { error: delError } = await supabase
       .from('fanza_rankings')
       .delete()
       .eq('source', source);
     if (delError) {
-      console.warn(`[rank] delete failed for source=${source}: ${delError.message}`);
-      continue;
+      throw new Error('Ranking delete failed');
     }
 
     if (rows.length > 0) {
       const { error: insError } = await supabase.from('fanza_rankings').insert(rows);
       if (insError) {
-        console.warn(`[rank] insert failed for source=${source}: ${insError.message}`);
+        throw new Error('Ranking insert failed');
       }
     }
 
+    written += rows.length;
     console.log(`[ingest_fanza] Rankings refreshed for ${source}: ${rows.length} items`);
   }
   console.log('[ingest_fanza] === Ranking update complete ===');
+  return { success: written, failure: 0, fetched: written };
 }
 
 async function main() {
@@ -651,7 +659,7 @@ async function main() {
   // ランキング更新モード
   const rankingOnly = process.env.RANKING_ONLY === 'true';
   if (rankingOnly) {
-    await updateRankings();
+    await auditRun('FANZA', 'ranking', updateRankings);
     return;
   }
 
@@ -678,7 +686,7 @@ async function main() {
   let totalFetched = 0;
 
   for (const { service, floor, source } of sources) {
-    const result = await ingestSource(service, floor, source, gteReleaseDate, lteReleaseDate);
+    const result = await auditRun(source, 'ingest', () => ingestSource(service, floor, source, gteReleaseDate, lteReleaseDate));
     totalSuccess += result.success;
     totalFailure += result.failure;
     totalFetched += result.fetched;
@@ -687,4 +695,8 @@ async function main() {
   console.log(`[ingest_fanza] all sources completed success=${totalSuccess} failure=${totalFailure} totalFetched=${totalFetched}`);
 }
 
-main();
+main().catch(() => {
+  console.error('[ingest_fanza] run failed');
+  process.exitCode = 1;
+});
+

@@ -1,0 +1,11 @@
+# Data quality operations
+
+No source requests are made by the audit or repair. These scripts collect only existing database aggregates and operational counts. No taxonomy, identity, IDs, or relationships are altered.
+
+- `repair_has_performer.sql`: one-time, idempotent repair of mismatched flags only. Run with a trusted database role; never automatically on pull requests or scheduled runs. It uses the existing relation as authoritative and reports aggregate corrections.
+- `audit.sql`: read-only snapshot of record counts, flag drift, creation freshness and ranking timestamps; uses no record-level output.
+- `data-quality-monitor.yml`: tests on isolated synthetic data; weekly and on main changes/manual dispatch, queries production using the existing REMOTE_DATABASE_URL secret. Mismatch or missing source fails the monitor. Stale creation/ranking dates emit warning annotations. Report artifacts retained 14 days. No new collection.
+- Ingestion scripts record start and terminal success/failure with time, run ID and aggregate counters in scripts/data_quality/.tmp/ingestion-runs.jsonl (already ignored); stdout has the same structured events. A thrown error has null counts rather than invented partial totals. A killed run leaves a started event. The existing ranking workflow retains its journal as an artifact. Local/manual ingestion journals stay with the runner, so there is no central per-source historical ingestion timestamp yet.
+- Creation date is NOT last successful ingestion or last changed time. Freshness warnings are 30 days for creation and 14 days for ranking. Thresholds are operational initial values, not guarantees of availability.
+- Additive ingestion syncs the flag after confirmed link writes, and fails on relevant DB/request errors. It does not alter identity matching or relationships. Independent writers/deletions are not covered by an application-level sync; use the monitor to detect drift. A DB-wide invariant/trigger and centralized operational ingestion journal can be a separate schema change.
+- Existing ranking replacement is not transactional; this change prevents replacement on incomplete fetch and surfaces DB errors, but atomic replacement is a separate concern. Do not run ingestion during a repair/verification window.
