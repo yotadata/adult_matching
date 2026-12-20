@@ -6,16 +6,19 @@ on:
       - 'scripts/ingest_fanza/**'
       - 'scripts/ingest_mgs/**'
       - '.github/workflows/data-quality-monitor.yml'
+      - '.github/workflows/fanza-ingest-daily.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/data_quality/**'
       - '.github/workflows/data-quality-monitor.yml'
+      - '.github/workflows/fanza-ingest-daily.yml'
   workflow_dispatch:
   schedule:
-    - cron: '37 0 * * 1'
+    - cron: '37 0 * * *'
 permissions:
   contents: read
+  actions: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -39,12 +42,28 @@ jobs:
         run: |
           node --experimental-strip-types --test scripts/data_quality/ingestion.test.mjs
           node --experimental-vm-modules -e 'const fs=require("node:fs");const mod=require("node:module");const vm=require("node:vm");for(const p of process.argv.slice(1))new vm.SourceTextModule(mod.stripTypeScriptTypes(fs.readFileSync(p,"utf8")));' scripts/ingest_fanza/index.ts scripts/ingest_mgs/index.ts
+      - name: Test date planning
+        run: node --test scripts/data_quality/plan-days.test.mjs
       - name: Ensure PostgreSQL client
         run: command -v psql || { sudo apt-get update -q && sudo apt-get install -y postgresql-client; }
       - name: Test SQL on synthetic records
         env:
           PGPASSWORD: dq_test
         run: psql -X -h localhost -U dq -d dq_test -v ON_ERROR_STOP=1 -f scripts/data_quality/test-repair.sql
+      - name: Test operational checkpoint SQL
+        env:
+          PGPASSWORD: dq_test
+        run: psql -X -h localhost -U dq -d dq_test -v ON_ERROR_STOP=1 -f scripts/data_quality/test-ingestion-ops.sql
+      - name: Generate migration filename (temporary PR preparation)
+        if: github.event_name == 'pull_request'
+        uses: supabase/setup-cli@v2
+        with:
+          version: 2.106.0
+      - name: Generate migration filename
+        if: github.event_name == 'pull_request'
+        run: |
+          supabase migration new ingestion_ops
+          find supabase/migrations -maxdepth 1 -name '*_ingestion_ops.sql' -print
   monitor:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -65,10 +84,22 @@ jobs:
           test -n "$REMOTE_DATABASE_URL" || { echo "::error::REMOTE_DATABASE_URL is not configured"; exit 1; }
           psql -X "$REMOTE_DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -f scripts/data_quality/audit.sql > quality-report.json
           node scripts/data_quality/check-report.mjs quality-report.json
+      - name: Check ingestion completion and workflow state
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          psql -X "$REMOTE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/data_quality/check-ingestion-ops.sql > ingestion-status.txt
+          cat ingestion-status.txt
+          state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fanza-ingest-daily.yml" --jq .state)
+          test "$state" = active || { echo "::error::FANZA ingestion workflow is not active"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: data-quality-report-${{ github.run_id }}
-          path: quality-report.json
+          path: |
+            quality-report.json
+            ingestion-status.txt
           retention-days: 14
           if-no-files-found: warn
