@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: '24'
       - name: Test planning rules
-        run: node --test scripts/data_quality/plan-days.test.mjs
+        run: node --test scripts/data_quality/plan-days.test.mjs scripts/data_quality/run-fanza-days.test.mjs
       - name: Prepare environment without logging credentials
         run: |
           set -euo pipefail
