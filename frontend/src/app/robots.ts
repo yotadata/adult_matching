@@ -6,15 +6,10 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        // Avoid paid image optimization for the high-volume SEO analysis crawler.
-        // An explicit user-agent group must also retain the common exclusions.
-        userAgent: 'AhrefsBot',
-        allow: '/',
-        disallow: [
-          '/api/',
-          '/contact',
-          '/_next/image',
-        ],
+        // Exclude only the high-volume SEO and AI crawlers.
+        // Other agents retain the existing wildcard policy below.
+        userAgent: ['AhrefsBot', 'SemrushBot', 'GPTBot', 'ClaudeBot'],
+        disallow: '/',
       },
       {
         userAgent: '*',
