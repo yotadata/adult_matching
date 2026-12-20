@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/fanza-ingest-daily.yml'
       - 'scripts/data_quality/run-fanza-days.mjs'
+      - 'scripts/data_quality/run-fanza-days.test.mjs'
       - 'scripts/data_quality/plan-days.mjs'
       - 'scripts/data_quality/ingestion.ts'
       - 'scripts/data_quality/load-guard.mjs'
