@@ -5,6 +5,9 @@ import * as dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
+import { makeGuardedFetch } from '../data_quality/load-guard.mjs';
+const guarded = process.env.INGEST_GUARD === '1';
+let lastFanzaRequest=0;
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath = process.env.INGEST_FANZA_ENV_FILE && process.env.INGEST_FANZA_ENV_FILE.trim().length > 0
@@ -40,6 +43,7 @@ if (!supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false },
   realtime: { transport: ws },
+  ...(guarded ? {global: {fetch: makeGuardedFetch()}} : {}),
 });
 if (!supabaseServiceRoleKey) {
   console.warn('[ingest_fanza] SUPABASE_SERVICE_ROLE_KEY not set. Falling back to anon key; RLS-protected tables may reject inserts.');
@@ -126,7 +130,11 @@ async function fetchFanzaApiItems(queryParams: Record<string, any>, service = 'd
   console.log(`[ingest_fanza] API params service=${service} floor=${floor} hits=${params.hits} offset=${params.offset} sort=${params.sort} gte=${params.gte_date ?? '-'} lte=${params.lte_date ?? '-'}`);
 
   try {
-    const response = await axios.get(apiUrl, { params });
+    if(guarded) {
+      await new Promise(r=>setTimeout(r,Math.max(0,lastFanzaRequest+2000-Date.now())));
+      lastFanzaRequest=Date.now();
+    }
+    const response = await axios.get(apiUrl, { params, ...(guarded ? {timeout:20000} : {}) });
     const result = response.data?.result;
     if (!result || !Number.isSafeInteger(Number(result.total_count)) || Number(result.total_count) < 0 || (result.status !== undefined && Number(result.status) !== 200) ||
         (!Array.isArray(result.items) && Number(result.total_count) !== 0)) {
@@ -539,7 +547,10 @@ async function ingestSource(
       };
 
       const upserted = await insertVideoData(videoData);
-      if (upserted) successCount++; else failureCount++;
+      if (upserted) successCount++; else {
+        failureCount++;
+        if(guarded) throw new Error('Ingestion stopped after failed database write');
+      }
       fetchedCount++;
     }
 

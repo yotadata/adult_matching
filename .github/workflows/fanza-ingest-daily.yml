@@ -1,6 +1,6 @@
 name: FANZA daily ingestion
 on:
-  # Bounded production smoke test when the ingestion implementation changes on main.
+  # Bounded production verification when the ingestion implementation changes on main.
   push:
     branches: [main]
     paths:
@@ -8,9 +8,11 @@ on:
       - 'scripts/data_quality/run-fanza-days.mjs'
       - 'scripts/data_quality/plan-days.mjs'
       - 'scripts/data_quality/ingestion.ts'
+      - 'scripts/data_quality/load-guard.mjs'
       - 'scripts/ingest_fanza/**'
   schedule:
-    - cron: '13 19 * * *' # 04:13 JST
+    - cron: '13 19 * * *' # 04:13 JST: normal daily ingestion
+    - cron: '13 3,7,11,15,23 * * *' # 12:13,16:13,20:13,00:13,08:13 JST: historical recovery only
   workflow_dispatch:
     inputs:
       max_days:
@@ -19,6 +21,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: fanza-catalog-ingestion
   cancel-in-progress: false
@@ -35,14 +38,31 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      INGEST_MAX_DAYS: ${{ github.event_name == 'push' && '1' || inputs.max_days || '7' }}
+      INGEST_GUARD: '1'
+      INGEST_RECOVERY: ${{ (github.event_name == 'schedule' && github.event.schedule != '13 19 * * *') && '1' || '0' }}
+      INGEST_MAX_DAYS: ${{ github.event_name == 'push' && '3' || (github.event_name == 'schedule' && github.event.schedule != '13 19 * * *') && '5' || inputs.max_days || '7' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Test planning rules
-        run: node --test scripts/data_quality/plan-days.test.mjs scripts/data_quality/run-fanza-days.test.mjs
+        run: node --test scripts/data_quality/plan-days.test.mjs scripts/data_quality/run-fanza-days.test.mjs scripts/data_quality/load-guard.test.mjs
+      - name: Wait for production release before push-triggered recovery
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 40); do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/apprelease-release.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0] | if . == null then "pending" else .status + ":" + (.conclusion // "") end')
+            case "$status" in
+              completed:success) exit 0 ;;
+              completed:*) echo 'Production release did not succeed; skip ingestion'; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo 'Production release still running; wait for next scheduled batch'; exit 1
       - name: Prepare environment without logging credentials
         run: |
           set -euo pipefail
