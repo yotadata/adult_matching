@@ -28,7 +28,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ingest:
-    if: github.ref == 'refs/heads/main'
+    # Emergency operational pause: prevent all ingestion until Disk IO recovery is verified.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
