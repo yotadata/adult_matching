@@ -20,6 +20,7 @@ import * as cheerio from 'cheerio';
 import { createClient } from '@supabase/supabase-js';
 import ws from 'ws';
 import * as dotenv from 'dotenv';
+import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -193,12 +194,13 @@ async function ensurePerformerId(name: string): Promise<string | null> {
   if (!normalized) return null;
   if (performerNameCache.has(normalized)) return performerNameCache.get(normalized)!;
 
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from('performers')
     .select('id')
     .eq('name', normalized)
     .maybeSingle();
 
+  if (lookupError) throw new Error('Performer lookup failed');
   if (existing) {
     performerNameCache.set(normalized, existing.id);
     return existing.id;
@@ -218,11 +220,12 @@ async function ensurePerformerId(name: string): Promise<string | null> {
 
   // 重複エラーなら再検索
   if (isDuplicateError(insertError)) {
-    const { data: retry } = await supabase
+    const { data: retry, error: retryError } = await supabase
       .from('performers')
       .select('id')
       .eq('name', normalized)
       .maybeSingle();
+    if (retryError) throw new Error('Performer lookup retry failed');
     if (retry) {
       performerNameCache.set(normalized, retry.id);
       return retry.id;
@@ -234,11 +237,12 @@ async function ensurePerformerId(name: string): Promise<string | null> {
 }
 
 async function videoExists(externalId: string): Promise<boolean> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('videos')
     .select('id')
     .eq('external_id', externalId)
     .maybeSingle();
+  if (error) throw new Error('Existing-record lookup failed');
   return Boolean(data);
 }
 
@@ -278,49 +282,48 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
   }
 
   const videoId = upserted.id;
-  const hasPerformer = data.performers.length > 0;
+
 
   // タグ
   const tagRows: { video_id: string; tag_id: string }[] = [];
   for (const genre of unique<string>(data.genres)) {
     const tagId = await ensureTagId(genre);
-    if (tagId) tagRows.push({ video_id: videoId, tag_id: tagId });
+    if (!tagId) return false;
+    tagRows.push({ video_id: videoId, tag_id: tagId });
   }
   if (tagRows.length) {
     const { error: te } = await supabase
       .from('video_tags')
       .upsert(tagRows, { onConflict: 'video_id,tag_id' });
-    if (te && !isDuplicateError(te))
-      console.error(`[ingest_mgs] video_tags upsert failed:`, te);
+    if (te) {
+      console.error('[ingest_mgs] video_tags upsert failed');
+      return false;
+    }
   }
 
   // 出演者
   const perfRows: { video_id: string; performer_id: string }[] = [];
   for (const name of unique<string>(data.performers)) {
     const perfId = await ensurePerformerId(name);
-    if (perfId) perfRows.push({ video_id: videoId, performer_id: perfId });
+    if (!perfId) return false;
+    perfRows.push({ video_id: videoId, performer_id: perfId });
   }
   if (perfRows.length) {
     const { error: pe } = await supabase
       .from('video_performers')
       .upsert(perfRows, { onConflict: 'video_id,performer_id' });
-    if (pe && !isDuplicateError(pe))
-      console.error(`[ingest_mgs] video_performers upsert failed:`, pe);
+    if (pe) {
+      console.error('[ingest_mgs] video_performers upsert failed');
+      return false;
+    }
   }
 
-  // has_performer フラグを更新（グリッドRPCのインデックス条件に必要）
-  if (hasPerformer) {
-    await supabase
-      .from('videos')
-      .update({ has_performer: true })
-      .eq('id', videoId);
+  if (!(await syncLinkedFlag(supabase, videoId))) {
+    console.error('[ingest_mgs] has_performer sync failed');
+    return false;
   }
-
-  if (debugLogs) {
-    console.log(`[ingest_mgs] upserted ${data.external_id} "${data.title}" has_performer=${hasPerformer}`);
-  } else {
-    process.stdout.write('.');
-  }
+  if (debugLogs) console.log('[ingest_mgs] record upserted');
+  else process.stdout.write('.');
   return true;
 }
 
@@ -351,8 +354,8 @@ async function fetchListPage(page: number, gteDate: string, lteDate: string): Pr
     const res = await httpClient.get(url);
     html = res.data as string;
   } catch (err: any) {
-    console.error(`[ingest_mgs] fetch list page=${page} failed:`, err.message);
-    return [];
+    console.error(`[ingest_mgs] fetch list page=${page} failed`);
+    throw new Error('List request failed');
   }
 
   const $ = cheerio.load(html);
@@ -590,6 +593,7 @@ async function main() {
     const productIds = await fetchListPage(page, gteDate, lteDate);
 
     if (productIds.length === 0) {
+      if (page === 1) throw new Error('Empty initial response: completion cannot be verified');
       console.log(`\n[ingest_mgs] page=${page} 件数0のため終了`);
       break;
     }
@@ -608,6 +612,7 @@ async function main() {
 
       await sleep(requestDelayMs);
 
+      totalFetched++;
       const detail = await fetchProductDetail(productId);
       if (!detail) {
         totalFailure++;
@@ -616,7 +621,6 @@ async function main() {
 
       const ok = await insertVideoData(detail);
       if (ok) totalSuccess++; else totalFailure++;
-      totalFetched++;
     }
 
     page++;
@@ -625,9 +629,11 @@ async function main() {
   console.log(
     `\n[ingest_mgs] 完了 success=${totalSuccess} skip=${totalSkip} failure=${totalFailure} fetched=${totalFetched}`,
   );
+  return { success: totalSuccess, failure: totalFailure, fetched: totalFetched, skipped: totalSkip, incomplete: page > pageLimit };
 }
 
-main().catch((err) => {
-  console.error('[ingest_mgs] 予期しないエラー:', err);
-  process.exit(1);
+auditRun('mgs', 'ingest', main).catch(() => {
+  console.error('[ingest_mgs] run failed');
+  process.exitCode = 1;
 });
+

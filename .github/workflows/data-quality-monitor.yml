@@ -1,0 +1,74 @@
+name: Data quality monitor
+on:
+  pull_request:
+    paths:
+      - 'scripts/data_quality/**'
+      - 'scripts/ingest_fanza/**'
+      - 'scripts/ingest_mgs/**'
+      - '.github/workflows/data-quality-monitor.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/data_quality/**'
+      - '.github/workflows/data-quality-monitor.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '37 0 * * 1'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dq
+          POSTGRES_PASSWORD: dq_test
+          POSTGRES_DB: dq_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check TypeScript syntax and unit tests
+        run: |
+          node --experimental-strip-types --test scripts/data_quality/ingestion.test.mjs
+          node --experimental-vm-modules -e 'const fs=require("node:fs");const mod=require("node:module");const vm=require("node:vm");for(const p of process.argv.slice(1))new vm.SourceTextModule(mod.stripTypeScriptTypes(fs.readFileSync(p,"utf8")));' scripts/ingest_fanza/index.ts scripts/ingest_mgs/index.ts
+      - name: Ensure PostgreSQL client
+        run: command -v psql || { sudo apt-get update -q && sudo apt-get install -y postgresql-client; }
+      - name: Test SQL on synthetic records
+        env:
+          PGPASSWORD: dq_test
+        run: psql -X -h localhost -U dq -d dq_test -v ON_ERROR_STOP=1 -f scripts/data_quality/test-repair.sql
+  monitor:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      REMOTE_DATABASE_URL: ${{ secrets.REMOTE_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Ensure PostgreSQL client
+        run: command -v psql || { sudo apt-get update -q && sudo apt-get install -y postgresql-client; }
+      - name: Read-only aggregate audit
+        run: |
+          set -euo pipefail
+          test -n "$REMOTE_DATABASE_URL" || { echo "::error::REMOTE_DATABASE_URL is not configured"; exit 1; }
+          psql -X "$REMOTE_DATABASE_URL" -qAt -v ON_ERROR_STOP=1 -f scripts/data_quality/audit.sql > quality-report.json
+          node scripts/data_quality/check-report.mjs quality-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: data-quality-report-${{ github.run_id }}
+          path: quality-report.json
+          retention-days: 14
+          if-no-files-found: warn
