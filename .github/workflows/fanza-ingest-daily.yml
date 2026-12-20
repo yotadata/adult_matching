@@ -1,5 +1,14 @@
 name: FANZA daily ingestion
 on:
+  # Bounded production smoke test when the ingestion implementation changes on main.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fanza-ingest-daily.yml'
+      - 'scripts/data_quality/run-fanza-days.mjs'
+      - 'scripts/data_quality/plan-days.mjs'
+      - 'scripts/data_quality/ingestion.ts'
+      - 'scripts/ingest_fanza/**'
   schedule:
     - cron: '13 19 * * *' # 04:13 JST
   workflow_dispatch:
@@ -26,7 +35,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      INGEST_MAX_DAYS: ${{ inputs.max_days || '7' }}
+      INGEST_MAX_DAYS: ${{ github.event_name == 'push' && '1' || inputs.max_days || '7' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
