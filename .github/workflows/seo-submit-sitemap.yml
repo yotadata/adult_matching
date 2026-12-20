@@ -1,45 +1,55 @@
-name: "[SEO] Submit Sitemap"
+name: "[SEO] Refresh Sitemap"
 
 on:
-  workflow_run:
-    workflows: ["[AppRelease] Ops - Deploy Frontend to Vercel"]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - "frontend/scripts/sitemap-*.mjs"
+      - "frontend/src/lib/sitemapStorage.ts"
+      - "frontend/src/app/sitemap*/**"
+      - ".github/workflows/seo-submit-sitemap.yml"
+  workflow_call:
+    inputs:
+      seed_only:
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
-  submit:
-    name: Ping Sitemap to Search Engines
+  test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    env:
-      SITEMAP_URL: "https://seihekilab.com/sitemap.xml"
     steps:
-      - name: Ping Google
+      - uses: actions/checkout@v4
+      - name: Test sitemap generation
+        run: docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node --test scripts/sitemap-generate.test.mjs
+  refresh:
+    if: github.event_name != 'pull_request' 
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: seo-sitemap-publish
+      cancel-in-progress: false
+    env:
+      SITEMAP_SEED_ONLY: ${{ inputs.seed_only }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and generate sitemap snapshot
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://www.google.com/ping?sitemap=${SITEMAP_URL}")
-          echo "Google ping status: $STATUS"
-          if [ "$STATUS" -ge 400 ]; then
-            echo "::warning::Google ping returned $STATUS"
-          fi
-
-      - name: Ping Bing
+          docker run --rm -v "$PWD/frontend:/app" -w /app \
+            -e SUPABASE_URL -e SUPABASE_SERVICE_ROLE_KEY -e SITEMAP_SEED_ONLY \
+            node:22-bookworm sh -ec 'npm ci --no-audit --no-fund; node --test scripts/sitemap-generate.test.mjs; node scripts/sitemap-generate.mjs'
+      - name: Verify live sitemap (daily and manual)
+        if: github.workflow == '[SEO] Refresh Sitemap'
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://www.bing.com/ping?sitemap=${SITEMAP_URL}")
-          echo "Bing ping status: $STATUS"
-          if [ "$STATUS" -ge 400 ]; then
-            echo "::warning::Bing ping returned $STATUS"
-          fi
-
-      - name: Notify Discord
-        if: always()
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: |
-          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
-            curl -s -X POST -H "Content-Type: application/json" \
-              -d "{\"content\": \"[SEO] サイトマップ送信完了: ${SITEMAP_URL}\"}" \
-              "$DISCORD_WEBHOOK_URL"
-          fi
+          docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node scripts/sitemap-verify.mjs
+      - name: Report failures
+        if: failure()
+        run: echo "::error::Sitemap refresh or public verification failed. Inspect job logs; unpublished snapshots do not replace the current one."
