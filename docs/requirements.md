@@ -49,6 +49,7 @@
 - [x] `maker`（ブランド）ごとの推薦分布を自動集計し、偏りが一定以上の時にリサンプリング・reranking・重みづけで補正する対策パイプライン（ドキュメント/CSVログ含む）を整備する。初期データは `2025-11-10T09-02_export.csv` を参照して、`recommendations`/`unique_items`/`user_coverage` などを継続的に記録する。
 
 ## 非機能要件
+- [x] CDN 利用量の抑制のため、`/robots.txt` では AhrefsBot、SemrushBot、GPTBot、ClaudeBot のみを全パス拒否する。その他のクローラーには従来どおり `/api/` と `/contact` のクロール除外を適用し、Googlebot、Bingbot、OAI-SearchBot の公開ページへのアクセスと既存の6本のサイトマップを維持する。有料プランへの変更は行わない（robots.txt は強制遮断ではない）。
 - [ ] すべての前処理・学習は専用 Docker コンテナ経由で再現可能にする（ホスト Python 依存を排除）。
 - [ ] 埋め込み次元は 128（halfvec）とし、pgvector インデックス (`halfvec_cosine_ops`) を維持する。
 - [ ] pgvector 拡張は halfvec 型を提供する 0.5 以降のバージョンを前提とする。
