@@ -50,20 +50,12 @@ jobs:
         env:
           PGPASSWORD: dq_test
         run: psql -X -h localhost -U dq -d dq_test -v ON_ERROR_STOP=1 -f scripts/data_quality/test-repair.sql
+      - name: Check migration and SQL fixture match
+        run: cmp scripts/data_quality/ingestion_ops.sql supabase/migrations/20261220075613_ingestion_ops.sql
       - name: Test operational checkpoint SQL
         env:
           PGPASSWORD: dq_test
         run: psql -X -h localhost -U dq -d dq_test -v ON_ERROR_STOP=1 -f scripts/data_quality/test-ingestion-ops.sql
-      - name: Generate migration filename (temporary PR preparation)
-        if: github.event_name == 'pull_request'
-        uses: supabase/setup-cli@v2
-        with:
-          version: 2.106.0
-      - name: Generate migration filename
-        if: github.event_name == 'pull_request'
-        run: |
-          supabase migration new ingestion_ops
-          find supabase/migrations -maxdepth 1 -name '*_ingestion_ops.sql' -print
   monitor:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
