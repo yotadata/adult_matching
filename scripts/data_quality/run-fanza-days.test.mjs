@@ -25,7 +25,7 @@ done
 printf '{"source":"%s","mode":"ingest","status":"success","counts":{"fetched":2,"success":2,"failure":0}}\\n' "$source" >> "$journal"
 `,{mode:0o700});
     const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
-    const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1'}});
+    const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'0',INGEST_RECOVERY:'0'}});
     assert.equal(run.status,0,run.stderr+run.stdout);
     const rows=run.stdout.trim().split('\n').map(JSON.parse);
     assert.equal(rows.length,3);
@@ -36,4 +36,27 @@ printf '{"source":"%s","mode":"ingest","status":"success","counts":{"fetched":2,
       assert.equal(row.counts.fetched,2);
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+// A blocked production guard must not launch a Docker process or mark a date done.
+test('guard pauses before starting any date when the database is busy',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'ingest-lock-'));
+  try {
+    const bin=join(dir,'bin'); mkdirSync(bin);
+    writeFileSync(join(bin,'psql'), `#!/bin/sh
+q=$(cat)
+case "$q" in
+ *json_build_object*) printf '{"lock_waiters":1,"database_bytes":1000,"recent_failure":false}\\n';;
+ *SELECT*) printf '[]\\n';;
+ *) exit 42;;
+esac
+`,{mode:0o700});
+    writeFileSync(join(bin,'docker'),'#!/bin/sh\\ntouch unexpected-docker\\nexit 42\\n',{mode:0o700});
+    const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
+    const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0'}});
+    assert.equal(run.status,0,run.stderr+run.stdout);
+    const rows=run.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(rows.length,2);
+    assert.equal(rows[1].status,'paused_for_capacity_or_recent_failure');
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });
