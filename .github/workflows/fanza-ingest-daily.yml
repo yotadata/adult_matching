@@ -1,0 +1,52 @@
+name: FANZA daily ingestion
+on:
+  schedule:
+    - cron: '13 19 * * *' # 04:13 JST
+  workflow_dispatch:
+    inputs:
+      max_days:
+        description: 'Maximum closed calendar days per run (1-14)'
+        default: '7'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: fanza-catalog-ingestion
+  cancel-in-progress: false
+jobs:
+  ingest:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      REMOTE_DATABASE_URL: ${{ secrets.REMOTE_DATABASE_URL }}
+      FANZA_API_ID: ${{ secrets.FANZA_API_ID }}
+      FANZA_API_AFFILIATE_ID: ${{ secrets.FANZA_API_AFFILIATE_ID }}
+      FANZA_LINK_AFFILIATE_ID: ${{ secrets.FANZA_LINK_AFFILIATE_ID }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      INGEST_MAX_DAYS: ${{ inputs.max_days || '7' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test planning rules
+        run: node --test scripts/data_quality/plan-days.test.mjs
+      - name: Prepare environment without logging credentials
+        run: |
+          set -euo pipefail
+          test -n "$REMOTE_DATABASE_URL" && test -n "$SUPABASE_SERVICE_ROLE_KEY" && test -n "$FANZA_API_ID" && test -n "$FANZA_API_AFFILIATE_ID"
+          umask 077
+          mkdir -p docker/env
+          printf '%s\n' "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY" "FANZA_API_ID=$FANZA_API_ID" "FANZA_API_AFFILIATE_ID=$FANZA_API_AFFILIATE_ID" "FANZA_LINK_AFFILIATE_ID=$FANZA_LINK_AFFILIATE_ID" > docker/env/prd.ci.env
+      - name: Ensure PostgreSQL client
+        run: command -v psql || { sudo apt-get update -q && sudo apt-get install -y postgresql-client; }
+      - name: Build ingestion image
+        run: docker build -f scripts/ingest_fanza/Dockerfile -t adult-matching-ingest-fanza:daily .
+      - name: Resume bounded date batches
+        run: node scripts/data_quality/run-fanza-days.mjs
+      - name: Clean credentials
+        if: always()
+        run: rm -f docker/env/prd.ci.env

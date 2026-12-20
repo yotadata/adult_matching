@@ -231,8 +231,7 @@ async function ensureTagId(name: string): Promise<string | null> {
     .single();
 
   if (error || !data) {
-    console.error('Error upserting tag:', error);
-    return null;
+    throw new Error('Tag upsert failed');
   }
 
   tagCache.set(name, data.id);
@@ -328,8 +327,7 @@ async function ensurePerformerId(name: string | null, fanzaId: string | null): P
     .single();
 
   if (upsertError || !upserted) {
-    console.error('Error upserting performer:', upsertError);
-    return null;
+    throw new Error('Performer upsert failed');
   }
 
   const performerId = upserted.id;

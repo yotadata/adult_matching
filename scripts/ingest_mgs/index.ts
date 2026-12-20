@@ -182,8 +182,7 @@ async function ensureTagId(name: string): Promise<string | null> {
     .single();
 
   if (error || !data) {
-    console.error('[ingest_mgs] tag upsert failed:', error);
-    return null;
+    throw new Error('Tag upsert failed');
   }
   tagCache.set(name, data.id);
   return data.id;
@@ -232,8 +231,7 @@ async function ensurePerformerId(name: string): Promise<string | null> {
     }
   }
 
-  console.error('[ingest_mgs] performer insert failed:', insertError);
-  return null;
+  throw new Error('Performer insert failed');
 }
 
 async function videoExists(externalId: string): Promise<boolean> {
