@@ -49,7 +49,7 @@
 - [x] `maker`（ブランド）ごとの推薦分布を自動集計し、偏りが一定以上の時にリサンプリング・reranking・重みづけで補正する対策パイプライン（ドキュメント/CSVログ含む）を整備する。初期データは `2025-11-10T09-02_export.csv` を参照して、`recommendations`/`unique_items`/`user_coverage` などを継続的に記録する。
 
 ## 非機能要件
-- [x] CDN 利用量の抑制のため、`/robots.txt` では AhrefsBot、SemrushBot、GPTBot、ClaudeBot のみを全パス拒否する。その他のクローラーには従来どおり `/api/` と `/contact` のクロール除外を適用し、Googlebot、Bingbot、OAI-SearchBot の公開ページへのアクセスと既存の6本のサイトマップを維持する。有料プランへの変更は行わない（robots.txt は強制遮断ではない）。
+- [x] CDN 利用量の抑制のため、`/robots.txt` では AhrefsBot、SemrushBot、GPTBot、ClaudeBot のみを全パス拒否する。その他のクローラーには従来どおり `/api/` と `/contact` のクロール除外を適用し、Googlebot、Bingbot、OAI-SearchBot の公開ページへのアクセスと新しいサイトマップインデックスと既存の6本のURLの互換性を維持する。有料プランへの変更は行わない（robots.txt は強制遮断ではない）。
 - [ ] すべての前処理・学習は専用 Docker コンテナ経由で再現可能にする（ホスト Python 依存を排除）。
 - [ ] 埋め込み次元は 128（halfvec）とし、pgvector インデックス (`halfvec_cosine_ops`) を維持する。
 - [ ] pgvector 拡張は halfvec 型を提供する 0.5 以降のバージョンを前提とする。
@@ -76,3 +76,11 @@
   - 他ツールにより `public.schema_migrations(version)` のみが存在する場合、`003-fix-ecto-schema-migrations.sql` で `inserted_at` を自動追加する。
   - 既存データは保持される（`inserted_at` は `now()` で補完）。
 - マイグレーション方針: 既存のマイグレーションファイルは変更しない。修正が必要な場合は新しいマイグレーションを追加して対応する。
+
+## SEO サイトマップ生成基盤
+- 日次 GitHub Actions と本番リリース前に、主キー順のカーソルページネーションで公開対象 URL を収集する。
+- 最大 10,000 URL の XML を専用の非公開 Storage バケット seo-sitemaps に保存する。全シャードのアップロード成功後のみ current.json を更新する。失敗時は前回正常版を配信する。
+- /sitemap.xml はインデックス、従来の /sitemap/0.xml〜5.xml は各種別のインデックスとして提供。robots の Bot 制御は維持。
+- 実際の更新日時が確認できないページでは lastmod を付けない。public_lists.updated_at を利用する。日次ジョブの件数、欠損、鮮度、失敗を監視する。
+- 生成時のみ DB にアクセスする。配信は Storage のみ。最新と直前を保護し、7 日経過した生成物を専用バケット内で整理する。
+

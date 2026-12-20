@@ -84,9 +84,16 @@ jobs:
             echo "No functions directory found"
           fi
 
+  sitemap_refresh:
+    needs: functions_deploy
+    uses: ./.github/workflows/seo-submit-sitemap.yml
+    with:
+      seed_only: true
+    secrets: inherit
+
   frontend_deploy:
     name: Deploy Frontend to Vercel
-    needs: functions_deploy
+    needs: [functions_deploy, sitemap_refresh]
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -126,6 +133,9 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Verify published sitemap
+        run: docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node scripts/sitemap-verify.mjs --all
 
   notify:
     name: Notify Discord (Release Pipeline)
@@ -175,3 +185,4 @@ jobs:
             )
             curl -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
           fi
+
