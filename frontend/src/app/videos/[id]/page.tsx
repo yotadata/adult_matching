@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { cache } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -28,33 +29,25 @@ type VideoDetail = {
   label: string | null;
 };
 
-async function getVideo(id: string): Promise<VideoDetail | null> {
+type VideoDetailWithRelations = VideoDetail & {
+  video_performers: { performers: Performer | null }[];
+  video_tags: { tags: Tag | null }[];
+};
+
+// Only memoize within a render. A persistent cache needs separate cost validation.
+const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | null> => {
   const { data, error } = await supabase
     .from('videos')
-    .select('id, external_id, title, description, thumbnail_url, product_url, affiliate_url, price, product_released_at, director, series, maker, label')
+    .select('id, external_id, title, description, thumbnail_url, product_url, affiliate_url, price, product_released_at, director, series, maker, label, video_performers(performers(id, name)), video_tags(tags(id, name))')
     .eq('id', id)
     .maybeSingle();
-  if (error || !data) return null;
-  return data as VideoDetail;
-}
 
-async function getPerformers(videoId: string): Promise<Performer[]> {
-  const { data } = await supabase
-    .from('video_performers')
-    .select('performers(id, name)')
-    .eq('video_id', videoId);
-  return ((data || []) as unknown as { performers: Performer | null }[])
-    .flatMap(r => r.performers ? [r.performers] : []);
-}
-
-async function getTags(videoId: string): Promise<Tag[]> {
-  const { data } = await supabase
-    .from('video_tags')
-    .select('tags(id, name)')
-    .eq('video_id', videoId);
-  return ((data || []) as unknown as { tags: Tag | null }[])
-    .flatMap(r => r.tags ? [r.tags] : []);
-}
+  // Invalid UUIDs are not valid video URLs. Other database failures must
+  // propagate rather than silently turning existing pages into 404s.
+  if (error?.code === '22P02') return null;
+  if (error) throw new Error(`Failed to load video detail (${error.code})`);
+  return data as unknown as VideoDetailWithRelations | null;
+});
 
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
@@ -91,13 +84,11 @@ export default async function VideoPage(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const [video, performers, tags] = await Promise.all([
-    getVideo(id),
-    getPerformers(id),
-    getTags(id),
-  ]);
-
+  const video = await getVideo(id);
   if (!video) notFound();
+
+  const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
+  const tags = video.video_tags.flatMap(r => r.tags ? [r.tags] : []);
 
   const affiliateUrl = video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
