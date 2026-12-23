@@ -28,6 +28,24 @@ INSERT INTO video_tags SELECT test_uuid(i),test_uuid(101) FROM generate_series(1
 INSERT INTO video_tags VALUES (test_uuid(2),test_uuid(102)),(test_uuid(5),test_uuid(102)),(test_uuid(12),test_uuid(102));
 INSERT INTO video_performers VALUES (test_uuid(2),test_uuid(201)),(test_uuid(6),test_uuid(201)),(test_uuid(12),test_uuid(201));
 INSERT INTO fanza_rankings VALUES (test_uuid(2),10),(test_uuid(2),1),(test_uuid(8),2),(test_uuid(4),3),(test_uuid(11),NULL);
+-- Make tag 101 a high-frequency tag and tag 102 a low-frequency tag.
+INSERT INTO video_tags SELECT test_uuid(12),test_uuid(i) FROM generate_series(1000,1099) i;
+-- Equal ranks with distinct release dates exercise the secondary ordering.
+INSERT INTO fanza_rankings VALUES (test_uuid(4),1);
+ANALYZE public.video_tags;
+DO $
+DECLARE high_freq real; low_freq real;
+BEGIN
+ SELECT s.most_common_freqs[array_position(s.most_common_vals::text::uuid[], test_uuid(101))],
+        s.most_common_freqs[array_position(s.most_common_vals::text::uuid[], test_uuid(102))]
+ INTO high_freq,low_freq
+ FROM pg_catalog.pg_stats s WHERE schemaname='public' AND tablename='video_tags'
+   AND attname='tag_id' AND NOT inherited;
+ IF coalesce(high_freq,0)<0.05 OR coalesce(low_freq,0)>=0.05 THEN
+   RAISE EXCEPTION 'Fixture must cover both rank paths: %, %',high_freq,low_freq;
+ END IF;
+END;
+$;
 INSERT INTO user_excluded_tags VALUES (test_uuid(301),test_uuid(102));
 CREATE OR REPLACE FUNCTION public.explore_videos_reference(p_query text DEFAULT NULL::text, p_tag_id uuid DEFAULT NULL::uuid, p_performer_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 20, p_offset integer DEFAULT 0, p_maker text DEFAULT NULL::text, p_series text DEFAULT NULL::text)
  RETURNS json
@@ -152,9 +170,14 @@ END;
 $function$
 ;
 \ir ../../supabase/migrations/20261223000000_optimize_explore_videos.sql
+ALTER FUNCTION public.explore_videos(text,uuid,uuid,integer,integer,text,text) RENAME TO explore_videos_previous;
+\ir ../../supabase/migrations/20261223013000_explore_rank_early_stop.sql
 CREATE TEMP TABLE cases(q text,tag uuid,performer uuid,lim int,off int,maker text,series text);
 INSERT INTO cases VALUES
  (NULL,NULL,NULL,20,0,NULL,NULL),
+ (NULL,test_uuid(101),NULL,1,0,NULL,NULL),
+ (NULL,test_uuid(101),NULL,20,0,NULL,NULL),
+ (NULL,test_uuid(101),NULL,21,0,NULL,NULL),
  (NULL,test_uuid(101),NULL,3,0,NULL,NULL),
  (NULL,test_uuid(101),NULL,3,2,NULL,NULL),
  (NULL,test_uuid(102),NULL,20,0,NULL,NULL),
@@ -178,14 +201,15 @@ INSERT INTO cases VALUES
  (NULL,NULL,NULL,NULL,NULL,NULL,NULL),
  (NULL,test_uuid(101),NULL,5,NULL,NULL,NULL);
 DO $$
-DECLARE c record; u text; expected jsonb; actual jsonb; checks int := 0;
+DECLARE c record; u text; expected jsonb; previous jsonb; actual jsonb; checks int := 0;
 BEGIN
  FOREACH u IN ARRAY ARRAY['',test_uuid(301)::text] LOOP
   PERFORM set_config('test.uid',u,true);
   FOR c IN SELECT * FROM cases LOOP
    expected := public.explore_videos_reference(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
+   previous := public.explore_videos_previous(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
    actual := public.explore_videos(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
-   IF actual IS DISTINCT FROM expected THEN
+   IF actual IS DISTINCT FROM expected OR actual IS DISTINCT FROM previous THEN
     RAISE EXCEPTION 'Mismatch: case %, authenticated %; expected %, got %',c,u<>'',expected,actual;
    END IF;
    checks := checks+1;
