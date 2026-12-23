@@ -24,6 +24,8 @@ INSERT INTO videos
  i NOT IN (5,9),CASE WHEN i%2=0 THEN 'maker a' ELSE 'maker b' END,
  CASE WHEN i%2=0 THEN 'series a' ELSE 'series b' END
  FROM generate_series(1,12) i;
+CREATE INDEX videos_product_released_at_idx ON public.videos(product_released_at DESC);
+UPDATE public.videos SET title='sample 人物 12' WHERE id=test_uuid(12);
 INSERT INTO video_tags SELECT test_uuid(i),test_uuid(101) FROM generate_series(1,11) i;
 INSERT INTO video_tags VALUES (test_uuid(2),test_uuid(102)),(test_uuid(5),test_uuid(102)),(test_uuid(12),test_uuid(102));
 INSERT INTO video_performers VALUES (test_uuid(2),test_uuid(201)),(test_uuid(6),test_uuid(201)),(test_uuid(12),test_uuid(201));
@@ -172,6 +174,8 @@ $function$
 \ir ../../supabase/migrations/20261223000000_optimize_explore_videos.sql
 ALTER FUNCTION public.explore_videos(text,uuid,uuid,integer,integer,text,text) RENAME TO explore_videos_previous;
 \ir ../../supabase/migrations/20261223013000_explore_rank_early_stop.sql
+ALTER FUNCTION public.explore_videos(text,uuid,uuid,integer,integer,text,text) RENAME TO explore_videos_rank_early;
+\ir ../../supabase/migrations/20261223020000_explore_short_keyword_date_index.sql
 CREATE TEMP TABLE cases(q text,tag uuid,performer uuid,lim int,off int,maker text,series text);
 INSERT INTO cases VALUES
  (NULL,NULL,NULL,20,0,NULL,NULL),
@@ -182,6 +186,15 @@ INSERT INTO cases VALUES
  (NULL,test_uuid(101),NULL,3,2,NULL,NULL),
  (NULL,test_uuid(102),NULL,20,0,NULL,NULL),
  (NULL,test_uuid(999),NULL,20,0,NULL,NULL),
+ ('s',NULL,NULL,3,0,NULL,NULL),
+ ('sa',NULL,NULL,20,0,NULL,NULL),
+ ('11',NULL,NULL,20,0,NULL,NULL),
+ ('人',NULL,NULL,20,0,NULL,NULL),
+ ('人物',NULL,NULL,20,0,NULL,NULL),
+ ('qz',NULL,NULL,20,0,NULL,NULL),
+ ('s',NULL,NULL,20,2,NULL,NULL),
+ ('sa',test_uuid(101),NULL,20,0,NULL,NULL),
+ ('_',NULL,NULL,20,0,NULL,NULL),
  ('sample',NULL,NULL,3,0,NULL,NULL),
  ('sample',NULL,NULL,3,3,NULL,NULL),
  ('sample　maker a',NULL,NULL,20,0,NULL,NULL),
@@ -201,15 +214,16 @@ INSERT INTO cases VALUES
  (NULL,NULL,NULL,NULL,NULL,NULL,NULL),
  (NULL,test_uuid(101),NULL,5,NULL,NULL,NULL);
 DO $$
-DECLARE c record; u text; expected jsonb; previous jsonb; actual jsonb; checks int := 0;
+DECLARE c record; u text; expected jsonb; previous jsonb; rank_early jsonb; actual jsonb; checks int := 0;
 BEGIN
  FOREACH u IN ARRAY ARRAY['',test_uuid(301)::text] LOOP
   PERFORM set_config('test.uid',u,true);
   FOR c IN SELECT * FROM cases LOOP
    expected := public.explore_videos_reference(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
    previous := public.explore_videos_previous(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
+   rank_early := public.explore_videos_rank_early(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
    actual := public.explore_videos(c.q,c.tag,c.performer,c.lim,c.off,c.maker,c.series)::jsonb;
-   IF actual IS DISTINCT FROM expected OR actual IS DISTINCT FROM previous THEN
+   IF actual IS DISTINCT FROM expected OR actual IS DISTINCT FROM previous OR actual IS DISTINCT FROM rank_early THEN
     RAISE EXCEPTION 'Mismatch: case %, authenticated %; expected %, got %',c,u<>'',expected,actual;
    END IF;
    checks := checks+1;
