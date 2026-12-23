@@ -276,6 +276,7 @@ function ExplorePageInner() {
 
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState<{ append: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const searchParams = useSearchParams();
   const addToListId = searchParams.get('add_to_list');
@@ -348,34 +349,56 @@ function ExplorePageInner() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    const { data } = await supabase.rpc('explore_videos', {
-      p_query: q.trim() || null,
-      p_tag_id: tag?.id ?? null,
-      p_performer_id: performer?.id ?? null,
-      p_maker: maker?.name ?? null,
-      p_series: series?.name ?? null,
-      p_limit: LIMIT,
-      p_offset: newOffset,
-    });
-    if (controller.signal.aborted) return;
-    const results = (data as Video[] | null) ?? [];
-    setVideos((prev) => append ? [...prev, ...results] : results);
-    setHasMore(results.length === LIMIT);
-    setLoading(false);
+    setSearchError(null);
+    try {
+      const { data, error } = await supabase.rpc('explore_videos', {
+        p_query: q.trim() || null,
+        p_tag_id: tag?.id ?? null,
+        p_performer_id: performer?.id ?? null,
+        p_maker: maker?.name ?? null,
+        p_series: series?.name ?? null,
+        p_limit: LIMIT,
+        p_offset: newOffset,
+      }).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (error) throw error;
+      const results = (data as Video[] | null) ?? [];
+      setVideos((prev) => append ? [...prev, ...results] : results);
+      setOffset(newOffset);
+      setHasMore(results.length === LIMIT);
+    } catch {
+      if (controller.signal.aborted) return;
+      if (!append) {
+        setVideos([]);
+        setHasMore(false);
+      }
+      setSearchError({ append });
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setLoading(true);
+    setSearchError(null);
     debounceRef.current = setTimeout(() => {
       setOffset(0);
       fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, 0, false);
     }, 400);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    };
   }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, fetchVideos]);
 
   const handleLoadMore = () => {
-    const next = offset + LIMIT;
-    setOffset(next);
-    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, next, true);
+    if (loading) return;
+    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, offset + LIMIT, true);
+  };
+
+  const retrySearch = () => {
+    const append = searchError?.append ?? false;
+    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, append ? offset + LIMIT : 0, append);
   };
 
   const handleAddToList = useCallback(async (videoId: string) => {
@@ -500,7 +523,7 @@ function ExplorePageInner() {
 
       {/* グリッド（5列） */}
       <div className="px-2 pt-3">
-        {videos.length === 0 && !loading ? (
+        {videos.length === 0 && !loading && !searchError ? (
           <p className="text-center text-[#656d76] py-20 text-sm">見つかりませんでした</p>
         ) : (
           <div className="flex gap-2">
@@ -526,7 +549,13 @@ function ExplorePageInner() {
         {loading && (
           <div className="flex justify-center py-8"><Loader2 size={20} className="text-violet-400 animate-spin" /></div>
         )}
-        {hasMore && !loading && (
+        {searchError && !loading && (
+          <div role="alert" className="text-center py-6 text-sm text-[#c9d1d9]">
+            <p>検索に失敗しました。時間をおいて再試行してください。</p>
+            <button onClick={retrySearch} className="mt-3 px-4 py-2 rounded-lg border border-[#30363d] hover:border-violet-500/50">再試行</button>
+          </div>
+        )}
+        {hasMore && !loading && !searchError && (
           <div className="flex justify-center py-8">
             <button
               onClick={handleLoadMore}
