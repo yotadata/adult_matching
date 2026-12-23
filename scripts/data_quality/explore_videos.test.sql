@@ -33,7 +33,7 @@ INSERT INTO video_tags SELECT test_uuid(12),test_uuid(i) FROM generate_series(10
 -- Equal ranks with distinct release dates exercise the secondary ordering.
 INSERT INTO fanza_rankings VALUES (test_uuid(4),1);
 ANALYZE public.video_tags;
-DO $
+DO $$
 DECLARE high_freq real; low_freq real;
 BEGIN
  SELECT s.most_common_freqs[array_position(s.most_common_vals::text::uuid[], test_uuid(101))],
@@ -45,7 +45,7 @@ BEGIN
    RAISE EXCEPTION 'Fixture must cover both rank paths: %, %',high_freq,low_freq;
  END IF;
 END;
-$;
+$$;
 INSERT INTO user_excluded_tags VALUES (test_uuid(301),test_uuid(102));
 CREATE OR REPLACE FUNCTION public.explore_videos_reference(p_query text DEFAULT NULL::text, p_tag_id uuid DEFAULT NULL::uuid, p_performer_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 20, p_offset integer DEFAULT 0, p_maker text DEFAULT NULL::text, p_series text DEFAULT NULL::text)
  RETURNS json
