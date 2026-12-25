@@ -148,11 +148,14 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onClose }) => {
       </button>
 
       <p className="text-xs text-[#656d76] text-center">
-        登録することで
         <button type="button" onClick={() => setIsTermsOpen(true)} className="text-[#8b949e] underline mx-1">
           利用規約
         </button>
-        に同意したものとみなします。
+        と
+        <a href="/privacy" target="_blank" rel="noopener" className="text-[#8b949e] underline mx-1">
+          プライバシーポリシー
+        </a>
+        に同意して登録します。
       </p>
 
       <TermsModal open={isTermsOpen} onClose={() => setIsTermsOpen(false)} />
