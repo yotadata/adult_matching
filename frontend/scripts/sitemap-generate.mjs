@@ -47,7 +47,7 @@ async function collect(client) {
   groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
   for await (const v of scan(client,'videos','id')) groups.videos.push(entry('/videos/'+segment(v.id)));
   for await (const t of scan(client,'tags','id')) groups.tags.push(entry('/tags/'+segment(t.id)));
-  for await (const p of scan(client,'performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));
+  for await (const p of scan(client,'listed_performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));
   const users = new Set();
   for await (const l of scan(client,'public_lists','id,token,user_id,updated_at',q=>q.eq('is_active',true))) {
     if (l.token) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
