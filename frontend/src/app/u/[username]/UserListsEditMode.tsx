@@ -1,5 +1,6 @@
 'use client';
 
+import { trackEvent } from '@/lib/analytics';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -69,6 +70,7 @@ export default function UserListsClient({ ownerUserId, username, displayName, in
       list_type: 'custom',
     });
     if (error) { alert('作成に失敗しました: ' + error.message); }
+    else { trackEvent('list_create'); }
     setNewTitle('');
     setNewDesc('');
     setShowCreateForm(false);

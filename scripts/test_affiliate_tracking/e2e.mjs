@@ -69,7 +69,7 @@ async function test(name, fn) {
 await test('流入元として扱われるパラメータ名は app_ を付けて送る', async () => {
   const { context, page, events } = await open();
   await page.click('#reserved');
-  assert.deepEqual(await events('probe'), [{ app_source: 'grid', app_medium: 'm', position: 1 }]);
+  assert.deepEqual(await events('probe'), [{ login_status: 'anonymous', page_type: 'video', app_source: 'grid', app_medium: 'm', position: 1 }]);
   await context.close();
 });
 
@@ -88,7 +88,7 @@ await test('FANZA / MGS のクリックがパラメータ付きで1回だけ送�
   await t.popup('#mgs');
   const clicks = await t.events('affiliate_click');
   assert.equal(clicks.length, 2);
-  assert.deepEqual(clicks[0], { affiliate_provider: 'fanza', page_type: 'video', placement_id: 'video_detail_main', link_id: 'al_redirect', measurement_version: '1' });
+  assert.deepEqual(clicks[0], { login_status: 'anonymous', page_type: 'video', affiliate_provider: 'fanza', placement_id: 'video_detail_main', click_location: 'video_detail_main', link_id: 'al_redirect', measurement_version: '1' });
   assert.equal(clicks[1].affiliate_provider, 'mgs');
   assert.ok(t.attempted.includes('https://al.fanza.co.jp/?lurl=https%3A%2F%2Fvideo.dmm.co.jp%2Fav&af_id=test-990'));
   assert.ok(t.attempted.includes('https://www.mgstage.com/product/product_detail/X-1/?aff=TEST'));
@@ -136,7 +136,7 @@ await test('SPA 遷移後は新しい page_type で数え直し、クリック�
 await test('作品ページへの内部リンクは ID なしの select_item', async () => {
   const t = await open({ path: '/explore' });
   await t.page.click('#internal');
-  assert.deepEqual(await t.events('select_item'), [{ page_type: 'search', item_type: 'video' }]);
+  assert.deepEqual(await t.events('select_item'), [{ login_status: 'anonymous', page_type: 'search', item_type: 'video' }]);
   await t.context.close();
 });
 

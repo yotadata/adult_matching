@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# GA4 ファネル計測のブラウザテスト。偽の Supabase と本番ビルドのアプリを使う。
+# 実行中はネットワークを切るので、GA4 にも本番 DB にも何も届かない。
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+docker build -q -t ga4-funnel-test -f scripts/test_ga4_funnel/Dockerfile .
+docker run --rm --network none ga4-funnel-test

@@ -31,6 +31,7 @@ export default function AffiliateTracker() {
       affiliate_provider: link.provider,
       page_type: pageType,
       placement_id: placementOf(el),
+      click_location: placementOf(el),
       link_id: link.linkId,
       measurement_version: MEASUREMENT_VERSION,
     });

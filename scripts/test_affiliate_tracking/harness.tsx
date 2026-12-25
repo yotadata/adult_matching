@@ -2,7 +2,7 @@
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AffiliateTracker from '@/components/AffiliateTracker';
-import { trackEvent } from '@/lib/analytics';
+import { setAnalyticsAuth, trackEvent } from '@/lib/analytics';
 
 const FANZA = 'https://al.fanza.co.jp/?lurl=https%3A%2F%2Fvideo.dmm.co.jp%2Fav&af_id=test-990';
 const MGS = 'https://www.mgstage.com/product/product_detail/X-1/?aff=TEST';
@@ -28,3 +28,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(h(App));
+// 認証状態が分かるまでイベントは保留されるので、未ログインとして確定させる
+setAnalyticsAuth(null);

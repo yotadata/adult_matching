@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isUpcomingRelease } from '@/lib/videoMeta';
+import ViewItemTracker from '@/components/ViewItemTracker';
 import FanzaLinkButton from '@/components/FanzaLinkButton';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -228,6 +229,7 @@ export default async function VideoPage(
                 />
               </div>
             )}
+            <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
             {affiliateUrl && (
               <FanzaLinkButton href={affiliateUrl} videoId={video.id} />
             )}

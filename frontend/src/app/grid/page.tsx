@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { X, Play, Heart, Eye, ChevronDown, ChevronUp, Brain, Hand, Bot, Target, LockOpen, ExternalLink, Sparkles, Compass, type LucideIcon } from 'lucide-react';
-import { trackEvent } from '@/lib/analytics';
+import { trackEvent, trackViewItem } from '@/lib/analytics';
 import OnboardingModal from '@/components/OnboardingModal';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { resolveEmbedUrl, resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
@@ -210,6 +210,11 @@ function GridPage() {
     return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(raw)}&af_id=${encodeURIComponent(AF_ID)}&ch=link_tool&ch_id=link`;
   };
 
+  // 詳細モーダルを開いたら 1 回だけ view_item を送る
+  useEffect(() => {
+    if (selected) trackViewItem(selected.product_url ?? selected.affiliate_url, 'modal');
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleLike = useCallback(async (video: VideoItem) => {
     if (likedIds.has(video.id)) return;
     setLikedIds((prev) => new Set([...prev, video.id]));
@@ -235,6 +240,8 @@ function GridPage() {
     });
     if (error) {
       console.error('Error inserting like:', error.message);
+    } else {
+      trackEvent('favorite_add', { favorite_source: 'grid' });
     }
     likeCountSinceEmbed.current += 1;
     if (likeCountSinceEmbed.current >= EMBED_USER_INTERVAL) {
