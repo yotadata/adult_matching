@@ -177,6 +177,25 @@ await test('2 未ログインのアフィリエイトクリック: 1 回だけ�
   anonymous(list);
 });
 
+await test('プライバシーポリシー: 未ログインで開け、登録とログインの画面からたどれる', async () => {
+  await page.goto(`${APP}/privacy`);
+  await page.waitForTimeout(2000);
+  assert.equal(new URL(page.url()).pathname, '/privacy');
+  await page.getByRole('heading', { level: 1, name: 'プライバシーポリシー' }).waitFor();
+  for (const [event, label] of [['open-register-modal', 'に同意して登録します'], ['open-auth-modal', 'に同意してログインします']]) {
+    await page.goto(`${APP}/grid`);
+    await page.waitForTimeout(1500);
+    await page.evaluate((e) => window.dispatchEvent(new Event(e)), event);
+    const line = page.locator('p', { hasText: label });
+    const [tab] = await Promise.all([context.waitForEvent('page'), line.locator('a[href="/privacy"]').click()]);
+    await tab.waitForURL('**/privacy');
+    await tab.close();
+    assert.ok(await line.isVisible(), '入力画面が閉じた');
+  }
+  await page.goto(`${APP}/videos/${VIDEO_ID}`);
+  await settle();
+});
+
 await test('6a 画面内遷移: page_view は 1 回で、page_type は遷移先', async () => {
   await page.click('a[href="/swipe"]:has-text("好みの動画を探す")');
   await page.waitForURL('**/swipe');
