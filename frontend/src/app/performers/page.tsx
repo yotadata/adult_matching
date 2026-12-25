@@ -20,8 +20,6 @@ export const metadata: Metadata = {
   },
 };
 
-type PerformerRow = { id: string; name: string; video_performers: { count: number }[] };
-
 const ROW_MAP: Record<string, string[]> = {
   'ア': ['ア','イ','ウ','エ','オ','あ','い','う','え','お'],
   'カ': ['カ','キ','ク','ケ','コ','ガ','ギ','グ','ゲ','ゴ','か','き','く','け','こ','が','ぎ','ぐ','げ','ご'],
@@ -37,33 +35,27 @@ const ROW_MAP: Record<string, string[]> = {
 
 const ROW_LABELS = ['ア','カ','サ','タ','ナ','ハ','マ','ヤ','ラ','ワ','他'];
 
-async function getPerformers(page: number, row: string | null): Promise<{ performers: { id: string; name: string; video_count: number }[]; total: number }> {
+// 出演作品数は一覧では数えない。行ごとの集計は anon の statement timeout（3 秒）を超え、一覧が 0 人になる
+async function getPerformers(page: number, row: string | null): Promise<{ performers: { id: string; name: string }[]; total: number }> {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  const { data, error, count } = await supabase
-    .from('performers')
-    .select('id, name, video_performers(count)', { count: 'exact' })
-    .order('name')
-    .range(from, to);
+  let query = supabase.from('performers').select('id, name', { count: 'exact' });
 
-  if (error || !data) return { performers: [], total: 0 };
-
-  let performers = (data as unknown as PerformerRow[]).map((p) => ({
-    id: p.id,
-    name: p.name,
-    video_count: p.video_performers?.[0]?.count ?? 0,
-  }));
-
-  if (row && row !== '他') {
-    const chars = ROW_MAP[row] ?? [];
-    performers = performers.filter((p) => chars.includes(p.name.charAt(0)));
-  } else if (row === '他') {
-    const allChars = Object.values(ROW_MAP).flat();
-    performers = performers.filter((p) => !allChars.includes(p.name.charAt(0)));
+  // 50音の絞り込みはページ分割の前に DB 側で掛ける
+  if (row === '他') {
+    query = query.filter('name', 'not.match', `^[${Object.values(ROW_MAP).flat().join('')}]`);
+  } else if (row && ROW_MAP[row]) {
+    query = query.filter('name', 'match', `^[${ROW_MAP[row].join('')}]`);
   }
 
-  return { performers, total: count ?? 0 };
+  const { data, error, count, status } = await query.order('name').order('id').range(from, to);
+
+  // 範囲外のページは空で返す。それ以外の失敗は「0 人」のページとして出さずにエラーにする
+  if (status === 416) return { performers: [], total: 0 };
+  if (error) throw new Error(`Failed to load performers (${error.code})`);
+
+  return { performers: data ?? [], total: count ?? 0 };
 }
 
 export default async function PerformersPage({
@@ -137,7 +129,6 @@ export default async function PerformersPage({
                 <span className="text-sm text-[#e6edf3] font-medium group-hover:text-violet-400 transition-colors truncate">
                   {p.name}
                 </span>
-                <span className="text-xs text-[#656d76] mt-0.5">{p.video_count} 作品</span>
               </Link>
             ))}
           </div>
