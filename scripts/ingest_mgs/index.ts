@@ -4,7 +4,7 @@
  * 動作概要:
  *   1. MGS動画の一覧ページ（新着順）を巡回して product_id を収集
  *   2. 各作品の詳細ページから metaデータをスクレイピング
- *   3. Supabase の videos / performers / tags テーブルへ upsert
+ *   3. Supabase の videos / tags テーブルへ upsert（出演者は既存の女優との紐づけのみ）
  *
  * 環境変数（docker/env/dev.env に追記）:
  *   MGS_AFFILIATE_ID   - MGSアフィリエイトID（?aff=XXX）
@@ -21,6 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import ws from 'ws';
 import * as dotenv from 'dotenv';
 import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
+import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -102,7 +103,7 @@ type PreparedVideoData = VideoInsertPayload & {
 
 // ── キャッシュ ─────────────────────────────────────────
 const tagCache = new Map<string, string>();
-const performerNameCache = new Map<string, string>();
+let actressIndex: ActressIndex | null = null;
 
 // ── ユーティリティ ─────────────────────────────────────
 function sleep(ms: number) {
@@ -188,50 +189,22 @@ async function ensureTagId(name: string): Promise<string | null> {
   return data.id;
 }
 
-async function ensurePerformerId(name: string): Promise<string | null> {
-  const normalized = name.trim();
-  if (!normalized) return null;
-  if (performerNameCache.has(normalized)) return performerNameCache.get(normalized)!;
-
-  const { data: existing, error: lookupError } = await supabase
-    .from('performers')
-    .select('id')
-    .eq('name', normalized)
-    .maybeSingle();
-
-  if (lookupError) throw new Error('Performer lookup failed');
-  if (existing) {
-    performerNameCache.set(normalized, existing.id);
-    return existing.id;
+async function loadActressIndex(): Promise<ActressIndex> {
+  if (actressIndex) return actressIndex;
+  const actresses: Actress[] = [];
+  let after = '';
+  for (;;) {
+    let query = supabase.from('performers').select('id, name')
+      .not('fanza_actress_id', 'is', null).order('id').limit(1000);
+    if (after) query = query.gt('id', after);
+    const { data, error } = await query;
+    if (error) throw new Error('Performer lookup failed');
+    if (!data.length) break;
+    actresses.push(...data);
+    after = data[data.length - 1].id;
   }
-
-  // insert して重複なら再取得
-  const { data: inserted, error: insertError } = await supabase
-    .from('performers')
-    .insert([{ name: normalized }])
-    .select('id')
-    .single();
-
-  if (!insertError && inserted) {
-    performerNameCache.set(normalized, inserted.id);
-    return inserted.id;
-  }
-
-  // 重複エラーなら再検索
-  if (isDuplicateError(insertError)) {
-    const { data: retry, error: retryError } = await supabase
-      .from('performers')
-      .select('id')
-      .eq('name', normalized)
-      .maybeSingle();
-    if (retryError) throw new Error('Performer lookup retry failed');
-    if (retry) {
-      performerNameCache.set(normalized, retry.id);
-      return retry.id;
-    }
-  }
-
-  throw new Error('Performer insert failed');
+  actressIndex = buildActressIndex(actresses);
+  return actressIndex;
 }
 
 async function videoExists(externalId: string): Promise<boolean> {
@@ -301,9 +274,7 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
 
   // 出演者
   const perfRows: { video_id: string; performer_id: string }[] = [];
-  for (const name of unique<string>(data.performers)) {
-    const perfId = await ensurePerformerId(name);
-    if (!perfId) return false;
+  for (const perfId of matchPerformerIds(data.performers, await loadActressIndex())) {
     perfRows.push({ video_id: videoId, performer_id: perfId });
   }
   if (perfRows.length) {
