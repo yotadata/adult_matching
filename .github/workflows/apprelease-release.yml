@@ -11,6 +11,12 @@ on:
         required: false
         default: 'production'
 
+# 本番へのマイグレーションが同時に走ると衝突するので、1つずつ実行する。
+# 実行中のものは中断しない。待ちが複数できた場合は最新の1つだけが残る。
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   db_migrate:
     name: Apply DB migrations
