@@ -45,5 +45,5 @@
 
 ## 未実装
 
-- Google Sheets への反映と、データポータルへの接続。
+- Google Sheets への反映の自動化（手順は [looker-studio.md](../../docs/analytics/looker-studio.md)）。
 - DMMの日別クリック数の取り込み（レポートトップ画面にだけ表示され、CSVがない）。
