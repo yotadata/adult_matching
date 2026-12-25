@@ -2,6 +2,7 @@
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AffiliateTracker from '@/components/AffiliateTracker';
+import { trackEvent } from '@/lib/analytics';
 
 const FANZA = 'https://al.fanza.co.jp/?lurl=https%3A%2F%2Fvideo.dmm.co.jp%2Fav&af_id=test-990';
 const MGS = 'https://www.mgstage.com/product/product_detail/X-1/?aff=TEST';
@@ -21,6 +22,7 @@ function App() {
     h('p', null, h('a', { id: 'internal', href: '/videos/abc', onClick: (e: Event) => e.preventDefault() }, 'internal')),
     h('button', { id: 'open', onClick: () => setExtra(true) }, 'open modal'),
     h('button', { id: 'rerender', onClick: () => setTick(tick + 1) }, `rerender ${tick}`),
+    h('button', { id: 'reserved', onClick: () => trackEvent('probe', { source: 'grid', medium: 'm', position: 1 }) }, 'reserved'),
     extra ? link('modal', FANZA + '&m=1', 'video_modal_main') : null,
   );
 }

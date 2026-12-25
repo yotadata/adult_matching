@@ -55,3 +55,12 @@ Search Console の画面には 12/24 の速報値（合計 2,300）が表示さ�
 - 本番確認で発生させた表示 1 件・クリック 1 件のテストデータが含まれる。
 - GA4 のタイムゾーンは America/Los_Angeles。Search Console も太平洋時間だが、指標の定義が違うので同じ日付でも数値は結合しない。
 - 未作成: 概要・データ品質のページ、流入元・デバイス・ページ種別・事業者のフィルター。
+
+## CTR の表（2026-12-25 追加）
+
+| ページ | ブレンド | 結合キー |
+|---|---|---|
+| 2（流入元） | `ctr_by_source` | セッションの参照元 / メディア |
+| 3（導線） | `ctr_by_placement` | `affiliate_provider`, `placement_id` |
+
+どちらも左が `affiliate_impression`、右が `affiliate_click` の左外部結合。`CTR = SUM(clicks_site)/SUM(impressions)`（データ型は %）。表示が0でクリックだけある行は出ない。ブレンドのフィルターの値は、候補から選んで確定しないと空のまま保存される。

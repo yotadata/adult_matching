@@ -66,6 +66,13 @@ async function test(name, fn) {
   }
 }
 
+await test('流入元として扱われるパラメータ名は app_ を付けて送る', async () => {
+  const { context, page, events } = await open();
+  await page.click('#reserved');
+  assert.deepEqual(await events('probe'), [{ app_source: 'grid', app_medium: 'm', position: 1 }]);
+  await context.close();
+});
+
 await test('表示はアフィリエイトリンクごとに1回（直リンクは数えない）', async () => {
   const t = await open();
   await t.page.click('#rerender');

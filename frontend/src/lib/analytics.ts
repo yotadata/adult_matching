@@ -6,10 +6,15 @@ declare global {
   }
 }
 
+// GA4 はこれらの名前のイベントパラメータを流入元の指定として扱う。
+// そのまま送ると参照元が画面名などに書き換わるため、app_ を付けて送る
+const TRAFFIC_PARAMS = new Set(['source', 'medium', 'campaign', 'term', 'content']);
+
 const sanitizeParams = (params?: GAEventParams) => {
   if (!params) return undefined;
   const entries = Object.entries(params).filter(([, value]) => value !== undefined && value !== null);
-  return entries.length ? Object.fromEntries(entries) : undefined;
+  if (!entries.length) return undefined;
+  return Object.fromEntries(entries.map(([key, value]) => [TRAFFIC_PARAMS.has(key) ? `app_${key}` : key, value]));
 };
 
 export const trackEvent = (name: string, params?: GAEventParams) => {
