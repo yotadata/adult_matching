@@ -1,12 +1,13 @@
 import { Metadata } from 'next';
 import { cache } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { isUpcomingRelease } from '@/lib/videoMeta';
+import { isUpcomingRelease, resolvePreview } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import FanzaLinkButton from '@/components/FanzaLinkButton';
+import VideoPreview from '@/components/VideoPreview';
+import VideoThumbnail from '@/components/VideoThumbnail';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -20,6 +21,9 @@ type VideoDetail = {
   title: string;
   description: string | null;
   thumbnail_url: string | null;
+  image_urls: string[] | null;
+  sample_video_url: string | null;
+  source: string | null;
   product_url: string | null;
   affiliate_url: string | null;
   price: number | null;
@@ -39,7 +43,7 @@ type VideoDetailWithRelations = VideoDetail & {
 const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | null> => {
   const { data, error } = await supabase
     .from('videos')
-    .select('id, external_id, title, description, thumbnail_url, product_url, affiliate_url, price, product_released_at, director, series, maker, label, video_performers(performers(id, name)), video_tags(tags(id, name))')
+    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, video_performers(performers(id, name)), video_tags(tags(id, name))')
     .eq('id', id)
     .maybeSingle();
 
@@ -93,7 +97,11 @@ export default async function VideoPage(
 
   const affiliateUrl = video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
-  const fanzaEmbedUrl = `https://www.dmm.co.jp/litevideo/-/part/=/affi_id=${process.env.NEXT_PUBLIC_FANZA_AFFILIATE_ID}/cid=${video.external_id}/size=1280_720/`;
+  const preview = resolvePreview({
+    source: video.source,
+    externalId: video.external_id,
+    sampleVideoUrl: video.sample_video_url,
+  });
 
   const jsonLd = [
     {
@@ -138,16 +146,14 @@ export default async function VideoPage(
         </nav>
 
         {/* 動画プレーヤー */}
-        <div className="w-full bg-black rounded-lg overflow-hidden relative mb-6" style={{ paddingBottom: '56.25%' }}>
-          <iframe
-            src={fanzaEmbedUrl}
-            title={video.title}
-            frameBorder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-            loading="eager"
-            className="absolute inset-0 w-full h-full"
-          />
-        </div>
+        <VideoPreview
+          key={video.id}
+          preview={preview}
+          title={video.title}
+          source={video.source}
+          thumbnailUrl={video.thumbnail_url}
+          imageUrls={video.image_urls}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="sm:col-span-2 space-y-4">
@@ -219,9 +225,11 @@ export default async function VideoPage(
           {/* サイドバー */}
           <div className="space-y-3">
             {video.thumbnail_url && (
-              <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-[#30363d]">
-                <Image
-                  src={video.thumbnail_url}
+              <div className="relative w-full aspect-[16/9] rounded-lg overflow-hidden border border-[#30363d]">
+                <VideoThumbnail
+                  source={video.source}
+                  thumbnailUrl={video.thumbnail_url}
+                  imageUrls={video.image_urls}
                   alt={video.title}
                   fill
                   className="object-cover"
