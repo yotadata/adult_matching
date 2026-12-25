@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import SimilarCurators, { type SimilarCurator } from '@/components/SimilarCurators';
 import UserListsClient, { type ListItem } from './UserListsEditMode';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.seihekilab.com';
@@ -64,6 +65,9 @@ export default async function UserListsPage(
   const data = await fetchUserLists(username);
   if (!data) notFound();
 
+  // 取得に失敗してもページは表示する
+  const { data: similar } = await supabase.rpc('get_similar_curators', { p_username: username });
+
   const totalLikes = data.lists.reduce((sum, l) => sum + (l.like_count ?? 0), 0);
 
   return (
@@ -120,6 +124,12 @@ export default async function UserListsPage(
           username={username}
           displayName={data.display_name}
           initialLists={data.lists}
+        />
+
+        <SimilarCurators
+          ownerUserId={data.user_id}
+          ownerName={data.display_name || username}
+          curators={(similar ?? []) as SimilarCurator[]}
         />
 
         {/* フッター */}
