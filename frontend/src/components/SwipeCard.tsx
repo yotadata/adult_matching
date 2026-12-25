@@ -4,7 +4,7 @@ import { motion, useAnimation, PanInfo } from 'framer-motion';
 import { forwardRef, useImperativeHandle, useState, useEffect, useRef } from 'react';
 import { Play, User, Tag, Calendar, Share2, ExternalLink } from 'lucide-react'; // アイコンをインポート
 import { resolveThumbnail } from '@/utils/thumbnail';
-import { resolveFanzaVrUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import { resolveFanzaVrUrl, resolveShareUrl } from '@/lib/videoMeta';
 
 // カードデータの型定義
 export interface CardData {
@@ -110,23 +110,6 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
   };
 
   
-
-  const MGS_AF_ID = process.env.NEXT_PUBLIC_MGS_AFFILIATE_ID ?? 'HU3ADNBETQPYWHO8EFF88GY3NH';
-  const toAffiliateUrl = (raw?: string, source?: string | null) => {
-    if (source === 'mgs') return raw ? buildMgsAffiliateUrl(raw, MGS_AF_ID) : '';
-    const AF_ID = 'yotadata2-001';
-    try {
-      if (raw && raw.startsWith('https://al.fanza.co.jp/')) {
-        const u = new URL(raw);
-        u.searchParams.set('af_id', AF_ID);
-        return u.toString();
-      }
-    } catch {}
-    if (raw) {
-      return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(raw)}&af_id=${encodeURIComponent(AF_ID)}&ch=link_tool&ch_id=link`;
-    }
-    try { return window.location.href; } catch { return ''; }
-  };
 
   useEffect(() => {
     if (showVideo && videoRef.current) {
@@ -252,7 +235,12 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
                   onClick={() => {
                     try {
                       const text = cardData.title || '';
-                      const url = toAffiliateUrl(cardData.productUrl, cardData.source);
+                      const url = resolveShareUrl({
+                        source: cardData.source,
+                        productUrl: cardData.productUrl,
+                        externalId: cardData.externalId,
+                        isVr: cardData.isVr,
+                      }) || window.location.href;
                       const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
                       window.open(shareUrl, '_blank', 'noopener,noreferrer');
                     } catch {}
