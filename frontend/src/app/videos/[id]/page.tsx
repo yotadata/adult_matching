@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { cache } from 'react';
+import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -8,6 +8,8 @@ import ViewItemTracker from '@/components/ViewItemTracker';
 import FanzaLinkButton from '@/components/FanzaLinkButton';
 import VideoPreview from '@/components/VideoPreview';
 import VideoThumbnail from '@/components/VideoThumbnail';
+import RelatedVideos from '@/components/RelatedVideos';
+import { getRelatedVideos } from '@/lib/relatedVideos';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -89,6 +91,8 @@ export default async function VideoPage(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
+  const relatedPromise = getRelatedVideos(supabase, id);
   const video = await getVideo(id);
   if (!video) notFound();
 
@@ -194,6 +198,7 @@ export default async function VideoPage(
                     <Link
                       key={p.id}
                       href={`/performers/${p.id}`}
+                      data-nav-placement="video_detail_performers"
                       className="px-3 py-1 rounded-full bg-[#21262d] border border-[#30363d] text-xs text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
                     >
                       {p.name}
@@ -212,6 +217,7 @@ export default async function VideoPage(
                     <Link
                       key={t.id}
                       href={`/tags/${t.id}`}
+                      data-nav-placement="video_detail_tags"
                       className="px-3 py-1 rounded-full bg-[#21262d] border border-[#30363d] text-xs text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
                     >
                       {t.name}
@@ -249,6 +255,10 @@ export default async function VideoPage(
             </Link>
           </div>
         </div>
+
+        <Suspense fallback={null}>
+          <RelatedVideos related={relatedPromise} />
+        </Suspense>
       </div>
     </>
   );
