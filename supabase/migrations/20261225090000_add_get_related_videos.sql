@@ -9,23 +9,23 @@ create index if not exists video_performers_performer_id_idx
 
 
 -- タグごとの作品数。呼び出しのたびに数えると未キャッシュ時に 1 秒前後かかるため、日次で集計しておく
-create materialized view if not exists public.tag_video_counts as
+create materialized view if not exists public.related_tag_video_counts as
   select tag_id, count(*) as video_count from public.video_tags group by tag_id;
-create unique index if not exists tag_video_counts_tag_id_idx on public.tag_video_counts (tag_id);
-grant select on public.tag_video_counts to anon, authenticated, service_role;
+create unique index if not exists related_tag_video_counts_tag_id_idx on public.related_tag_video_counts (tag_id);
+grant select on public.related_tag_video_counts to anon, authenticated, service_role;
 
 -- 毎日 JST 4:15 に更新する（pg_cron がない環境では何もしない）
 do $do$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron with schema extensions;
-    if exists (select 1 from cron.job where jobname = 'refresh_tag_video_counts') then
-      perform cron.unschedule('refresh_tag_video_counts');
+    if exists (select 1 from cron.job where jobname = 'refresh_related_tag_video_counts') then
+      perform cron.unschedule('refresh_related_tag_video_counts');
     end if;
     perform cron.schedule(
-      'refresh_tag_video_counts',
+      'refresh_related_tag_video_counts',
       '15 19 * * *',
-      'refresh materialized view concurrently public.tag_video_counts'
+      'refresh materialized view concurrently public.related_tag_video_counts'
     );
   end if;
 end
@@ -69,7 +69,7 @@ base_tags as materialized (
   select vt.tag_id, coalesce(c.video_count, 5000) as df,
          ln(250000.0 / greatest(coalesce(c.video_count, 5000), 1)) as weight
   from video_tags vt
-  left join tag_video_counts c on c.tag_id = vt.tag_id
+  left join related_tag_video_counts c on c.tag_id = vt.tag_id
   where vt.video_id = p_video_id
     and not exists (select 1 from ignored_tags i where i.id = vt.tag_id)
 ),

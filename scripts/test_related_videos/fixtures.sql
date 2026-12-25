@@ -44,3 +44,6 @@ select add_video(40, 'オムニバス基準', null, array['t1'], array['P2','P3'
 
 grant usage on schema public to anon;
 grant select on all tables in schema public to anon;
+
+-- 本番にはリポジトリ外で作られた同名のビューがある。マイグレーションはこれに触れずに適用できること
+create view tag_video_counts as select tag_id, count(*) as video_count from video_tags group by tag_id;

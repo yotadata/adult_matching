@@ -20,3 +20,6 @@ begin
   assert jsonb_array_length(public.get_related_videos(public.vid(1), 1)) = 3, 'p_limit は区分ごと';
   raise notice 'get_related_videos: OK';
 end $$;
+do $$ begin
+  assert (select relkind from pg_class where oid = 'public.tag_video_counts'::regclass) = 'v', '既存のビューは変えない';
+end $$;
