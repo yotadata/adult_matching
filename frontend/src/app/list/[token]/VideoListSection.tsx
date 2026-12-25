@@ -590,6 +590,7 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
         </button>
       ) : (
         <a
+          data-aff-placement="public_list_card"
           href={affiliateUrl || '#'}
           target="_blank"
           rel="noopener noreferrer"
@@ -681,6 +682,7 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <p className="text-xs text-[#8b949e] line-clamp-2 flex-1">{video.title ?? ''}</p>
           {affiliateUrl && (
             <a
+              data-aff-placement="public_list_sample_modal"
               href={affiliateUrl}
               target="_blank"
               rel="noopener noreferrer"

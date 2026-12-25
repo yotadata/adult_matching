@@ -169,6 +169,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
           cardData.isVr ? (
             // VR動画: FANZAのVRプレイヤーページを別タブで開く
             <a
+              data-aff-placement="swipe_vr_overlay"
               href={resolveFanzaVrUrl({ productUrl: cardData.productUrl, externalId: cardData.externalId })}
               target="_blank"
               rel="noopener noreferrer"

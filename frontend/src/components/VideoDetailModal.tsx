@@ -176,6 +176,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                       <div>
                         <div className="border rounded-lg p-3">
                           <Link
+                            data-aff-placement="video_modal_main"
                             href={video.product_url || '#'}
                             target="_blank"
                             onClick={() => trackEvent('fanza_link_click', { video_id: video.id, source: 'modal' })}

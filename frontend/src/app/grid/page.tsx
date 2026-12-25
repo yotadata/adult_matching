@@ -773,6 +773,7 @@ function GridPage() {
                 </div>
                 {likedIds.has(selected.id) && (selected.product_url || selected.affiliate_url) && (
                   <a
+                    data-aff-placement="grid_liked_modal"
                     href={resolveProductUrl({ source: selected.video_source ?? selected.source, productUrl: selected.product_url, affiliateUrl: selected.affiliate_url })}
                     target="_blank"
                     rel="noopener noreferrer"

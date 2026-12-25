@@ -116,6 +116,7 @@ export default function VideoList({ title, description, videos, loading, error, 
                   </div>
                   <div className="mt-auto flex gap-2">
                     <Link
+                      data-aff-placement="video_list_card"
                       href={toAffiliateUrl(video.affiliate_url ?? video.product_url, video.source)}
                       target="_blank"
                       rel="noopener noreferrer"

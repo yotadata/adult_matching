@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
+import { trackEvent } from '@/lib/analytics';
 import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
 
 type Video = {
@@ -257,6 +258,7 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
           </div>
           {liked && (video.product_url || video.affiliate_url) && (
             <a
+              data-aff-placement="explore_liked_card"
               href={resolveProductUrl({ source: video.source, productUrl: video.product_url, affiliateUrl: video.affiliate_url })}
               target="_blank"
               rel="noopener noreferrer"
@@ -390,6 +392,18 @@ function ExplorePageInner() {
       abortRef.current?.abort();
     };
   }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, fetchVideos]);
+
+  // 検索の利用回数を計測する。検索語や選択した条件は機微情報なので送らない
+  useEffect(() => {
+    const filterCount = [selectedTag, selectedPerformer, selectedMaker, selectedSeries].filter(Boolean).length;
+    const hasKeyword = query.trim().length > 0;
+    if (!hasKeyword && filterCount === 0) return;
+    // 入力途中を数えないよう、操作が止まってから送る
+    const timer = setTimeout(() => {
+      trackEvent('search', { has_keyword: hasKeyword, filter_count: filterCount });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries]);
 
   const handleLoadMore = () => {
     if (loading) return;

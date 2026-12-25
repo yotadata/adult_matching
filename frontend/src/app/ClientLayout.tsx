@@ -1,6 +1,7 @@
 'use client';
 
 import GlobalModals from '@/components/GlobalModals';
+import AffiliateTracker from '@/components/AffiliateTracker';
 import BrowseTabBar from '@/components/BrowseTabBar';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -60,12 +61,18 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   // 診断ページは完全独立レイアウト
   if (isQuizPath) {
-    return <>{children}</>;
+    return (
+      <>
+        <AffiliateTracker />
+        {children}
+      </>
+    );
   }
 
   return (
     <DecisionCountProvider>
       <div className="min-h-screen w-full" style={{ background: isHome ? homeGradient : nonHomeGradient }}>
+        <AffiliateTracker />
         <BrowseTabBar />
         <GlobalModals />
         <div className="pt-[75px] sm:pt-[43px]">
