@@ -1,6 +1,7 @@
 # 計測イベント仕様と KPI 定義（measurement_version = 1）
 
 実装: `frontend/src/components/AffiliateTracker.tsx`, `frontend/src/lib/affiliateLinks.ts`
+テスト: `bash scripts/test_affiliate_tracking/run.sh`
 
 ## イベント
 
