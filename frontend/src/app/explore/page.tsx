@@ -1,7 +1,9 @@
 'use client';
 
+import VideoEntities from '@/components/VideoEntities';
+import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
-import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, Sparkles, Compass, ExternalLink, ArrowLeft } from 'lucide-react';
+import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, ExternalLink, ArrowLeft } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
@@ -210,6 +212,7 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
         />
         <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">
           <h2 className="text-base font-extrabold tracking-tight line-clamp-2">{video.title}</h2>
+          <VideoEntities videoId={video.id} placement="explore_modal" linkClassName="self-start text-violet-600" />
           <div className="flex gap-2">
             <button
               onClick={() => onLike(video)}
@@ -421,14 +424,7 @@ function ExplorePageInner() {
       )}
 
       {/* タブ */}
-      <div className="flex gap-1 px-4 pt-3 pb-0">
-        <button onClick={() => router.push('/grid')} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors text-[#8b949e] hover:text-[#e6edf3] hover:bg-white/5">
-          <Sparkles size={14} />おすすめ
-        </button>
-        <button className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold bg-violet-600 text-white">
-          <Compass size={14} />さがす
-        </button>
-      </div>
+      <BrowseSubTabs active="explore" />
 
       {/* フィルターバー */}
       <div className="sticky top-[43px] z-30 bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">

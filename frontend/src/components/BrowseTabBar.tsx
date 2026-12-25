@@ -145,7 +145,7 @@ function BrowseTabBarInner() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isGrid = pathname.startsWith('/grid') || pathname.startsWith('/explore');
+  const isGrid = ['/grid', '/explore', '/performers', '/tags'].some((p) => pathname.startsWith(p));
   const isSwipe = pathname.startsWith('/swipe');
   const isMyLists = pathname.startsWith('/my/lists') || pathname.startsWith('/u/');
   const isDebug = searchParams.get('debug') === '1';

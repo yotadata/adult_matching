@@ -1,5 +1,6 @@
 'use client';
 
+import VideoEntities from '@/components/VideoEntities';
 import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
@@ -634,6 +635,10 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           poster={thumb}
           overlayDelayMs={1500}
         />
+
+        <div className="px-3 pt-3">
+          <VideoEntities videoId={video.id} placement="public_list_modal" linkClassName="self-start text-violet-400" />
+        </div>
 
         <div className="p-3 flex items-center justify-between gap-3">
           <p className="text-xs text-[#8b949e] line-clamp-2 flex-1">{video.title ?? ''}</p>

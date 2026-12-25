@@ -1,5 +1,7 @@
 'use client';
 
+import EntityLinks from '@/components/EntityLinks';
+import VideoPageLink from '@/components/VideoPageLink';
 import { motion, useAnimation, PanInfo } from 'framer-motion';
 import { forwardRef, useImperativeHandle } from 'react';
 import { User, Tag, Calendar, Share2 } from 'lucide-react'; // アイコンをインポート
@@ -125,6 +127,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
       {/* 下部: テキスト情報エリア（残り領域にフィット） */}
       <div className="flex flex-col text-gray-800 p-4 overflow-y-auto flex-1">
         <h2 className="text-lg font-extrabold tracking-tight">{cardData.title}</h2>
+          <VideoPageLink videoId={String(cardData.id)} placement="swipe_card" className="mt-1 self-start text-violet-600" />
           {cardData.product_released_at && (
             <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 mt-2">
               <div className="flex w-18 flex-shrink-0 items-center text-sm text-gray-500">
@@ -167,11 +170,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
               <span>出演:</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {cardData.performers.map((performer) => (
-                <span key={performer.id} className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white">
-                  {performer.name}
-                </span>
-              ))}
+              <EntityLinks items={cardData.performers} kind="performers" placement="swipe_card" className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white" />
             </div>
           </div>
         )}
@@ -184,11 +183,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
             </div>
             {/* Grid Column 2: Tags container */}
             <div className="flex flex-wrap gap-2">
-              {cardData.tags.map((tag) => (
-                <span key={tag.id} className="rounded-full bg-purple-600/60 px-2 py-1 text-[11px] font-bold text-white">
-                  {tag.name}
-                </span>
-              ))}
+              <EntityLinks items={cardData.tags} kind="tags" placement="swipe_card" className="rounded-full bg-purple-600/60 px-2 py-1 text-[11px] font-bold text-white" />
             </div>
           </div>
         )}

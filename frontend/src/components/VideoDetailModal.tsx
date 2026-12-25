@@ -1,5 +1,7 @@
 'use client';
 
+import EntityLinks from '@/components/EntityLinks';
+import VideoPageLink from '@/components/VideoPageLink';
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
@@ -136,6 +138,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="sm:col-span-2 space-y-3">
                         <h2 className="text-lg font-bold">{video.title}</h2>
+                        <VideoPageLink videoId={video.id} placement="video_modal" className="text-violet-600" />
                         {video.product_released_at && (
                           <div className="text-sm text-gray-600 flex items-center gap-2 flex-wrap">
                             <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP')}</span>
@@ -156,9 +159,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                           <div className="text-sm">
                             <div className="text-gray-600 mb-1">出演:</div>
                             <div className="flex flex-wrap gap-2">
-                              {performers.map(p => (
-                                <span key={p.id} className="px-2 py-0.5 rounded-full bg-pink-300 text-white text-xs font-bold">{p.name}</span>
-                              ))}
+                              <EntityLinks items={performers} kind="performers" placement="video_modal" className="px-2 py-0.5 rounded-full bg-pink-300 text-white text-xs font-bold" />
                             </div>
                           </div>
                         )}
@@ -166,9 +167,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                           <div className="text-sm">
                             <div className="text-gray-600 mb-1">タグ:</div>
                             <div className="flex flex-wrap gap-2">
-                              {tags.map(t => (
-                                <span key={t.id} className="px-2 py-0.5 rounded-full bg-purple-300 text-white text-xs font-bold">{t.name}</span>
-                              ))}
+                              <EntityLinks items={tags} kind="tags" placement="video_modal" className="px-2 py-0.5 rounded-full bg-purple-300 text-white text-xs font-bold" />
                             </div>
                           </div>
                         )}
