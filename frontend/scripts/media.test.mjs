@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { resolvePreview } from '../src/lib/videoMeta.ts';
+import { isNowPrinting, resolveThumbnail } from '../src/utils/thumbnail.ts';
+
+const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
+const lite = 'https://www.dmm.co.jp/litevideo/-/part/=/cid=abc/size=720_480/';
+
+test('MGS は FANZA の埋め込みではなく mp4 を使う', () => {
+  assert.deepEqual(resolvePreview({ source: 'mgs', externalId: 'mgs_X-1', sampleVideoUrl: mp4 }), { type: 'mp4', url: mp4 });
+});
+
+test('http のサンプルURLは https にする', () => {
+  const result = resolvePreview({ source: 'mgs', sampleVideoUrl: mp4.replace('https:', 'http:') });
+  assert.equal(result?.url, mp4);
+});
+
+test('FANZA 系はサンプルがあれば litevideo を使う', () => {
+  for (const source of ['FANZA', 'FANZA_AMATEUR']) {
+    const result = resolvePreview({ source, externalId: 'abc', sampleVideoUrl: lite });
+    assert.equal(result?.type, 'iframe');
+    assert.match(result.url, /litevideo.*affi_id=yotadata2-001\/cid=abc\//);
+  }
+});
+
+test('サンプルURLが無ければどの提供元でもプレビューを出さない', () => {
+  for (const source of ['mgs', 'FANZA', 'FANZA_AMATEUR', null]) {
+    assert.equal(resolvePreview({ source, externalId: 'abc', sampleVideoUrl: null }), null);
+  }
+});
+
+test('MGS のサムネイルはそのまま使い、欠損は null', () => {
+  const url = 'https://image.mgstage.com/images/a/b/pb_e_c.jpg';
+  assert.deepEqual(resolveThumbnail({ source: 'mgs', thumbnail_url: url }), { primary: url, fallback: null });
+  assert.deepEqual(resolveThumbnail({ source: 'mgs', thumbnail_url: null }), { primary: null, fallback: null });
+});
+
+test('NOW PRINTING 画像は縮小後の寸法でも判定し、通常の画像は除外する', () => {
+  for (const [w, h] of [[90, 122], [40, 54], [42, 57]]) assert.equal(isNowPrinting(w, h), true);
+  for (const [w, h] of [[45, 45], [100, 100], [360, 488], [0, 0]]) assert.equal(isNowPrinting(w, h), false);
+});
