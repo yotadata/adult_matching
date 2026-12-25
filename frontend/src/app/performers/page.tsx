@@ -40,7 +40,7 @@ async function getPerformers(page: number, row: string | null): Promise<{ perfor
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  let query = supabase.from('performers').select('id, name', { count: 'exact' });
+  let query = supabase.from('listed_performers').select('id, name', { count: 'exact' });
 
   // 50音の絞り込みはページ分割の前に DB 側で掛ける
   if (row === '他') {
