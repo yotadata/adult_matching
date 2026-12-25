@@ -12,6 +12,7 @@ type Props = {
 export default function FanzaLinkButton({ href, videoId, source = 'video_page' }: Props) {
   return (
     <Link
+      data-aff-placement="video_detail_main"
       href={href}
       target="_blank"
       rel="noopener noreferrer"

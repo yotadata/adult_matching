@@ -475,6 +475,7 @@ export default function VideoListDrawer({
                             </div>
                             <div className="mt-auto pt-1">
                               <Link
+                                data-aff-placement="liked_drawer_card"
                                 href={buildAffiliateHref(video.product_url, video.source) ?? '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
