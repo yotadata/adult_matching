@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import BrowseSubTabs from '@/components/BrowseSubTabs';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
@@ -86,6 +87,7 @@ export default async function PerformersPage({
       />
 
       <div className="max-w-5xl mx-auto px-4 py-6">
+        <BrowseSubTabs active="performers" className="mb-4" />
         {/* パンくず */}
         <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
