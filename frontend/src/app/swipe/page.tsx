@@ -8,7 +8,7 @@ import useWindowSize from "@/hooks/useWindowSize";
 import MobileVideoLayout from "@/components/MobileVideoLayout";
 import { supabase } from "@/lib/supabase";
 import { trackEvent, generateSessionId } from "@/lib/analytics";
-import { resolveEmbedUrl, isVrContent } from "@/lib/videoMeta";
+import { isVrContent } from "@/lib/videoMeta";
 import { ChevronsLeft, Heart, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useDecisionCount } from "@/hooks/useDecisionCount";
@@ -241,20 +241,12 @@ function SwipePage() {
       const fetchedCards: CardData[] = fetchedVideos.map((video) => {
         const normalizedSampleUrl = normalizeHttps(video.sample_video_url);
         const normalizedPreviewUrl = normalizeHttps(video.preview_video_url);
-        const embed = resolveEmbedUrl({
-          source: video.video_source,
-          externalId: video.external_id,
-          sampleVideoUrl: normalizedSampleUrl || normalizedPreviewUrl,
-        });
         return {
           id: video.id,
           title: video.title,
           genre: video.tags.map((tag) => tag.name),
           description: video.description,
-          videoUrl: embed?.url ?? '',
           sampleVideoUrl: normalizedSampleUrl || normalizedPreviewUrl,
-          embedUrl: embed?.url ?? '',
-          embedType: embed?.type ?? 'iframe',
           thumbnail_url: video.thumbnail_url,
           product_released_at: video.product_released_at,
           performers: video.performers,

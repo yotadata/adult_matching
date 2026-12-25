@@ -51,5 +51,41 @@ for (const path of ['/grid', '/explore', '/list/test']) {
   }
   console.log(`ok ${path}`);
 }
+// スワイプは PC 版とスマホ版で部品が違うので、両方の幅で全作品を送って確認する
+for (const [name, width, height] of [['swipe-pc', 1280, 900], ['swipe-sp', 390, 844]]) {
+  await page.setViewportSize({ width, height });
+  await page.goto(APP + '/swipe');
+  const main = page.locator('main');
+  const show = (title) => main.getByRole('heading', { name: title, exact: true }).waitFor();
+  const skip = () => page.getByRole('button', { name: 'スキップ' }).click();
+
+  for (const title of ['mgs-ok', 'mgs-nosource']) {
+    await show(title);
+    await main.locator('video[src="https://sample.mgstage.com/sample/ok.mp4"]').waitFor();
+    assert.equal(await main.locator('iframe').count(), 0, `${name} ${title}`);
+    await skip();
+  }
+  await show('mgs-broken');
+  await main.getByText('サンプル動画を再生できません').waitFor();
+  await skip();
+
+  await show('fanza-ok');
+  assert.match(await main.locator('iframe').getAttribute('src'), /litevideo.*cid=abc001\//);
+  await main.getByTestId('sample-overlay').waitFor({ state: 'detached', timeout: 5000 });
+  await page.screenshot({ path: `/out/${name}-fanza.png` });
+  await skip();
+
+  await show('fanza-nosample');
+  await main.getByText('サンプル動画はありません').waitFor();
+  assert.equal(await main.locator('iframe, video').count(), 0);
+  await page.screenshot({ path: `/out/${name}-nosample.png` });
+  await skip();
+
+  await show('fanza-vr');
+  const vr = main.locator('a[data-aff-placement="swipe_vr_overlay"]');
+  assert.match(await vr.getAttribute('href'), /^https:\/\/al\.fanza\.co\.jp\//);
+  assert.equal(await main.locator('iframe, video').count(), 0);
+  console.log(`ok /swipe ${name}`);
+}
 assert.deepEqual(errors, []);
 await browser.close();

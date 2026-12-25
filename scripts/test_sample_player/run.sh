@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一覧3画面のサンプル再生を架空データで確認する。本番には接続しない。
+# 一覧3画面とスワイプのサンプル再生を架空データで確認する。本番には接続しない。
 # 使い方: bash scripts/test_sample_player/run.sh（スクリーンショットは scripts/test_sample_player/.out/）
 set -euo pipefail
 cd "$(dirname "$0")/../.."
