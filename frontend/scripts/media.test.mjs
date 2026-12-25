@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolvePreview } from '../src/lib/videoMeta.ts';
+import { resolvePreview, resolveProductUrl } from '../src/lib/videoMeta.ts';
 import { isNowPrinting, resolveThumbnail, watchThumbnail } from '../src/utils/thumbnail.ts';
 
 const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
@@ -58,4 +58,13 @@ test('背景画像の判定は NOW PRINTING と読み込み失敗だけを通知
   normal.stop();
   assert.equal(normal.img.onload, null);
   assert.equal(normal.img.onerror, null);
+});
+
+test('MGS の商品URLは source が欠けても al.fanza でラップしない', () => {
+  const productUrl = 'https://www.mgstage.com/product/product_detail/876DKTR-004/?aff=X';
+  for (const source of ['mgs', 'exploitation_tag', null]) {
+    const url = new URL(resolveProductUrl({ source, productUrl }));
+    assert.equal(url.hostname, 'www.mgstage.com');
+    assert.equal(url.searchParams.get('aff'), 'X');
+  }
 });

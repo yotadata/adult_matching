@@ -38,7 +38,8 @@ export function resolveProductUrl({
   if (affiliateUrl) return affiliateUrl;
   if (!productUrl) return '';
 
-  if (source === 'mgs') {
+  // source が欠けた・違う値でも MGS の URL は al.fanza でラップしない
+  if (source === 'mgs' || productUrl.startsWith('https://www.mgstage.com/')) {
     return buildMgsAffiliateUrl(productUrl, mgsAfId ?? MGS_AFFILIATE_ID);
   }
 
