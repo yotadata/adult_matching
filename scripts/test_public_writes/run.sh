@@ -34,3 +34,11 @@ psql_db < "$TARGET"
 psql_db < "$TARGET"
 psql_db < "$DIR/assert.sql" >/dev/null
 echo "after: ok"
+
+# 後続: 集計関数の実行権限と、新しいテーブルの既定の権限
+for f in supabase/migrations/*.sql; do
+  [[ "$f" > "$TARGET" ]] || continue
+  sed "/^create extension if not exists pg_cron;/d" "$f" | psql_db >/dev/null
+done
+psql_db < "$DIR/assert_defaults.sql" >/dev/null
+echo "defaults: ok"
