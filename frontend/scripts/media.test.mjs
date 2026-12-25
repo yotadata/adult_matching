@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePreview } from '../src/lib/videoMeta.ts';
-import { isNowPrinting, resolveThumbnail } from '../src/utils/thumbnail.ts';
+import { isNowPrinting, resolveThumbnail, watchThumbnail } from '../src/utils/thumbnail.ts';
 
 const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
 const lite = 'https://www.dmm.co.jp/litevideo/-/part/=/cid=abc/size=720_480/';
@@ -38,4 +38,24 @@ test('MGS のサムネイルはそのまま使い、欠損は null', () => {
 test('NOW PRINTING 画像は縮小後の寸法でも判定し、通常の画像は除外する', () => {
   for (const [w, h] of [[90, 122], [40, 54], [42, 57]]) assert.equal(isNowPrinting(w, h), true);
   for (const [w, h] of [[45, 45], [100, 100], [360, 488], [0, 0]]) assert.equal(isNowPrinting(w, h), false);
+});
+
+test('背景画像の判定は NOW PRINTING と読み込み失敗だけを通知し、解除後は通知しない', () => {
+  const probe = (w, h) => {
+    const img = { naturalWidth: w, naturalHeight: h, src: '', onload: null, onerror: null };
+    let calls = 0;
+    const stop = watchThumbnail('https://example.com/a.jpg', () => calls++, () => img);
+    return { img, stop, calls: () => calls };
+  };
+  const placeholder = probe(90, 122);
+  placeholder.img.onload();
+  assert.equal(placeholder.calls(), 1);
+  const normal = probe(147, 200);
+  normal.img.onload();
+  assert.equal(normal.calls(), 0);
+  normal.img.onerror();
+  assert.equal(normal.calls(), 1);
+  normal.stop();
+  assert.equal(normal.img.onload, null);
+  assert.equal(normal.img.onerror, null);
 });

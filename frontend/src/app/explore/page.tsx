@@ -5,6 +5,8 @@ import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, Sparkles, Compass,
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
 import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
 import { trackEvent, trackViewItem } from '@/lib/analytics';
 import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
@@ -112,7 +114,6 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
     image_urls: video.image_urls,
   });
   const thumb = thumbPrimary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url);
-  const [thumbSrc, setThumbSrc] = useState(thumb);
   const liked = likedIds.has(video.id);
   const addedToList = addToListId ? (addedToListIds?.has(video.id) ?? false) : false;
 
@@ -122,14 +123,13 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        {thumbSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={thumbSrc}
+        {thumb ? (
+          <FallbackImg
+            primary={thumb}
+            fallback={thumbFallback}
             alt={video.title ?? ''}
             className={`w-full h-auto ${addedToList ? 'opacity-60' : ''}`}
             loading="lazy"
-            onError={() => { if (thumbFallback && thumbSrc !== thumbFallback) setThumbSrc(thumbFallback); }}
           />
         ) : (
           <div className="w-full aspect-[3/4] bg-[#21262d]" />
@@ -199,8 +199,8 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
   const liked = likedIds.has(video.id);
   const OVERLAY_HIDE_DELAY_MS = 700;
   const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { primary: modalThumbPrimary } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
-  const modalThumb = modalThumbPrimary ?? video.thumbnail_url;
+  const { primary: modalThumbPrimary, fallback: modalThumbFallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
+  const modalThumb = useBackgroundThumbnail(modalThumbPrimary ?? video.thumbnail_url, modalThumbFallback);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={onClose}>

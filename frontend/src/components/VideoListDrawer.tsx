@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Filter, Tag, Users, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import FallbackImg from '@/components/FallbackImg';
 import { buildMgsAffiliateUrl } from '@/lib/videoMeta';
 
 export interface VideoRecord {
@@ -447,9 +448,8 @@ export default function VideoListDrawer({
                           key={video.external_id}
                           className="rounded-2xl border border-gray-200 bg-white text-gray-900 overflow-hidden shadow-sm"
                         >
-                          {(() => { const { primary } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls }); const thumb = primary ?? video.thumbnail_url; return thumb ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={thumb} alt={video.title} style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} />
+                          {(() => { const { primary, fallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls }); const thumb = primary ?? video.thumbnail_url; return thumb ? (
+                            <FallbackImg primary={thumb} fallback={fallback} alt={video.title} style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} />
                           ) : (
                             <div style={{ width: '100%', height: '180px', background: '#e2e8f0' }} />
                           ); })()}
