@@ -1,63 +1,44 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import VideoThumbnail from '@/components/VideoThumbnail';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { cache } from 'react';
+import VideoListing from '@/components/VideoListing';
 import { supabase } from '@/lib/supabase';
+import { PAGE_SIZE, getVideoPage, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
-const PAGE_SIZE = 24;
 
-type TagVideo = {
-  id: string;
-  title: string;
-  thumbnail_url: string | null;
-  affiliate_url: string | null;
-  product_url: string | null;
-  product_released_at: string | null;
-  external_id: string;
-  source: string | null;
-  image_urls: string[] | null;
-};
+type Tag = { id: string; name: string; total: number };
 
-type Tag = { id: string; name: string };
-
-async function getTag(id: string): Promise<Tag | null> {
+// generateMetadata とページ本体で同じ結果を使う
+const getTag = cache(async (id: string): Promise<Tag | null> => {
   const { data, error } = await supabase
     .from('tags')
-    .select('id, name')
+    .select('id, name, tag_video_totals(video_count)')
     .eq('id', id)
     .maybeSingle();
-  if (error || !data) return null;
-  return data;
-}
+  // 22P02: UUID ではない ID
+  if (error?.code === '22P02' || (!error && !data)) return null;
+  if (error) throw new Error(`tag query failed: ${error.message}`);
+  const row = data as unknown as { id: string; name: string; tag_video_totals: { video_count: number } | null };
+  return { id: row.id, name: row.name, total: row.tag_video_totals?.video_count ?? 0 };
+});
 
-async function getTagVideos(id: string): Promise<{ videos: TagVideo[]; total: number }> {
-  const { data, error, count } = await supabase
-    .from('video_tags')
-    .select('videos(id, title, thumbnail_url, affiliate_url, product_url, product_released_at, external_id, source, image_urls)', { count: 'exact' })
-    .eq('tag_id', id)
-    .order('created_at', { referencedTable: 'videos', ascending: false })
-    .limit(PAGE_SIZE);
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+};
 
-  if (error || !data) return { videos: [], total: 0 };
-
-  const videos = (data as unknown as { videos: TagVideo | null }[])
-    .flatMap((r) => (r.videos ? [r.videos] : []));
-
-  return { videos, total: count ?? videos.length };
-}
-
-export async function generateMetadata(
-  { params }: { params: Promise<{ id: string }> }
-): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
+  const page = parsePage((await searchParams).page);
   const tag = await getTag(id);
-  if (!tag) return { title: `ジャンルが見つかりません | ${SITE_NAME}` };
+  if (!tag || page === null || page > lastPageOf(tag.total)) return { title: `ジャンルが見つかりません | ${SITE_NAME}` };
 
-  const title = `${tag.name} のAV動画一覧 | ${SITE_NAME}`;
+  const title = `${tag.name} のAV動画一覧${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
   const description = `「${tag.name}」ジャンルのアダルト動画一覧。最新作から人気作まで、${SITE_NAME}で${tag.name}の作品をまとめてチェックできます。`;
-  const canonicalUrl = `${SITE_URL}/tags/${id}`;
+  const canonicalUrl = `${SITE_URL}${pageHref(`/tags/${id}`, page)}`;
 
   return {
     title,
@@ -75,18 +56,24 @@ export async function generateMetadata(
   };
 }
 
-export default async function TagPage(
-  { params }: { params: Promise<{ id: string }> }
-) {
+export default async function TagPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const [tag, { videos, total }] = await Promise.all([
-    getTag(id),
-    getTagVideos(id),
-  ]);
+  const rawPage = (await searchParams).page;
+  const page = parsePage(rawPage);
+  const basePath = `/tags/${id}`;
+  if (page === null) notFound();
+  if (rawPage !== undefined && page === 1) permanentRedirect(basePath);
 
+  const tag = await getTag(id);
   if (!tag) notFound();
 
-  const tagUrl = `${SITE_URL}/tags/${id}`;
+  const { total } = tag;
+  const lastPage = lastPageOf(total);
+  if (page > lastPage) notFound();
+
+  const videos = await getVideoPage('tag', id, page);
+  const tagUrl = `${SITE_URL}${basePath}`;
+  const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
 
   const jsonLd = [
     {
@@ -94,13 +81,13 @@ export default async function TagPage(
       '@type': 'CollectionPage',
       name: `${tag.name} 動画一覧`,
       description: `「${tag.name}」ジャンルの動画一覧`,
-      url: tagUrl,
+      url: pageUrl,
       ...(videos.length > 0 && {
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: videos.slice(0, 10).map((v, i) => ({
             '@type': 'ListItem',
-            position: i + 1,
+            position: (page - 1) * PAGE_SIZE + i + 1,
             url: `${SITE_URL}/videos/${v.id}`,
             name: v.title,
           })),
@@ -141,42 +128,11 @@ export default async function TagPage(
           </h1>
           <p className="text-sm text-[#8b949e]">
             全 {total.toLocaleString()} 作品
-            {total > PAGE_SIZE && `（最新 ${PAGE_SIZE} 件を表示）`}
+            {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
           </p>
         </div>
 
-        {videos.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-10">
-            {videos.map((v) => (
-              <Link key={v.id} href={`/videos/${v.id}`} className="group block">
-                <div
-                  className="relative w-full rounded-lg overflow-hidden bg-[#21262d]"
-                  style={{ paddingBottom: '65%' }}
-                >
-                  <VideoThumbnail
-                    source={v.source}
-                    thumbnailUrl={v.thumbnail_url}
-                    imageUrls={v.image_urls}
-                    alt={v.title}
-                    fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                </div>
-                <p className="mt-1.5 text-xs text-[#8b949e] line-clamp-2 leading-snug group-hover:text-violet-400 transition-colors">
-                  {v.title}
-                </p>
-                {v.product_released_at && (
-                  <p className="text-xs text-[#656d76] mt-0.5">
-                    {new Date(v.product_released_at).toLocaleDateString('ja-JP')}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-[#8b949e] my-10">作品が見つかりませんでした。</p>
-        )}
+        <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
 
         <div className="py-6 border-t border-[#30363d] text-center space-y-2">
           <p className="text-sm text-[#8b949e]">
