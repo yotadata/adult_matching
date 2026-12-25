@@ -40,8 +40,8 @@ jobs:
           node-version: '24'
       - name: Check TypeScript syntax and unit tests
         run: |
-          node --experimental-strip-types --test scripts/data_quality/ingestion.test.mjs
-          node --experimental-vm-modules -e 'const fs=require("node:fs");const mod=require("node:module");const vm=require("node:vm");for(const p of process.argv.slice(1))new vm.SourceTextModule(mod.stripTypeScriptTypes(fs.readFileSync(p,"utf8")));' scripts/ingest_fanza/index.ts scripts/ingest_mgs/index.ts
+          node --experimental-strip-types --test scripts/data_quality/ingestion.test.mjs scripts/ingest_mgs/performerMatch.test.mjs
+          node --experimental-vm-modules -e 'const fs=require("node:fs");const mod=require("node:module");const vm=require("node:vm");for(const p of process.argv.slice(1))new vm.SourceTextModule(mod.stripTypeScriptTypes(fs.readFileSync(p,"utf8")));' scripts/ingest_fanza/index.ts scripts/ingest_mgs/index.ts scripts/ingest_mgs/performerMatch.ts
       - name: Test date planning
         run: node --test scripts/data_quality/plan-days.test.mjs scripts/data_quality/run-fanza-days.test.mjs scripts/data_quality/load-guard.test.mjs
       - name: Ensure PostgreSQL client
