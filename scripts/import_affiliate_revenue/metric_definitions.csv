@@ -5,3 +5,5 @@ conversions,報酬件数
 sales_amount_jpy,販売金額（円）
 reward_jpy,獲得報酬（円）
 reward_status,accrued は発生ベースで、支払いが確定した額ではない
+reward_type,"direct / category / service はDMMの報酬の種類。all はMGS"
+period_start・period_end,商品別の行が属する期間。DMMはCSVの期間、MGSは購入日

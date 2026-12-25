@@ -6,23 +6,54 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const SUMMARY_COLUMNS = [
-  'provider', 'date', 'clicks', 'conversions', 'sales_amount_jpy', 'reward_jpy',
+  'provider', 'date', 'reward_type', 'clicks', 'conversions', 'sales_amount_jpy', 'reward_jpy',
   'reward_status', 'timezone', 'source_file', 'imported_at',
 ];
+export const CONVERSION_COLUMNS = [
+  'provider', 'period_start', 'period_end', 'occurred_at', 'item_id', 'title', 'reward_type',
+  'conversions', 'sales_amount_jpy', 'reward_jpy', 'reward_status', 'source_file', 'imported_at',
+];
 const RUN_COLUMNS = ['run_at', 'source_file', 'sha256', 'provider', 'rows', 'added', 'updated', 'unchanged'];
+const VALUE_KEYS = ['clicks', 'conversions', 'sales_amount_jpy', 'reward_jpy'];
 
-// 対応しているレポート形式。ヘッダーの完全一致で判定する
+// 対応しているレポート形式。ヘッダーの完全一致で判定する。
+// 空文字の項目は、そのレポートに値がないことを表す
+const daily = (provider, rewardType, header, pick) => ({ kind: 'daily', provider, rewardType, header, pick });
+const DMM_DAILY = ['日付', '報酬件数', '販売金額', '報酬額'];
+const dmmDaily = (c) => ({ date: c[0], clicks: '', conversions: c[1], sales_amount_jpy: c[2], reward_jpy: c[3] });
 const FORMATS = [
+  daily('mgs', 'all', ['年月日', 'クリック数', '報酬件数', '販売金額', '獲得報酬', '振込予定日'],
+    (c) => ({ date: c[0], clicks: c[1], conversions: c[2], sales_amount_jpy: c[3], reward_jpy: c[4] })),
+  // ダイレクトとカテゴリは列が同じなので、ファイル名で区別する
+  { ...daily('dmm', 'direct', DMM_DAILY, dmmDaily), namePrefix: 'dmm_reward-direct_' },
+  { ...daily('dmm', 'category', DMM_DAILY, dmmDaily), namePrefix: 'dmm_reward-category_' },
+  daily('dmm', 'service', ['日付', 'サービス新規獲得件数', 'サービス新規報酬額'],
+    (c) => ({ date: c[0], clicks: '', conversions: c[1], sales_amount_jpy: '', reward_jpy: c[2] })),
   {
+    kind: 'product',
+    provider: 'dmm',
+    header: ['サービス', '品番', '商品タイトル', '販売金額', '報酬体系', '報酬件数', '報酬額'],
+    pick: (c, at) => {
+      const rewardType = { ダイレクト: 'direct', カテゴリ: 'category' }[c[4]];
+      if (!rewardType) throw new Error(`${at}: 未知の報酬体系です: ${c[4]}`);
+      return {
+        occurred_at: '', item_id: c[1], title: c[2], reward_type: rewardType,
+        conversions: c[5], sales_amount_jpy: c[3], reward_jpy: c[6],
+      };
+    },
+  },
+  {
+    kind: 'product',
     provider: 'mgs',
-    header: ['年月日', 'クリック数', '報酬件数', '販売金額', '獲得報酬', '振込予定日'],
-    toRow: (c) => ({
-      date: c[0],
-      clicks: c[1],
-      conversions: c[2],
-      sales_amount_jpy: c[3],
-      reward_jpy: c[4],
-    }),
+    header: ['購入日時', 'サイト', '品番', '商品名', '販売金額', '獲得報酬', '振込予定日'],
+    pick: (c, at) => {
+      const m = c[0].match(/^(\d{4})年(\d{2})月(\d{2})日 (\d{2}:\d{2})$/);
+      if (!m) throw new Error(`${at}: 購入日時が不正です: ${c[0]}`);
+      return {
+        occurred_at: `${m[1]}-${m[2]}-${m[3]}T${m[4]}`, item_id: c[2], title: c[3], reward_type: 'all',
+        conversions: '1', sales_amount_jpy: c[4], reward_jpy: c[5],
+      };
+    },
   },
 ];
 
@@ -62,53 +93,106 @@ function decode(buffer) {
   }
 }
 
+function isDate(value) {
+  const day = new Date(`${value}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
+// ファイル名の <開始日>-<終了日> を読む
+function periodOf(name) {
+  const m = name.match(/_(\d{4})(\d{2})(\d{2})-(\d{4})(\d{2})(\d{2})\.csv$/i);
+  const start = m && `${m[1]}-${m[2]}-${m[3]}`;
+  const end = m && `${m[4]}-${m[5]}-${m[6]}`;
+  if (!m || !isDate(start) || !isDate(end) || start > end) {
+    throw new Error(`${name}: ファイル名に期間がありません（例: dmm_product_20261201-20261225.csv）`);
+  }
+  return { start, end };
+}
+
 export function parseReport(text, name) {
   const [header, ...body] = parseCsv(text);
-  const format = FORMATS.find((f) => JSON.stringify(f.header) === JSON.stringify(header));
-  if (!format) throw new Error(`${name}: 未対応の列構成です: ${JSON.stringify(header ?? [])}`);
+  const matched = FORMATS.filter((f) => JSON.stringify(f.header) === JSON.stringify(header));
+  if (!matched.length) throw new Error(`${name}: 未対応の列構成です: ${JSON.stringify(header ?? [])}`);
+  const format = matched.find((f) => !f.namePrefix || name.startsWith(f.namePrefix));
+  if (!format) throw new Error(`${name}: ファイル名を ${matched.map((f) => f.namePrefix).join(' か ')} で始めてください`);
 
+  const period = format.kind === 'product' ? periodOf(name) : null;
   const seen = new Set();
   const rows = body.map((cells, i) => {
     const at = `${name} ${i + 2}行目`;
     if (cells.length !== header.length) throw new Error(`${at}: 列数が違います`);
-    const row = format.toRow(cells);
-    const day = new Date(`${row.date}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date) || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== row.date) {
-      throw new Error(`${at}: 日付が不正です: ${row.date}`);
-    }
-    if (seen.has(row.date)) throw new Error(`${at}: 日付が重複しています: ${row.date}`);
-    seen.add(row.date);
-    for (const key of ['clicks', 'conversions', 'sales_amount_jpy', 'reward_jpy']) {
+    const row = format.pick(cells, at);
+    for (const key of VALUE_KEYS) {
+      if (row[key] === undefined || row[key] === '') continue;
       if (!/^\d+$/.test(row[key])) throw new Error(`${at}: ${key} が整数ではありません: ${row[key]}`);
       row[key] = Number(row[key]);
     }
+    if (format.kind === 'daily') {
+      if (!isDate(row.date)) throw new Error(`${at}: 日付が不正です: ${row.date}`);
+      if (seen.has(row.date)) throw new Error(`${at}: 日付が重複しています: ${row.date}`);
+      seen.add(row.date);
+    } else if (row.occurred_at) {
+      const day = row.occurred_at.slice(0, 10);
+      if (day < period.start || day > period.end) throw new Error(`${at}: ファイル名の期間外の行です`);
+    }
     return row;
   });
-  if (!rows.length) throw new Error(`${name}: データ行がありません`);
-  return { provider: format.provider, rows };
+  // 成果がない期間の商品別レポートは、行が空でもよい
+  if (!rows.length && format.kind === 'daily') throw new Error(`${name}: データ行がありません`);
+  return { kind: format.kind, provider: format.provider, rewardType: format.rewardType, period, rows };
 }
 
-// provider と date をキーに上書きする。値が同じ行は変更しない
-export function merge(summary, report, sourceFile, now) {
-  const byKey = new Map(summary.map((r) => [`${r.provider}|${r.date}`, r]));
+const summaryKey = (r) => `${r.provider}|${r.date}|${r.reward_type}`;
+
+// provider・date・reward_type をキーに上書きする。値が同じ行は変更しない
+export function mergeDaily(summary, report, rows, sourceFile, now) {
+  const byKey = new Map(summary.map((r) => [summaryKey(r), r]));
   const count = { added: 0, updated: 0, unchanged: 0 };
-  for (const row of report.rows) {
-    const key = `${report.provider}|${row.date}`;
-    const old = byKey.get(key);
-    const same = old && ['clicks', 'conversions', 'sales_amount_jpy', 'reward_jpy'].every((k) => Number(old[k]) === row[k]);
-    if (same) { count.unchanged++; continue; }
+  for (const row of rows) {
+    const next = { provider: report.provider, reward_type: report.rewardType, ...row };
+    const old = byKey.get(summaryKey(next));
+    if (old && VALUE_KEYS.every((k) => String(old[k]) === String(next[k]))) { count.unchanged++; continue; }
     count[old ? 'updated' : 'added']++;
-    byKey.set(key, {
-      provider: report.provider,
-      ...row,
+    byKey.set(summaryKey(next), {
+      ...next,
       reward_status: 'accrued', // 発生ベース。確定額ではない
       timezone: 'Asia/Tokyo',
       source_file: sourceFile,
       imported_at: now,
     });
   }
-  const merged = [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date) || a.provider.localeCompare(b.provider));
+  const merged = [...byKey.values()].sort((a, b) => summaryKey(a).localeCompare(summaryKey(b)));
   return { summary: merged, count };
+}
+
+const identity = (r) => JSON.stringify(
+  ['occurred_at', 'item_id', 'title', 'reward_type', 'conversions', 'sales_amount_jpy', 'reward_jpy'].map((k) => String(r[k])),
+);
+
+// 商品別は行に固有のIDがないので、ファイルの期間ごと入れ替える。
+// 期間の一部だけが重なる場合は二重計上になりうるのでエラーにする
+export function replaceProducts(conversions, report, sourceFile, now) {
+  const { start, end } = report.period;
+  const kept = [];
+  const replaced = [];
+  for (const row of conversions) {
+    if (row.provider !== report.provider || row.period_end < start || row.period_start > end) kept.push(row);
+    else if (row.period_start >= start && row.period_end <= end) replaced.push(row);
+    else throw new Error(`${sourceFile}: 取り込み済みの期間（${row.period_start}〜${row.period_end}）と一部が重なっています`);
+  }
+  const count = { added: 0, updated: 0, unchanged: 0 };
+  const rows = report.rows.map((row) => {
+    // MGSは購入日、DMMはレポートの期間がその行の期間
+    const day = row.occurred_at.slice(0, 10);
+    const next = { provider: report.provider, period_start: day || start, period_end: day || end, ...row };
+    const i = replaced.findIndex((r) => identity(r) === identity(next) && r.period_start === next.period_start && r.period_end === next.period_end);
+    if (i >= 0) { count.unchanged++; return replaced.splice(i, 1)[0]; }
+    count.added++;
+    return { ...next, reward_status: 'accrued', source_file: sourceFile, imported_at: now };
+  });
+  const merged = [...kept, ...rows].sort((a, b) =>
+    `${a.provider}|${a.period_start}|${identity(a)}`.localeCompare(`${b.provider}|${b.period_start}|${identity(b)}`));
+  return { conversions: merged, count };
 }
 
 function readTable(path, columns) {
@@ -139,40 +223,60 @@ export function run(inputDir, outputDir, now = new Date().toISOString()) {
 
   mkdirSync(outputDir, { recursive: true });
   const summaryPath = join(outputDir, 'affiliate_daily_summary.csv');
+  const conversionsPath = join(outputDir, 'affiliate_conversions.csv');
   const runsPath = join(outputDir, 'import_runs.csv');
-  const before = readTable(summaryPath, SUMMARY_COLUMNS);
+  let summary = readTable(summaryPath, SUMMARY_COLUMNS);
+  let conversions = readTable(conversionsPath, CONVERSION_COLUMNS);
   const runs = readTable(runsPath, RUN_COLUMNS);
 
   // 同じ実行内で同じ日が何度も出る場合は、最後の値だけを反映する
+  const keyOf = (report, row) => summaryKey({ provider: report.provider, reward_type: report.rewardType, date: row.date });
   const latest = new Map();
-  for (const report of reports) {
-    for (const row of report.rows) latest.set(`${report.provider}|${row.date}`, report.name);
+  for (const report of reports.filter((r) => r.kind === 'daily')) {
+    for (const row of report.rows) latest.set(keyOf(report, row), report.name);
   }
-  let summary = before;
-  for (const report of reports) {
-    const rows = report.rows.filter((r) => latest.get(`${report.provider}|${r.date}`) === report.name);
-    const result = merge(summary, { ...report, rows }, report.name, now);
-    summary = result.summary;
+  // 商品別は期間の短いファイルから反映し、同じ期間なら新しいファイルが残る
+  const days = (r) => (r.period ? Date.parse(r.period.end) - Date.parse(r.period.start) : 0);
+  // 別の商品別CSVの期間に完全に含まれるCSVは、古い取得分として読み飛ばす
+  const superseded = (a) => a.kind === 'product' && reports.some((b) => b !== a && b.kind === 'product'
+    && b.provider === a.provider && b.period.start <= a.period.start && b.period.end >= a.period.end
+    && days(b) > days(a));
+  for (const report of [...reports].sort((a, b) => days(a) - days(b))) {
+    let result;
+    if (superseded(report)) {
+      result = { count: { added: 0, updated: 0, unchanged: 0 } };
+    } else if (report.kind === 'daily') {
+      const rows = report.rows.filter((r) => latest.get(keyOf(report, r)) === report.name);
+      result = mergeDaily(summary, report, rows, report.name, now);
+      summary = result.summary;
+    } else {
+      result = replaceProducts(conversions, report, report.name, now);
+      conversions = result.conversions;
+    }
     runs.push({
       run_at: now, source_file: report.name, sha256: report.sha256,
       provider: report.provider, rows: report.rows.length, ...result.count,
     });
   }
   writeAtomic(summaryPath, toCsv(SUMMARY_COLUMNS, summary));
+  writeAtomic(conversionsPath, toCsv(CONVERSION_COLUMNS, conversions));
   writeAtomic(runsPath, toCsv(RUN_COLUMNS, runs));
-  return { summary, runs: runs.slice(-reports.length) };
+  return { summary, conversions, runs: runs.slice(-reports.length) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { summary, runs } = run(process.argv[2] ?? 'input', process.argv[3] ?? 'output');
+    const { summary, conversions, runs } = run(process.argv[2] ?? 'input', process.argv[3] ?? 'output');
     for (const r of runs) {
       console.log(`${r.source_file} (${r.provider}): ${r.rows}行 追加${r.added} 更新${r.updated} 変更なし${r.unchanged}`);
     }
     for (const provider of [...new Set(summary.map((r) => r.provider))]) {
       const rows = summary.filter((r) => r.provider === provider);
       const sum = (k) => rows.reduce((total, r) => total + Number(r[k]), 0);
-      console.log(`[${provider}] ${rows[0].date}〜${rows.at(-1).date} クリック${sum('clicks')} 成果${sum('conversions')} 販売${sum('sales_amount_jpy')}円 報酬${sum('reward_jpy')}円`);
+      console.log(`[${provider}] 日別: クリック${rows.some((r) => r.clicks !== '') ? sum('clicks') : '不明'} 成果${sum('conversions')} 報酬${sum('reward_jpy')}円`);
+      const items = conversions.filter((r) => r.provider === provider);
+      const total = (k) => items.reduce((t, r) => t + Number(r[k]), 0);
+      console.log(`[${provider}] 商品別: 成果${total('conversions')} 報酬${total('reward_jpy')}円`);
     }
   } catch (error) {
     console.error(`取り込み失敗: ${error.message}`);

@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import { parseReport, run } from './import.mjs';
 
 const HEADER = '年月日,クリック数,報酬件数,販売金額,獲得報酬,振込予定日';
+const DMM = '日付,報酬件数,販売金額,報酬額';
+const PRODUCT = 'サービス,品番,商品タイトル,販売金額,報酬体系,報酬件数,報酬額';
 const report = (...lines) => `\uFEFF${[HEADER, ...lines].join('\r\n')}\r\n`;
 
 function workspace() {
@@ -56,4 +58,29 @@ test('不正な値はエラーにする', () => {
   assert.throws(() => parseReport(report('2026-12-01,-1,0,0,0,x'), 'a'), /整数ではありません/);
   assert.throws(() => parseReport(report('2026-12-01,1,0,0,0,x', '2026-12-01,1,0,0,0,x'), 'a'), /重複/);
   assert.throws(() => parseReport(report(), 'a'), /データ行がありません/);
+});
+
+test('DMMのダイレクトとカテゴリはファイル名で区別し、合算せず別の行にする', () => {
+  const w = workspace();
+  w.put('dmm_reward-direct_20261201-20261201.csv', `${DMM}\n2026-12-01,1,500,175\n`, 1000);
+  w.put('dmm_reward-category_20261201-20261201.csv', `${DMM}\n2026-12-01,1,130,26\n`, 2000);
+  const { summary } = run(w.input, w.output, 't1');
+  assert.deepEqual(summary.map((r) => [r.reward_type, r.reward_jpy, r.clicks]), [['category', 26, ''], ['direct', 175, '']]);
+  assert.throws(() => parseReport(`${DMM}\n2026-12-01,0,0,0\n`, 'report.csv'), /ファイル名を/);
+});
+
+test('商品別は期間ごと入れ替え、同じ期間を含む再取得で二重計上しない', () => {
+  const w = workspace();
+  w.put('dmm_product_20261201-20261224.csv', `${PRODUCT}\n動画,a1,作品A,250,ダイレクト,1,175\n`, 1000);
+  run(w.input, w.output, 't1');
+  w.put('dmm_product_20261201-20261225.csv', `${PRODUCT}\n動画,a1,作品A,250,ダイレクト,1,175\n動画,b2,作品B,300,ダイレクト,1,210\n`, 2000);
+  assert.equal(run(w.input, w.output, 't2').conversions.length, 2);
+  assert.equal(run(w.input, w.output, 't3').conversions.length, 2);
+});
+
+test('商品別の期間が一部だけ重なる場合はエラーにする', () => {
+  const w = workspace();
+  w.put('dmm_product_20261201-20261210.csv', `${PRODUCT}\n動画,a1,作品A,250,ダイレクト,1,175\n`, 1000);
+  w.put('dmm_product_20261205-20261215.csv', `${PRODUCT}\n動画,a1,作品A,250,ダイレクト,1,175\n`, 2000);
+  assert.throws(() => run(w.input, w.output, 't1'), /一部が重なって/);
 });
