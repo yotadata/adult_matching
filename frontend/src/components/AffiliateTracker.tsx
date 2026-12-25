@@ -36,6 +36,11 @@ export default function AffiliateTracker() {
       measurement_version: MEASUREMENT_VERSION,
     });
 
+    const recommendationParams = (el: Element) => ({
+      placement_id: el.getAttribute('data-rec-placement') ?? 'unknown',
+      algorithm: el.getAttribute('data-rec-algorithm') ?? 'unknown',
+    });
+
     const onClick = (event: MouseEvent) => {
       try {
         // auxclick は中クリックのみ対象（右クリックは遷移しない）
@@ -51,7 +56,26 @@ export default function AffiliateTracker() {
         }
         if (anchor.origin === window.location.origin) {
           const itemType = itemTypeFromPath(anchor.pathname);
-          if (itemType) trackEvent('select_item', { page_type: pageType, item_type: itemType });
+          if (!itemType) return;
+          const rec = anchor.closest('[data-rec-placement]');
+          const navPlacement =
+            rec?.getAttribute('data-rec-placement') ??
+            anchor.closest('[data-nav-placement]')?.getAttribute('data-nav-placement') ??
+            undefined;
+          trackEvent('select_item', {
+            page_type: pageType,
+            item_type: itemType,
+            ...(navPlacement && { placement_id: navPlacement }),
+          });
+          // 推薦枠のクリックは、select_item の内訳として別名でも送る（合算しない）
+          if (rec) {
+            trackEvent('recommendation_click', {
+              page_type: pageType,
+              ...recommendationParams(rec),
+              position: Number(anchor.getAttribute('data-rec-position')) || undefined,
+              destination_type: itemType,
+            });
+          }
         }
       } catch {
         // 計測の失敗は無視する
@@ -81,8 +105,27 @@ export default function AffiliateTracker() {
             { threshold: 0.5 },
           );
 
+    // 推薦枠は縦に長いので、リンクより低いしきい値で表示を数える
+    const seenSections = new Set<string>();
+    const sectionObserver =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                const params = recommendationParams(entry.target);
+                if (seenSections.has(params.placement_id)) continue;
+                seenSections.add(params.placement_id);
+                trackEvent('recommendation_view', { page_type: pageType, ...params });
+              }
+            },
+            { threshold: 0.25 },
+          );
+
     const scan = () => {
       // observe は同じ要素に対して何度呼んでも重複しない
+      document.querySelectorAll('[data-rec-placement]').forEach((el) => sectionObserver?.observe(el));
       document.querySelectorAll<HTMLAnchorElement>('a[href^="https://"]').forEach((a) => {
         if (classifyStoreLink(a.href)) intersection?.observe(a);
       });
@@ -108,6 +151,7 @@ export default function AffiliateTracker() {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('auxclick', onClick, true);
       intersection?.disconnect();
+      sectionObserver?.disconnect();
       mutation?.disconnect();
       if (waitTimer) clearTimeout(waitTimer);
     };

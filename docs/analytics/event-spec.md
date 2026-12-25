@@ -11,7 +11,9 @@
 | `affiliate_impression` | ID 付き導線が 50% 以上画面に入る。同一パス内で同じ導線は 1 回 | 下記の共通項目 |
 | `affiliate_click` | ID 付き導線の左クリック・タップ・中クリック | 共通項目 |
 | `untracked_store_click` | ID なしのストア直リンクのクリック | 共通項目 |
-| `select_item` | 作品・出演者ページへの内部リンクのクリック | `page_type`, `item_type` |
+| `select_item` | 作品・出演者・ジャンルのページへの内部リンクのクリック（サイト内遷移の指標はこれを使う） | `page_type`, `item_type`(video/performer/tag), `placement_id`（指定がある導線のみ） |
+| `recommendation_view` | 推薦枠が 25% 以上画面に入る。同一パス内で枠ごとに 1 回 | `page_type`, `placement_id`, `algorithm` |
+| `recommendation_click` | 推薦枠内の作品リンクの左クリック・タップ・中クリック | `page_type`, `placement_id`, `algorithm`, `position`, `destination_type` |
 | `search` | `/explore` で検索語か条件を指定して 1.5 秒経過 | `has_keyword`, `filter_count` |
 | `page_view` | GA4 の自動送信（初回と画面内遷移） | 自動 |
 | `view_item` | 作品詳細ページ、grid・explore・公開リストの詳細モーダルの表示 | `view_surface`(page/modal), `items`（`item_id`=`video` 固定、`item_category`=fanza/mgs/unknown） |
@@ -20,6 +22,8 @@
 | `list_create` | 公開ページでのリスト作成の成功 | なし |
 | `list_item_add` | 作品のリスト追加の成功 | なし |
 | `favorite_add` | ログイン中の「いいね」の保存成功 | `favorite_source`(swipe/grid/explore) |
+
+`recommendation_click` は `select_item` と同じ操作を推薦枠に限って送るもの。合算しない。推薦枠の `placement_id` は `related_series` / `related_performer` / `related_similar`。ジャンルへのリンクは 2026-12-25 の変更より前は `select_item` に含まれないので、前後の件数を比べるときは `item_type` で分ける。
 
 全イベントに `page_type` と `login_status`(logged_in/anonymous) が付く。
 
@@ -53,7 +57,7 @@
 ## GA4 で登録するカスタムディメンション（イベントスコープ）
 
 登録済み: `affiliate_provider`, `page_type`, `placement_id`, `link_id`。
-追加で必要: `login_status`, `view_surface`, `favorite_source`（イベント）、`is_operator`（ユーザー）。
+追加で必要: `login_status`, `view_surface`, `favorite_source`, `algorithm`, `position`, `destination_type`, `item_type`（イベント）、`is_operator`（ユーザー）。
 登録前のデータは遡って集計できないため、デプロイ前に登録する。
 
 ## KPI 定義

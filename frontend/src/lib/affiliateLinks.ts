@@ -51,9 +51,10 @@ export function pageTypeFromPath(pathname: string): PageType {
   return 'other';
 }
 
-/** サイト内の作品・出演者ページへのリンクなら種別を返す。ID は返さない（GA4 に送らないため）。 */
-export function itemTypeFromPath(pathname: string): 'video' | 'performer' | null {
+/** サイト内の作品・出演者・ジャンルのページへのリンクなら種別を返す。ID は返さない（GA4 に送らないため）。 */
+export function itemTypeFromPath(pathname: string): 'video' | 'performer' | 'tag' | null {
   if (pathname.startsWith('/videos/')) return 'video';
   if (pathname.startsWith('/performers/')) return 'performer';
+  if (pathname.startsWith('/tags/')) return 'tag';
   return null;
 }

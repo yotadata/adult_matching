@@ -1,0 +1,72 @@
+// 本番ビルドしたアプリを架空データで表示して確認する。外部への通信はすべて遮断する
+import assert from 'node:assert/strict';
+import { chromium, devices } from 'playwright';
+
+const APP = 'http://app:3000';
+const BASE = '/videos/00000000-0000-4000-8000-000000000001';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkWF5fDwAC1wF4vIzq3QAAAABJRU5ErkJggg==', 'base64');
+const fallbackOnly = process.argv.includes('--fallback');
+
+const html = await (await fetch(APP + BASE)).text();
+assert.ok(html.includes(`<link rel="canonical" href="https://www.seihekilab.com${BASE}"/>`), 'canonical');
+assert.ok(html.includes('application/ld+json'), '構造化データ');
+assert.ok(html.includes('本編を見る'), 'CTA');
+if (fallbackOnly) {
+  assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');
+  console.log('PASS | RPC が失敗しても作品ページは表示できる');
+  process.exit(0);
+}
+for (const p of ['related_series', 'related_performer', 'related_similar']) {
+  assert.ok(html.includes(`data-rec-placement="${p}"`), `SSR ${p}`);
+}
+assert.equal((html.match(/data-rec-position="/g) ?? []).length, 8, 'SSR の内部リンク数');
+console.log('PASS | SSR: 関連作品の内部リンク・canonical・構造化データ');
+
+const browser = await chromium.launch();
+for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', devices['iPhone 13']]]) {
+  const context = await browser.newContext(options);
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/_next/image') return route.fulfill({ contentType: 'image/png', body: PNG });
+    if (url.hostname !== 'app') return route.abort();
+    return route.continue();
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(APP + BASE);
+  const events = async (n) => (await page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a)))).filter((a) => a[0] === 'event' && a[1] === n).map((a) => a[2]);
+
+  const cta = await page.getByText('本編を見る').boundingBox();
+  const heading = await page.getByRole('heading', { name: '同じシリーズの作品' }).boundingBox();
+  assert.ok(cta.y < heading.y, 'CTA は関連作品より上');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横スクロールが出ない');
+  await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
+
+  for (const p of ['related_series', 'related_performer', 'related_similar']) {
+    await page.locator(`[data-rec-placement="${p}"]`).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+  }
+  const views = await events('recommendation_view');
+  assert.deepEqual(views.map((v) => v.placement_id).sort(), ['related_performer', 'related_series', 'related_similar']);
+  assert.equal(views[0].algorithm, 'rule_v1');
+
+  await page.locator('[data-rec-placement="related_similar"] a').first().click();
+  await page.waitForURL('**/videos/00000000-0000-4000-8000-000000000030');
+  await page.getByRole('heading', { level: 1, name: '内容が近い作品' }).waitFor();
+  const clicks = await events('recommendation_click');
+  assert.equal(clicks.length, 1);
+  assert.deepEqual(
+    [clicks[0].placement_id, clicks[0].position, clicks[0].destination_type, clicks[0].page_type],
+    ['related_similar', 1, 'video', 'video'],
+  );
+  const selects = await events('select_item');
+  assert.equal(selects.length, 1, 'select_item は 1 回だけ');
+  assert.equal(selects[0].placement_id, 'related_similar');
+  const sent = JSON.stringify([...views, ...clicks, ...selects]);
+  assert.ok(!/00000000-0000|内容が近い|P1|t1/.test(sent), '作品ID・題名・出演者・タグを送らない');
+  assert.deepEqual(errors, []);
+  console.log(`PASS | ${name}: 表示順・横幅・計測・次の作品への遷移`);
+  await context.close();
+}
+await browser.close();
