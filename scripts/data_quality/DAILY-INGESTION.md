@@ -6,3 +6,6 @@
 - The previous ML workflow remains unchanged and disabled by inactivity; do not run it concurrently with the independent ingestion.
 - Existing product identity and tag mappings are unchanged. No MGS acquisition without usage permission.
 - GitHub can disable scheduled workflows after inactivity; quality monitor checks ingestion workflow enablement and freshness, but an independent external heartbeat is still needed to detect both schedules being disabled.
+
+## 2026-12-26 時点の制限（Disk IO 対応）
+定期実行は 04:13 JST の毎日分だけで、1 回 1 日分。過去分の穴埋め（4 時間ごとの定期実行）と、main への push による実行は止めている。数日の負荷を確認してから広げる。
