@@ -1,7 +1,7 @@
 'use client';
 
 import { trackViewItem } from '@/lib/analytics';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import FallbackImg from '@/components/FallbackImg';
-import { resolveEmbedUrl } from '@/lib/videoMeta';
+import SamplePlayer from '@/components/SamplePlayer';
 
 type Video = {
   id: string;
@@ -608,20 +608,8 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
   useEffect(() => {
     trackViewItem(affiliateUrl, 'modal');
   }, [video, affiliateUrl]);
-  const [showVideo, setShowVideo] = useState(false);
-  const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resolved = getThumb(video);
   const thumb = useBackgroundThumbnail(resolved.thumb, resolved.fallback);
-  const embed = resolveEmbedUrl({
-    source: video.source,
-    externalId: video.external_id,
-    sampleVideoUrl: video.sample_video_url,
-  });
-
-  useEffect(() => {
-    return () => { if (overlayTimer.current) clearTimeout(overlayTimer.current); };
-  }, []);
-
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
@@ -638,50 +626,14 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <X size={16} />
         </button>
 
-        {/* グリッドと同じ 4:3 動画エリア */}
-        <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-          {showVideo === false && (
-            <div
-              className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-              style={{
-                backgroundImage: thumb ? `url(${thumb})` : undefined,
-                backgroundColor: thumb ? undefined : '#1f2937',
-              }}
-              onClick={() => setShowVideo(true)}
-            >
-              <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-              </div>
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-white/80 bg-black/40 px-2 py-0.5 rounded whitespace-nowrap">
-                注: 再生には最大2回のクリックが必要な場合があります
-              </div>
-            </div>
-          )}
-          {embed?.type === 'mp4' ? (
-            <video
-              src={embed.url}
-              controls
-              autoPlay
-              playsInline
-              onCanPlay={() => setShowVideo(true)}
-              className="absolute top-0 left-0 w-full h-full bg-black"
-            />
-          ) : embed?.type === 'iframe' ? (
-            <iframe
-              scrolling="no"
-              referrerPolicy="no-referrer"
-              src={embed.url}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              loading="eager"
-              onLoad={() => {
-                if (overlayTimer.current) clearTimeout(overlayTimer.current);
-                overlayTimer.current = setTimeout(() => setShowVideo(true), 1500);
-              }}
-              className="absolute top-0 left-0 w-full h-full overflow-hidden"
-            />
-          ) : null}
-        </div>
+        <SamplePlayer
+          key={video.id}
+          source={video.source}
+          externalId={video.external_id}
+          sampleVideoUrl={video.sample_video_url}
+          poster={thumb}
+          overlayDelayMs={1500}
+        />
 
         <div className="p-3 flex items-center justify-between gap-3">
           <p className="text-xs text-[#8b949e] line-clamp-2 flex-1">{video.title ?? ''}</p>
