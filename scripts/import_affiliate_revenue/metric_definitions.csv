@@ -1,0 +1,7 @@
+metric,definition
+date,事業者のレポート上の日付（日本時間と想定。画面に明記はない）
+clicks,事業者が数えたクリック数。GA4の affiliate_click とは別の値
+conversions,報酬件数
+sales_amount_jpy,販売金額（円）
+reward_jpy,獲得報酬（円）
+reward_status,accrued は発生ベースで、支払いが確定した額ではない
