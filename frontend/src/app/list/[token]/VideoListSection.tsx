@@ -523,7 +523,7 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={thumb} alt="" className="w-full aspect-video object-cover" loading="lazy" />
           ) : (
-            <div className="w-full aspect-video bg-[#21262d] flex items-center justify-center">
+            <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
               <span className="text-[#484f58] text-[9px]">No Image</span>
             </div>
           )}
@@ -557,7 +557,7 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumb} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
         ) : (
-          <div className="w-full aspect-video bg-[#21262d] flex items-center justify-center">
+          <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
             <span className="text-[#484f58] text-xs">No Image</span>
           </div>
         )}

@@ -67,6 +67,23 @@ export function resolveEmbedUrl({
   };
 }
 
+/**
+ * 作品詳細ページで表示するプレビューを返す。表示できない場合は null。
+ * FANZA 系は sample_video_url が無い作品だと litevideo が 404 になるため、
+ * 埋め込みを出さない。
+ */
+export function resolvePreview(params: {
+  source?: string | null;
+  externalId?: string | null;
+  sampleVideoUrl?: string | null;
+}): ReturnType<typeof resolveEmbedUrl> {
+  if (!params.sampleVideoUrl) return null;
+  return resolveEmbedUrl({
+    ...params,
+    sampleVideoUrl: params.sampleVideoUrl.replace(/^http:\/\//, 'https://'),
+  });
+}
+
 const VR_TAG_NAMES = ['VR', 'VR対応', 'VR専用', 'ハイクオリティVR', '8KVR'];
 
 export const isVrContent = (tags?: { name: string }[] | null): boolean =>

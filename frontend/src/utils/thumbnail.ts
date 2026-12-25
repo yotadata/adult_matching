@@ -51,3 +51,12 @@ export function resolveThumbnail(params: {
 
   return { primary: thumbnail_url ?? null, fallback: null };
 }
+
+/**
+ * DMM は存在しない画像を NOW PRINTING 画像（90x122）へリダイレクトするため onError が発火しない。
+ * next/image の naturalWidth は表示幅に応じて縮むので、縦横比と小ささで判定する。
+ */
+export function isNowPrinting(naturalWidth: number, naturalHeight: number): boolean {
+  if (!naturalWidth || !naturalHeight || naturalWidth > 90) return false;
+  return Math.abs(naturalWidth / naturalHeight - 90 / 122) < 0.02;
+}

@@ -1,8 +1,8 @@
 import { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import VideoThumbnail from '@/components/VideoThumbnail';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -14,6 +14,8 @@ type PerformerVideo = {
   id: string;
   title: string;
   thumbnail_url: string | null;
+  image_urls: string[] | null;
+  source: string | null;
   affiliate_url: string | null;
   product_url: string | null;
   product_released_at: string | null;
@@ -32,7 +34,7 @@ async function getPerformer(id: string): Promise<Performer | null> {
 async function getPerformerVideos(id: string): Promise<{ videos: PerformerVideo[]; total: number }> {
   const { data, error, count } = await supabase
     .from('video_performers')
-    .select('videos(id, title, thumbnail_url, affiliate_url, product_url, product_released_at)', { count: 'exact' })
+    .select('videos(id, title, thumbnail_url, image_urls, source, affiliate_url, product_url, product_released_at)', { count: 'exact' })
     .eq('performer_id', id)
     .order('created_at', { referencedTable: 'videos', ascending: false })
     .limit(PAGE_SIZE);
@@ -147,19 +149,15 @@ export default async function PerformerPage(
                   className="relative w-full rounded-lg overflow-hidden bg-[#21262d]"
                   style={{ paddingBottom: '65%' }}
                 >
-                  {v.thumbnail_url ? (
-                    <Image
-                      src={v.thumbnail_url}
-                      alt={v.title}
-                      fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
-                      className="object-cover group-hover:scale-105 transition-transform duration-200"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-[#656d76] text-xs">
-                      No image
-                    </div>
-                  )}
+                  <VideoThumbnail
+                    source={v.source}
+                    thumbnailUrl={v.thumbnail_url}
+                    imageUrls={v.image_urls}
+                    alt={v.title}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-200"
+                  />
                 </div>
                 <p className="mt-1.5 text-xs text-[#8b949e] line-clamp-2 leading-snug group-hover:text-violet-400 transition-colors">
                   {v.title}
