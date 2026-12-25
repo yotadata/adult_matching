@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
+import { ExternalLink, Play } from 'lucide-react';
 import { reportMediaError } from '@/lib/mediaError';
 import { resolvePreview } from '@/lib/videoMeta';
 
@@ -13,12 +13,19 @@ interface Props {
   poster?: string | null;
   /** iframe の読み込み後、再生前の画像を外すまでの待ち時間 */
   overlayDelayMs?: number;
+  /** 枠の角丸など、画面ごとの見た目 */
+  className?: string;
+  /** 再生前の画像が押されたとき（計測用） */
+  onPlayClick?: () => void;
+  /** 指定すると埋め込まずに別タブで開くリンクにする（VR 作品） */
+  externalLink?: { href: string; label: string; placement: string };
 }
 
-/** 一覧のモーダルで使うサンプルプレイヤー（4:3）。作品ごとに key を付けて使う。 */
-export default function SamplePlayer({ source, externalId, sampleVideoUrl, poster, overlayDelayMs = 700 }: Props) {
+/** 一覧のモーダルとスワイプで使うサンプルプレイヤー（4:3）。作品ごとに key を付けて使う。 */
+export default function SamplePlayer({ source, externalId, sampleVideoUrl, poster, overlayDelayMs = 700, className = 'rounded-t-2xl', onPlayClick, externalLink }: Props) {
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preview = resolvePreview({ source, externalId, sampleVideoUrl });
   const background = {
@@ -29,8 +36,23 @@ export default function SamplePlayer({ source, externalId, sampleVideoUrl, poste
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   return (
-    <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-      {!preview || failed ? (
+    <div className={`relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center overflow-hidden ${className}`}>
+      {externalLink ? (
+        <a
+          data-aff-placement={externalLink.placement}
+          href={externalLink.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center"
+          style={background}
+          onClick={onPlayClick}
+        >
+          <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-2">
+            <ExternalLink className="text-white w-12 h-12 opacity-80" />
+            <span className="text-white text-xs font-medium bg-black/50 px-3 py-1 rounded-full">{externalLink.label}</span>
+          </div>
+        </a>
+      ) : !preview || failed ? (
         <div className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center" style={background}>
           <div className="absolute inset-0 bg-black/60" />
           <span className="relative z-10 text-white/90 text-sm font-bold">
@@ -44,7 +66,12 @@ export default function SamplePlayer({ source, externalId, sampleVideoUrl, poste
               data-testid="sample-overlay"
               className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
               style={background}
-              onClick={() => setStarted(true)}
+              onClick={() => {
+                setStarted(true);
+                // タップ直後なら端末の自動再生制限にかからない
+                videoRef.current?.play().catch(() => {});
+                onPlayClick?.();
+              }}
             >
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                 <Play className="text-white w-16 h-16 opacity-80" fill="white" />
@@ -58,6 +85,7 @@ export default function SamplePlayer({ source, externalId, sampleVideoUrl, poste
           )}
           {preview.type === 'mp4' ? (
             <video
+              ref={videoRef}
               src={preview.url}
               controls
               autoPlay
