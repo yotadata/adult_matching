@@ -9,7 +9,8 @@ import OnboardingModal from '@/components/OnboardingModal';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import FallbackImg from '@/components/FallbackImg';
-import { resolveEmbedUrl, resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import { resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import SamplePlayer from '@/components/SamplePlayer';
 
 type VideoItem = {
   id: string;
@@ -32,13 +33,7 @@ type VideoItem = {
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const FANZA_AFFILIATE_ID = process.env.NEXT_PUBLIC_FANZA_AFFILIATE_ID ?? 'yotadata2-001';
 const EMBED_USER_INTERVAL = 10; // N回いいねするたびにembed-userを呼ぶ
-
-function toFanzaEmbedUrl(externalId: string | null): string {
-  if (!externalId) return '';
-  return `https://www.dmm.co.jp/litevideo/-/part/=/affi_id=${FANZA_AFFILIATE_ID}/cid=${externalId}/size=1280_720/`;
-}
 
 function GridImg({ video, className, onLoad }: { video: VideoItem; className?: string; onLoad?: () => void }) {
   const { primary, fallback } = resolveThumbnail({ source: video.video_source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
@@ -80,7 +75,6 @@ function GridPage() {
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [selected, setSelected] = useState<VideoItem | null>(null);
-  const [showVideo, setShowVideo] = useState(false);
   const selectedResolved = resolveThumbnail({ source: selected?.video_source, thumbnail_url: selected?.thumbnail_url, image_urls: selected?.image_urls });
   const selectedThumb = useBackgroundThumbnail(selectedResolved.primary ?? selected?.thumbnail_url ?? null, selectedResolved.fallback);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
@@ -93,9 +87,7 @@ function GridPage() {
   const preferredTagIds = useRef<string[]>([]);
   const guestLikeCountRef = useRef(0);
   const guestLikeCountTotalRef = useRef(0);
-  const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
-  const OVERLAY_HIDE_DELAY_MS = 700;
   const loadedVideoIds = useRef<Set<string>>(new Set());
   const likeCountSinceEmbed = useRef(0);
 
@@ -461,8 +453,6 @@ function GridPage() {
                   : 'border-[#30363d] hover:border-violet-500/60'
             }`}
             onClick={() => {
-              if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-              setShowVideo(false);
               setSelected(video);
               setViewedIds((prev) => new Set([...prev, video.id]));
             }}
@@ -543,8 +533,6 @@ function GridPage() {
                   : 'border-[#30363d] hover:border-violet-500/60'
             }`}
             onClick={() => {
-              if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-              setShowVideo(false);
               setSelected(video);
               setViewedIds((prev) => new Set([...prev, video.id]));
             }}
@@ -667,74 +655,13 @@ function GridPage() {
               <X size={16} />
             </button>
 
-            {/* 動画エリア（SwipeCardと同じ4:3） */}
-            <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-              {selected.sample_video_url ? (
-                <>
-                  {showVideo === false && (
-                    <div
-                      className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-                      style={{
-                        backgroundImage: selectedThumb ? `url(${selectedThumb})` : undefined,
-                        backgroundColor: selectedThumb ? undefined : '#1f2937',
-                      }}
-                      onClick={() => setShowVideo(true)}
-                    >
-                      <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                        <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-                      </div>
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-white/80 bg-black/40 px-2 py-0.5 rounded whitespace-nowrap">
-                        注: 再生には最大2回のクリックが必要な場合があります
-                      </div>
-                    </div>
-                  )}
-                  {(() => {
-                    const embed = resolveEmbedUrl({ source: selected.video_source, externalId: selected.external_id, sampleVideoUrl: selected.sample_video_url });
-                    return embed?.type === 'mp4' ? (
-                      <video
-                        src={embed.url}
-                        controls
-                        autoPlay
-                        playsInline
-                        onCanPlay={() => setShowVideo(true)}
-                        className="absolute top-0 left-0 w-full h-full bg-black"
-                      />
-                    ) : (
-                      <iframe
-                        scrolling="no"
-                        referrerPolicy="no-referrer"
-                        src={embed?.url ?? toFanzaEmbedUrl(selected.external_id)}
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                        loading="eager"
-                        onLoad={() => {
-                          if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-                          overlayHideTimer.current = setTimeout(() => {
-                            setShowVideo(true);
-                            overlayHideTimer.current = null;
-                          }, OVERLAY_HIDE_DELAY_MS);
-                        }}
-                        className="absolute top-0 left-0 w-full h-full overflow-hidden"
-                      />
-                    );
-                  })()}
-                </>
-              ) : (
-                <div
-                  className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex flex-col items-center justify-center gap-3"
-                  style={{
-                    backgroundImage: selectedThumb ? `url(${selectedThumb})` : undefined,
-                    backgroundColor: selectedThumb ? undefined : '#1f2937',
-                  }}
-                >
-                  <div className="absolute inset-0 bg-black/60" />
-                  <div className="relative z-10 flex flex-col items-center gap-2">
-                    <span className="text-white/90 text-sm font-bold">サンプル動画なし</span>
-                    <span className="text-white/50 text-xs">この作品はサンプル動画を提供していません</span>
-                  </div>
-                </div>
-              )}
-            </div>
+            <SamplePlayer
+              key={selected.id}
+              source={selected.video_source}
+              externalId={selected.external_id}
+              sampleVideoUrl={selected.sample_video_url}
+              poster={selectedThumb}
+            />
 
             {/* 情報エリア */}
             <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">

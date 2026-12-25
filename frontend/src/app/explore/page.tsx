@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
-import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, Sparkles, Compass, ExternalLink, Play, ArrowLeft } from 'lucide-react';
+import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, Sparkles, Compass, ExternalLink, ArrowLeft } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import FallbackImg from '@/components/FallbackImg';
-import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
+import { resolveProductUrl } from '@/lib/videoMeta';
+import SamplePlayer from '@/components/SamplePlayer';
 import { trackEvent, trackViewItem } from '@/lib/analytics';
 import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
 
@@ -38,11 +39,6 @@ function toLgThumb(url: string | null | undefined) {
 function toAffiliateUrl(raw?: string | null) {
   if (!raw) return '#';
   return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(raw)}&af_id=${encodeURIComponent(FANZA_AF_ID)}&ch=link_tool&ch_id=link`;
-}
-
-function toFanzaEmbedUrl(externalId: string | null) {
-  if (!externalId) return '';
-  return `https://www.dmm.co.jp/litevideo/-/part/=/affi_id=${FANZA_AF_ID}/cid=${externalId}/size=1280_720/`;
 }
 
 // リストに追加するドロップダウン
@@ -191,14 +187,11 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
   onLike: (video: Video) => void;
   onClose: () => void;
 }) {
-  const [showVideo, setShowVideo] = useState(false);
   useEffect(() => {
     trackViewItem(video.product_url ?? video.affiliate_url, 'modal');
   }, [video.id, video.product_url, video.affiliate_url]);
 
   const liked = likedIds.has(video.id);
-  const OVERLAY_HIDE_DELAY_MS = 700;
-  const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { primary: modalThumbPrimary, fallback: modalThumbFallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
   const modalThumb = useBackgroundThumbnail(modalThumbPrimary ?? video.thumbnail_url, modalThumbFallback);
 
@@ -208,46 +201,13 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
         <button onClick={onClose} className="absolute top-2 right-2 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80">
           <X size={16} />
         </button>
-        <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-          {!showVideo && (
-            <div
-              className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-              style={{ backgroundImage: modalThumb ? `url(${modalThumb})` : undefined, backgroundColor: modalThumb ? undefined : '#1f2937' }}
-              onClick={() => setShowVideo(true)}
-            >
-              <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-              </div>
-            </div>
-          )}
-          {(() => {
-            const embed = resolveEmbedUrl({ source: video.source, externalId: video.external_id, sampleVideoUrl: video.sample_video_url });
-            return embed?.type === 'mp4' ? (
-              <video
-                src={embed.url}
-                controls
-                autoPlay
-                playsInline
-                onCanPlay={() => setShowVideo(true)}
-                className="absolute top-0 left-0 w-full h-full bg-black"
-              />
-            ) : (
-              <iframe
-                scrolling="no"
-                referrerPolicy="no-referrer"
-                src={embed?.url ?? toFanzaEmbedUrl(video.external_id)}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                loading="eager"
-                onLoad={() => {
-                  if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-                  overlayHideTimer.current = setTimeout(() => setShowVideo(true), OVERLAY_HIDE_DELAY_MS);
-                }}
-                className="absolute top-0 left-0 w-full h-full overflow-hidden"
-              />
-            );
-          })()}
-        </div>
+        <SamplePlayer
+          key={video.id}
+          source={video.source}
+          externalId={video.external_id}
+          sampleVideoUrl={video.sample_video_url}
+          poster={modalThumb}
+        />
         <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">
           <h2 className="text-base font-extrabold tracking-tight line-clamp-2">{video.title}</h2>
           <div className="flex gap-2">

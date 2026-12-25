@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const APP = 'http://app:3000';
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await context.addInitScript(() => localStorage.setItem('onboarding_done', '1'));
+// テスト用の http では crypto.randomUUID が無い（本番は https なので存在する）
+await context.addInitScript(() => { crypto.randomUUID ??= () => '00000000-0000-4000-8000-000000000000'; });
+// 外部へは出さない。壊れた mp4 は 404、それ以外の mp4 は応答を返さず読み込み中のままにする
+await context.route((url) => !['app', 'proxy'].includes(url.hostname), (route) => {
+  const url = route.request().url();
+  if (url.endsWith('broken.mp4')) return route.fulfill({ status: 404 });
+  if (url.endsWith('.mp4')) return;
+  if (url.includes('litevideo')) return route.fulfill({ contentType: 'text/html', body: '<p>player</p>' });
+  return route.abort();
+});
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+for (const path of ['/grid', '/explore', '/list/test']) {
+  const open = async (title) => {
+    await page.goto(APP + path);
+    // 公開リストはサンプルが無い作品を外部リンクにするため、モーダルを開かない
+    // 公開リストの画像は遅延読み込み前は高さ 0 なので、カードのボタンを押す
+    const card = path === '/list/test' ? `button:has(img[alt="${title}"])` : `img[alt="${title}"]:visible`;
+    await page.locator(card).first().click();
+  };
+  const modal = page.locator('div.fixed.inset-0.z-50').last();
+
+  for (const title of ['mgs-ok', 'mgs-nosource']) {
+    await open(title);
+    await modal.locator('video[src="https://sample.mgstage.com/sample/ok.mp4"]').waitFor();
+    assert.equal(await modal.locator('iframe').count(), 0, `${path} ${title}`);
+  }
+
+  await open('mgs-broken');
+  await modal.getByText('サンプル動画を再生できません').waitFor();
+
+  await open('fanza-ok');
+  assert.match(await modal.locator('iframe').getAttribute('src'), /litevideo.*cid=abc001\//);
+  await modal.getByTestId('sample-overlay').waitFor({ state: 'detached', timeout: 5000 });
+  await page.screenshot({ path: `/out/${path.split('/')[1]}-fanza.png` });
+
+  if (path !== '/list/test') {
+    await open('fanza-nosample');
+    await modal.getByText('サンプル動画はありません').waitFor();
+    assert.equal(await modal.locator('iframe, video').count(), 0);
+    await page.screenshot({ path: `/out/${path.split('/')[1]}-nosample.png` });
+  }
+  console.log(`ok ${path}`);
+}
+assert.deepEqual(errors, []);
+await browser.close();
