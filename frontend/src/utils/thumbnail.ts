@@ -60,3 +60,32 @@ export function isNowPrinting(naturalWidth: number, naturalHeight: number): bool
   if (!naturalWidth || !naturalHeight || naturalWidth > 90) return false;
   return Math.abs(naturalWidth / naturalHeight - 90 / 122) < 0.02;
 }
+
+type ProbeImage = {
+  onload: ((event: Event) => void) | null;
+  onerror: OnErrorEventHandler;
+  src: string;
+  naturalWidth: number;
+  naturalHeight: number;
+};
+
+/**
+ * 背景画像には onLoad / onError が無いので、同じ URL を Image で読み込んで判定する。
+ * NOW PRINTING か読み込み失敗なら onUnusable を呼ぶ。戻り値は監視の解除。
+ */
+export function watchThumbnail(
+  url: string,
+  onUnusable: () => void,
+  createImage: () => ProbeImage = () => new window.Image(),
+): () => void {
+  const img = createImage();
+  img.onload = () => {
+    if (isNowPrinting(img.naturalWidth, img.naturalHeight)) onUnusable();
+  };
+  img.onerror = () => onUnusable();
+  img.src = url;
+  return () => {
+    img.onload = null;
+    img.onerror = null;
+  };
+}

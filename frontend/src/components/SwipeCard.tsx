@@ -4,6 +4,7 @@ import { motion, useAnimation, PanInfo } from 'framer-motion';
 import { forwardRef, useImperativeHandle, useState, useEffect, useRef } from 'react';
 import { Play, User, Tag, Calendar, Share2, ExternalLink } from 'lucide-react'; // アイコンをインポート
 import { resolveThumbnail } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import { resolveFanzaVrUrl, resolveShareUrl } from '@/lib/videoMeta';
 
 // カードデータの型定義
@@ -55,7 +56,7 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
     thumbnail_url: cardData.thumbnail_url,
     image_urls: cardData.image_urls,
   });
-  const [thumbSrc, setThumbSrc] = useState(thumbPrimary ?? cardData.thumbnail_url);
+  const thumbSrc = useBackgroundThumbnail(thumbPrimary ?? cardData.thumbnail_url, thumbFallback);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const overlayHideTimer = useRef<number | null>(null);
   const overlayHideDelayMs = 700; // iframe読込後も少しサムネイルを維持
@@ -64,8 +65,6 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
   useEffect(() => {
     setShowVideo(false);
     setShowOverlay(true);
-    const { primary } = resolveThumbnail({ source: cardData.source, thumbnail_url: cardData.thumbnail_url, image_urls: cardData.image_urls });
-    setThumbSrc(primary ?? cardData.thumbnail_url);
     if (overlayHideTimer.current) {
       clearTimeout(overlayHideTimer.current);
       overlayHideTimer.current = null;
@@ -143,11 +142,6 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
       >
       {/* 上部: 動画エリア（PC版は4:3のアスペクト比） */}
       <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-xl overflow-hidden">
-        {/* サムネ画像のフォールバック検出用 hidden img */}
-        {thumbFallback && thumbSrc === thumbPrimary && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbPrimary ?? ''} alt="" className="hidden" onError={() => setThumbSrc(thumbFallback)} />
-        )}
         {showOverlay && (
           cardData.isVr ? (
             // VR動画: FANZAのVRプレイヤーページを別タブで開く

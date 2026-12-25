@@ -7,6 +7,8 @@ import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
 import { resolveEmbedUrl } from '@/lib/videoMeta';
 
 type Video = {
@@ -45,13 +47,13 @@ function toLgThumb(url: string | null | undefined): string | null {
   return url.replace('ps.jpg', 'pl.jpg');
 }
 
-function getThumb(video: Video): string | null {
-  const { primary } = resolveThumbnail({
+function getThumb(video: Video): { thumb: string | null; fallback: string | null } {
+  const { primary, fallback } = resolveThumbnail({
     source: video.source,
     thumbnail_url: video.thumbnail_url,
     image_urls: video.image_urls,
   });
-  return primary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url);
+  return { thumb: primary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url), fallback };
 }
 
 export default function VideoListSection({
@@ -504,7 +506,7 @@ export default function VideoListSection({
 }
 
 function CompactCard({ video, index, isRanked }: { video: Video; index: number; isRanked: boolean }) {
-  const thumb = getThumb(video);
+  const { thumb, fallback } = getThumb(video);
   return (
     <Draggable draggableId={video.id} index={index}>
       {(provided, snapshot) => (
@@ -520,8 +522,7 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
           }`}
         >
           {thumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb} alt="" className="w-full aspect-video object-cover" loading="lazy" />
+            <FallbackImg primary={thumb} fallback={fallback} className="w-full aspect-video object-cover" loading="lazy" />
           ) : (
             <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
               <span className="text-[#484f58] text-[9px]">No Image</span>
@@ -547,15 +548,14 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
   rank: number | null;
   onPlay: (v: Video) => void;
 }) {
-  const thumb = getThumb(video);
+  const { thumb, fallback } = getThumb(video);
   const hasSample = !!video.sample_video_url && video.source !== 'vr';
 
   const cardContent = (
     <>
       <div className="relative">
         {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
+          <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
         ) : (
           <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
             <span className="text-[#484f58] text-xs">No Image</span>
@@ -610,7 +610,8 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
   }, [video, affiliateUrl]);
   const [showVideo, setShowVideo] = useState(false);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const thumb = getThumb(video);
+  const resolved = getThumb(video);
+  const thumb = useBackgroundThumbnail(resolved.thumb, resolved.fallback);
   const embed = resolveEmbedUrl({
     source: video.source,
     externalId: video.external_id,

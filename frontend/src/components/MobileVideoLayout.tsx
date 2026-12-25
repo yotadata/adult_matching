@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, RefObject } from 'react';
 import { Play, Calendar, User, Tag, ChevronsLeft, Heart, List, Share2, ExternalLink } from 'lucide-react';
 import { resolveFanzaVrUrl, resolveShareUrl } from '@/lib/videoMeta';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 
 interface MobileVideoLayoutProps {
   cardData: CardData;
@@ -17,12 +18,12 @@ interface MobileVideoLayoutProps {
 }
 
 const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip, onLike, onSamplePlay, skipButtonRef, likeButtonRef, likedListButtonRef }) => {
-  const { primary: thumbPrimary } = resolveThumbnail({
+  const { primary: thumbPrimary, fallback: thumbFallback } = resolveThumbnail({
     source: cardData.source,
     thumbnail_url: cardData.thumbnail_url,
     image_urls: cardData.image_urls,
   });
-  const [thumbSrc, setThumbSrc] = useState(thumbPrimary ?? cardData.thumbnail_url);
+  const thumbSrc = useBackgroundThumbnail(thumbPrimary ?? cardData.thumbnail_url, thumbFallback);
   const [showVideo, setShowVideo] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
@@ -33,12 +34,11 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
   useEffect(() => {
     setShowOverlay(true);
     setShowVideo(false);
-    setThumbSrc(thumbPrimary ?? cardData.thumbnail_url);
     if (overlayHideTimer.current) {
       clearTimeout(overlayHideTimer.current);
       overlayHideTimer.current = null;
     }
-  }, [cardData?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cardData?.id]);
 
   
 

@@ -7,6 +7,8 @@ import { X, Play, Heart, Eye, ChevronDown, ChevronUp, Brain, Hand, Bot, Target, 
 import { trackEvent, trackViewItem } from '@/lib/analytics';
 import OnboardingModal from '@/components/OnboardingModal';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
 import { resolveEmbedUrl, resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
 
 type VideoItem = {
@@ -40,16 +42,14 @@ function toFanzaEmbedUrl(externalId: string | null): string {
 
 function GridImg({ video, className, onLoad }: { video: VideoItem; className?: string; onLoad?: () => void }) {
   const { primary, fallback } = resolveThumbnail({ source: video.video_source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
-  const [src, setSrc] = useState(primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? '');
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <FallbackImg
+      primary={primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? ''}
+      fallback={fallback}
       alt={video.title ?? ''}
       className={className}
       loading="lazy"
       onLoad={onLoad}
-      onError={() => { if (fallback && src !== fallback) setSrc(fallback); }}
     />
   );
 }
@@ -81,6 +81,8 @@ function GridPage() {
   const [hasMore, setHasMore] = useState(true);
   const [selected, setSelected] = useState<VideoItem | null>(null);
   const [showVideo, setShowVideo] = useState(false);
+  const selectedResolved = resolveThumbnail({ source: selected?.video_source, thumbnail_url: selected?.thumbnail_url, image_urls: selected?.image_urls });
+  const selectedThumb = useBackgroundThumbnail(selectedResolved.primary ?? selected?.thumbnail_url ?? null, selectedResolved.fallback);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
   const [loadedIds, setLoadedIds] = useState<Set<string>>(new Set());
@@ -673,8 +675,8 @@ function GridPage() {
                     <div
                       className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
                       style={{
-                        backgroundImage: (() => { const { primary } = resolveThumbnail({ source: selected.video_source, thumbnail_url: selected.thumbnail_url, image_urls: selected.image_urls }); return (primary ?? selected.thumbnail_url) ? `url(${primary ?? selected.thumbnail_url})` : undefined; })(),
-                        backgroundColor: (selected.thumbnail_url || selected.image_urls?.[0]) ? undefined : '#1f2937',
+                        backgroundImage: selectedThumb ? `url(${selectedThumb})` : undefined,
+                        backgroundColor: selectedThumb ? undefined : '#1f2937',
                       }}
                       onClick={() => setShowVideo(true)}
                     >
@@ -721,8 +723,8 @@ function GridPage() {
                 <div
                   className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex flex-col items-center justify-center gap-3"
                   style={{
-                    backgroundImage: (() => { const { primary } = resolveThumbnail({ source: selected.video_source, thumbnail_url: selected.thumbnail_url, image_urls: selected.image_urls }); return (primary ?? selected.thumbnail_url) ? `url(${primary ?? selected.thumbnail_url})` : undefined; })(),
-                    backgroundColor: (selected.thumbnail_url || selected.image_urls?.[0]) ? undefined : '#1f2937',
+                    backgroundImage: selectedThumb ? `url(${selectedThumb})` : undefined,
+                    backgroundColor: selectedThumb ? undefined : '#1f2937',
                   }}
                 >
                   <div className="absolute inset-0 bg-black/60" />
