@@ -72,6 +72,29 @@ const VR_TAG_NAMES = ['VR', 'VR対応', 'VR専用', 'ハイクオリティVR', '
 export const isVrContent = (tags?: { name: string }[] | null): boolean =>
   tags?.some((t) => VR_TAG_NAMES.includes(t.name)) ?? false;
 
+const FANZA_REDIRECT_PREFIXES = ['https://al.fanza.co.jp/', 'https://al.dmm.co.jp/', 'https://al.dmm.com/'];
+
+/**
+ * videos-feed の product_url を成果になるURLへ解決する。
+ * product_url は coalesce(affiliate_url, product_url) なので、
+ * アフィリエイト済みURL（FANZA API の affiliateURL など）が入ることがある。
+ */
+function resolveFeedProductUrl(url: string): string {
+  if (url.startsWith('https://www.mgstage.com/')) {
+    return resolveProductUrl({ source: 'mgs', productUrl: url });
+  }
+  if (FANZA_REDIRECT_PREFIXES.some((prefix) => url.startsWith(prefix))) {
+    try {
+      const u = new URL(url);
+      u.searchParams.set('af_id', FANZA_AFFILIATE_ID);
+      return u.toString();
+    } catch {
+      return url;
+    }
+  }
+  return resolveProductUrl({ productUrl: url });
+}
+
 export const resolveFanzaVrUrl = ({
   productUrl,
   externalId,
@@ -79,8 +102,29 @@ export const resolveFanzaVrUrl = ({
   productUrl?: string | null;
   externalId?: string | null;
 }): string => {
-  if (productUrl) return productUrl;
-  if (externalId) return `https://video.dmm.co.jp/av/content/?id=${externalId}`;
+  if (productUrl) return resolveFeedProductUrl(productUrl);
+  if (externalId) return resolveFeedProductUrl(`https://video.dmm.co.jp/av/content/?id=${externalId}`);
+  return '';
+};
+
+/**
+ * スワイプ画面のX共有ボタン用URL。
+ * product_url が無い場合、externalId からの組み立ては FANZA とVRのみ
+ * （他のソースは商品URLの形式が異なる）。解決できなければ空文字。
+ */
+export const resolveShareUrl = ({
+  source,
+  productUrl,
+  externalId,
+  isVr,
+}: {
+  source?: string | null;
+  productUrl?: string | null;
+  externalId?: string | null;
+  isVr?: boolean;
+}): string => {
+  if (productUrl) return resolveFeedProductUrl(productUrl);
+  if (isVr || source === 'FANZA') return resolveFanzaVrUrl({ externalId });
   return '';
 };
 
