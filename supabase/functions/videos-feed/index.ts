@@ -8,6 +8,7 @@ type VideoEntry = {
   external_id: string | null
   thumbnail_url: string | null
   sample_video_url: string | null
+  product_url: string | null
   product_released_at: string | null
   image_urls: string[] | null
   video_source: string | null
@@ -150,6 +151,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
@@ -195,6 +197,7 @@ Deno.serve(async (req) => {
                 external_id: (item.external_id ?? null) as string | null,
                 thumbnail_url: (item.thumbnail_url ?? null) as string | null,
                 sample_video_url: (item.sample_video_url ?? null) as string | null,
+                product_url: (item.product_url ?? null) as string | null,
                 product_released_at: (item.product_released_at ?? null) as string | null,
                 image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
                 video_source: (item.source ?? null) as string | null,
@@ -242,6 +245,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
@@ -280,6 +284,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
