@@ -41,16 +41,19 @@ Deno.test('共有: FANZA と VR は ID 付きURL', () => {
 })
 
 // supabase-js の auth が張るタイマーは停止できないため、リーク検知を外す
-Deno.test({ name: 'videos-feed: 全経路のレスポンスに product_url が含まれる', sanitizeOps: false, sanitizeResources: false, fn: async () => {
+Deno.test({ name: 'videos-feed: product_url を返し、VR を除外し、欠けた source を補う', sanitizeOps: false, sanitizeResources: false, fn: async () => {
   const row = (id: string) => ({ id, product_url: `https://example.test/${id}`, score: 0.1, tags: [], performers: [] })
   const responses: Record<string, unknown> = {
     '/auth/v1/user': { id: 'user-1' },
     '/rest/v1/user_video_decisions': [],
     '/rest/v1/video_embeddings': [],
-    '/rest/v1/rpc/get_videos_recommendations': [row('rec-1'), row('rec-2')],
-    '/rest/v1/rpc/get_videos_by_tags': [row('tag-1')],
-    '/rest/v1/rpc/get_popular_videos': [row('pop-1')],
-    '/rest/v1/rpc/get_videos_feed': [row('explore-1')],
+    // すべての経路に VR を1件ずつ混ぜ、video_tags の結果で除外されることを確認する
+    '/rest/v1/video_tags': [{ video_id: 'vr-1' }],
+    '/rest/v1/videos': [{ id: 'rec-2', source: 'mgs', image_urls: null }],
+    '/rest/v1/rpc/get_videos_recommendations': [row('vr-1'), row('rec-1'), row('rec-2')],
+    '/rest/v1/rpc/get_videos_by_tags': [row('vr-1'), row('tag-1')],
+    '/rest/v1/rpc/get_popular_videos': [row('vr-1'), row('pop-1')],
+    '/rest/v1/rpc/get_videos_feed': [row('vr-1'), row('explore-1')],
   }
   const realFetch = globalThis.fetch
   const realServe = Deno.serve
@@ -70,7 +73,9 @@ Deno.test({ name: 'videos-feed: 全経路のレスポンスに product_url が�
       headers: { Authorization: 'Bearer test-token' },
       body: JSON.stringify({ preferred_tag_ids: ['t1'] }),
     }))
-    const { videos } = await res.json() as { videos: { id: string; source: string; product_url: string }[] }
+    const { videos } = await res.json() as { videos: { id: string; source: string; product_url: string; video_source: string | null }[] }
+    assertEquals(videos.some((v) => v.id === 'vr-1'), false)
+    assertEquals(videos.find((v) => v.id === 'rec-2')?.video_source, 'mgs')
     assertEquals(
       [...new Set(videos.map((v) => v.source))].sort(),
       ['exploitation', 'exploitation_tag', 'exploration', 'popularity'],
