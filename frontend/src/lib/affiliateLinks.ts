@@ -2,7 +2,8 @@
 
 export const MEASUREMENT_VERSION = '1';
 
-export type PageType = 'video' | 'performer' | 'ranking' | 'search' | 'list' | 'other';
+export type PageType =
+  | 'home' | 'grid' | 'swipe' | 'video' | 'performer' | 'tag' | 'ranking' | 'search' | 'list' | 'user_list' | 'quiz' | 'other';
 
 export type StoreLink = {
   provider: 'fanza' | 'mgs';
@@ -37,10 +38,16 @@ export function classifyStoreLink(href: string): StoreLink | null {
 }
 
 export function pageTypeFromPath(pathname: string): PageType {
+  if (pathname === '/') return 'home';
+  if (pathname === '/grid') return 'grid';
+  if (pathname === '/swipe') return 'swipe';
   if (pathname.startsWith('/videos/')) return 'video';
   if (pathname.startsWith('/performers/')) return 'performer';
+  if (pathname === '/tags' || pathname.startsWith('/tags/')) return 'tag';
   if (pathname === '/explore') return 'search';
   if (pathname.startsWith('/list/')) return 'list';
+  if (pathname.startsWith('/u/')) return 'user_list';
+  if (pathname === '/quiz' || pathname.startsWith('/quiz/')) return 'quiz';
   return 'other';
 }
 

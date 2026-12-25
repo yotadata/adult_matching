@@ -1,5 +1,6 @@
 'use client';
 
+import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
@@ -604,6 +605,9 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 }
 
 function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliateUrl: string; onClose: () => void }) {
+  useEffect(() => {
+    trackViewItem(affiliateUrl, 'modal');
+  }, [video, affiliateUrl]);
   const [showVideo, setShowVideo] = useState(false);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thumb = getThumb(video);

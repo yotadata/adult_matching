@@ -437,6 +437,8 @@ function SwipePage() {
         });
         if (error) {
           console.error(`Error inserting ${decisionType} decision:`, error);
+        } else if (decisionType === 'swipe_like') {
+          trackEvent('favorite_add', { favorite_source: 'swipe' });
         }
       }
     } else {

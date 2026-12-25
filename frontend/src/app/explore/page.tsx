@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
-import { trackEvent } from '@/lib/analytics';
+import { trackEvent, trackViewItem } from '@/lib/analytics';
 import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
 
 type Video = {
@@ -59,7 +59,8 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
 
   const handleAdd = async (listId: string) => {
     setLoadingId(listId);
-    await supabase.from('public_list_videos').insert({ list_id: listId, video_id: videoId });
+    const { error } = await supabase.from('public_list_videos').insert({ list_id: listId, video_id: videoId });
+    if (!error) trackEvent('list_item_add');
     setAddedIds((prev) => new Set(prev).add(listId));
     setLoadingId(null);
   };
@@ -191,6 +192,10 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
   onClose: () => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
+  useEffect(() => {
+    trackViewItem(video.product_url ?? video.affiliate_url, 'modal');
+  }, [video.id, video.product_url, video.affiliate_url]);
+
   const liked = likedIds.has(video.id);
   const OVERLAY_HIDE_DELAY_MS = 700;
   const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -417,7 +422,8 @@ function ExplorePageInner() {
 
   const handleAddToList = useCallback(async (videoId: string) => {
     if (!addToListId) return;
-    await supabase.from('public_list_videos').insert({ list_id: addToListId, video_id: videoId });
+    const { error } = await supabase.from('public_list_videos').insert({ list_id: addToListId, video_id: videoId });
+    if (!error) trackEvent('list_item_add');
     setAddedToListIds((prev) => new Set(prev).add(videoId));
   }, [addToListId]);
 
@@ -426,7 +432,8 @@ function ExplorePageInner() {
     if (likedIds.has(video.id)) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from('user_video_decisions').insert({ user_id: user.id, video_id: video.id, decision_type: 'grid_like', surface: 'grid' });
+    const { error } = await supabase.from('user_video_decisions').insert({ user_id: user.id, video_id: video.id, decision_type: 'grid_like', surface: 'grid' });
+    if (!error) trackEvent('favorite_add', { favorite_source: 'explore' });
     setLikedIds((prev) => new Set(prev).add(video.id));
     window.dispatchEvent(new Event('like-added'));
   };

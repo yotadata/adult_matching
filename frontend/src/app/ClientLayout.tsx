@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { DecisionCountProvider } from '@/hooks/useDecisionCount';
-import { setGTagUserId } from '@/lib/analytics';
+import { setAnalyticsAuth, setAnalyticsOperator } from '@/lib/analytics';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -17,6 +17,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const homeGradient = 'linear-gradient(135deg, #1a0d2e 0%, #160d25 33%, #2a1020 66%, #1e0d1a 100%)';
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -25,10 +26,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (isMounted) setIsLoggedIn(Boolean(session?.user));
-        setGTagUserId(session?.user?.id ?? null);
+        if (isMounted) setUserId(session?.user?.id ?? null);
+        setAnalyticsAuth(session?.user?.id ?? null);
       } catch {
         if (isMounted) setIsLoggedIn(false);
-        setGTagUserId(null);
+        setAnalyticsAuth(null);
       } finally {
         if (isMounted) setAuthInitialized(true);
       }
@@ -38,7 +40,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsLoggedIn(Boolean(session?.user));
       setAuthInitialized(true);
-      setGTagUserId(session?.user?.id ?? null);
+      setUserId(session?.user?.id ?? null);
+      setAnalyticsAuth(session?.user?.id ?? null);
     });
 
     return () => {
@@ -46,6 +49,16 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    supabase
+      .from('user_profiles')
+      .select('is_admin')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data }) => setAnalyticsOperator(userId, data?.is_admin === true));
+  }, [userId]);
 
   const isQuizPath = pathname?.startsWith('/quiz') ?? false;
 
