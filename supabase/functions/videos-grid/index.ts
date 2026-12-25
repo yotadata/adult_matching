@@ -1,23 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.43.0"
-
-type VideoEntry = {
-  id: string
-  title: string | null
-  external_id: string | null
-  thumbnail_url: string | null
-  thumbnail_vertical_url: string | null
-  sample_video_url: string | null
-  embed_url: string | null
-  product_url: string | null
-  product_released_at: string | null
-  image_urls: string[] | null
-  video_source: string | null
-  performers: unknown
-  tags: unknown
-  score: number | null
-  model_version: string | null
-  source: 'exploitation' | 'exploitation_tag' | 'popularity' | 'exploration'
-}
+import { fillMissingSource, toVideoEntry, type VideoEntry } from "./videoEntry.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,13 +19,6 @@ const CANDIDATE_MULTIPLIER = 3
 function clampLimit(limit?: number): number {
   if (!limit || limit <= 0) return DEFAULT_LIMIT
   return Math.min(limit, MAX_LIMIT)
-}
-
-
-// FANZAのembedURLを生成する
-function toEmbedUrl(externalId: string | null): string | null {
-  if (!externalId) return null
-  return `https://www.dmm.co.jp/litevideo/-/part==/cid=${externalId}/`
 }
 
 Deno.serve(async (req) => {
@@ -120,24 +95,7 @@ Deno.serve(async (req) => {
         for (const item of (recs ?? []) as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id)) continue
-          exploitation.push({
-            id,
-            title: (item.title ?? null) as string | null,
-            external_id: (item.external_id ?? null) as string | null,
-            thumbnail_url: (item.thumbnail_url ?? null) as string | null,
-            thumbnail_vertical_url: (item.thumbnail_vertical_url ?? null) as string | null,
-            sample_video_url: (item.sample_video_url ?? null) as string | null,
-            embed_url: toEmbedUrl((item.external_id ?? null) as string | null),
-            product_url: (item.product_url ?? null) as string | null,
-            product_released_at: (item.product_released_at ?? null) as string | null,
-            image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
-            video_source: (item.source ?? null) as string | null,
-            performers: item.performers ?? [],
-            tags: item.tags ?? [],
-            score: typeof item.score === 'number' ? item.score : null,
-            model_version: typeof item.model_version === 'string' ? item.model_version : null,
-            source: 'exploitation',
-          })
+          exploitation.push(toVideoEntry(item, 'exploitation'))
           seen.add(id)
           if (exploitation.length >= exploitationTarget) break
         }
@@ -168,24 +126,7 @@ Deno.serve(async (req) => {
             for (const item of (tagRecs ?? []) as Record<string, unknown>[]) {
               const id = String(item.id)
               if (seen.has(id)) continue
-              tagEntries.push({
-                id,
-                title: (item.title ?? null) as string | null,
-                external_id: (item.external_id ?? null) as string | null,
-                thumbnail_url: (item.thumbnail_url ?? null) as string | null,
-                thumbnail_vertical_url: (item.thumbnail_vertical_url ?? null) as string | null,
-                sample_video_url: (item.sample_video_url ?? null) as string | null,
-                embed_url: toEmbedUrl((item.external_id ?? null) as string | null),
-                product_url: (item.product_url ?? null) as string | null,
-                product_released_at: (item.product_released_at ?? null) as string | null,
-                image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
-                video_source: (item.source ?? null) as string | null,
-                performers: (item.performers ?? []) as unknown,
-                tags: (item.tags ?? []) as unknown,
-                score: null,
-                model_version: null,
-                source: 'exploitation_tag',
-              })
+              tagEntries.push(toVideoEntry(item, 'exploitation_tag'))
               seen.add(id)
               if (tagEntries.length >= needCount) break
             }
@@ -217,24 +158,7 @@ Deno.serve(async (req) => {
         for (const item of (popData ?? []) as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id)) continue
-          popularity.push({
-            id,
-            title: (item.title ?? null) as string | null,
-            external_id: (item.external_id ?? null) as string | null,
-            thumbnail_url: (item.thumbnail_url ?? null) as string | null,
-            thumbnail_vertical_url: (item.thumbnail_vertical_url ?? null) as string | null,
-            sample_video_url: (item.sample_video_url ?? null) as string | null,
-            embed_url: toEmbedUrl((item.external_id ?? null) as string | null),
-            product_url: (item.product_url ?? null) as string | null,
-            product_released_at: (item.product_released_at ?? null) as string | null,
-            image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
-            video_source: (item.source ?? null) as string | null,
-            performers: item.performers ?? [],
-            tags: item.tags ?? [],
-            score: item?.score !== undefined ? Number(item.score) : null,
-            model_version: null,
-            source: 'popularity',
-          })
+          popularity.push(toVideoEntry(item, 'popularity'))
           seen.add(id)
           if (popularity.length >= popularityTarget) break
         }
@@ -261,24 +185,7 @@ Deno.serve(async (req) => {
         for (const item of (randomData ?? []) as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id)) continue
-          exploration.push({
-            id,
-            title: (item.title ?? null) as string | null,
-            external_id: (item.external_id ?? null) as string | null,
-            thumbnail_url: (item.thumbnail_url ?? null) as string | null,
-            thumbnail_vertical_url: (item.thumbnail_vertical_url ?? null) as string | null,
-            sample_video_url: (item.sample_video_url ?? null) as string | null,
-            embed_url: toEmbedUrl((item.external_id ?? null) as string | null),
-            product_url: (item.product_url ?? null) as string | null,
-            product_released_at: (item.product_released_at ?? null) as string | null,
-            image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
-            video_source: (item.source ?? null) as string | null,
-            performers: item.performers ?? [],
-            tags: item.tags ?? [],
-            score: null,
-            model_version: null,
-            source: 'exploration',
-          })
+          exploration.push(toVideoEntry(item, 'exploration'))
           seen.add(id)
           if (exploration.length >= explorationNeeded) break
         }
@@ -296,6 +203,12 @@ Deno.serve(async (req) => {
       if (xi < exploration.length) final.push(exploration[xi++])
       if (ei >= exploitation.length && pi >= popularity.length && xi >= exploration.length) break
     }
+
+    await fillMissingSource(final, async (ids) => {
+      const { data, error } = await supabase.from('videos').select('id, source').in('id', ids)
+      if (error) console.error('Failed to fetch video sources:', error.message)
+      return data ?? []
+    })
 
     return new Response(JSON.stringify({
       videos: final.slice(0, pageLimit),
