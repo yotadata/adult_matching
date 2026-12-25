@@ -68,3 +68,9 @@ test('MGS の商品URLは source が欠けても al.fanza でラップしない'
     assert.equal(url.searchParams.get('aff'), 'X');
   }
 });
+
+test('source が欠けても MGS 作品は FANZA の埋め込みにしない', () => {
+  for (const params of [{ externalId: 'mgs_538SWEET-082', sampleVideoUrl: mp4 }, { externalId: 'x', sampleVideoUrl: mp4 }]) {
+    assert.deepEqual(resolvePreview({ source: null, ...params }), { type: 'mp4', url: mp4 });
+  }
+});

@@ -57,7 +57,12 @@ export function resolveEmbedUrl({
   externalId?: string | null;
   sampleVideoUrl?: string | null;
 }): { type: 'mp4'; url: string } | { type: 'iframe'; url: string } | null {
-  if (source === 'mgs') {
+  // source が欠けても MGS 作品を FANZA のプレイヤーに渡さない
+  const isMgs =
+    source === 'mgs' ||
+    externalId?.startsWith('mgs_') ||
+    sampleVideoUrl?.includes('//sample.mgstage.com/');
+  if (isMgs) {
     if (!sampleVideoUrl) return null;
     return { type: 'mp4', url: sampleVideoUrl };
   }
