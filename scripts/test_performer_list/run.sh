@@ -41,8 +41,8 @@ backfill() {
     -e NEXT_PUBLIC_SUPABASE_URL=http://proxy:8000 -e SUPABASE_SERVICE_ROLE_KEY="$JWT" \
     -e FANZA_API_ID=x -e FANZA_API_AFFILIATE_ID=x -e FANZA_ACTRESS_API_URL=http://api:4000/ node:24-alpine node /index.mjs
 }
-backfill | grep -x 'fetched 79/79, updated 77'
-backfill | grep -x 'fetched 79/79, updated 0'
+backfill | grep -x 'fetched 166/166, updated 161'
+backfill | grep -x 'fetched 166/166, updated 0'
 # anon は書き込み用の関数を呼べない
 [ "$(psql_in -tAc "select has_function_privilege('anon','set_performer_rubies(jsonb)','execute') or has_function_privilege('anon','refresh_listed_performers()','execute')")" = f ]
 
