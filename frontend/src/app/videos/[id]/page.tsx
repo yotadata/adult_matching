@@ -9,6 +9,7 @@ import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
+import { showsProductCode, titleWithCode } from '@/lib/productCode';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -56,17 +57,29 @@ const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | nu
   return data as unknown as VideoDetailWithRelations | null;
 });
 
+// 作品本体の取得に混ぜない。表がない・読めないときは、品番なしで表示する
+const getProductCode = cache(async (id: string): Promise<string | null> => {
+  if (!showsProductCode(id)) return null;
+  const { data, error } = await supabase
+    .from('video_product_codes')
+    .select('code')
+    .eq('video_id', id)
+    .maybeSingle();
+  if (error) console.error(`Failed to load product code (${error.code})`);
+  return data?.code ?? null;
+});
+
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
   const { id } = await params;
-  const video = await getVideo(id);
+  const [video, code] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
 
-  const title = `${video.title} | ${SITE_NAME}`;
-  const description = video.description
-    ? video.description.slice(0, 120)
-    : `${video.title}の詳細・出演者・タグ情報。${SITE_NAME}でお気に入りの作品を見つけよう。`;
+  const title = `${titleWithCode(video.title, code)} | ${SITE_NAME}`;
+  const summary = video.description
+    ?? `${video.title}の詳細・出演者・タグ情報。${SITE_NAME}でお気に入りの作品を見つけよう。`;
+  const description = `${code ? `品番: ${code}。` : ''}${summary}`.slice(0, 120);
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
   const image = video.thumbnail_url ?? `${SITE_URL}/opengraph-image.png`;
 
@@ -95,7 +108,7 @@ export default async function VideoPage(
   const { id } = await params;
   // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
   const relatedPromise = getRelatedVideos(supabase, id);
-  const video = await getVideo(id);
+  const [video, code] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) notFound();
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
@@ -106,6 +119,7 @@ export default async function VideoPage(
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
   // 「----」のような空欄の代わりの値は出さない
   const meta = ([
+    ['品番', code],
     ['メーカー', video.maker],
     ['レーベル', video.label],
     ['シリーズ', video.series],
