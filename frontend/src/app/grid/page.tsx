@@ -3,7 +3,6 @@
 import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import EntityLinks from '@/components/EntityLinks';
 import VideoPageLink from '@/components/VideoPageLink';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -274,10 +273,7 @@ function GridPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117]">
-      {/* タブ */}
-      <BrowseSubTabs active="recommend" />
-
+    <div className="min-h-page bg-[#0d1117]">
       {/* オンボーディングモーダル */}
       {showOnboarding && (
         <OnboardingModal onComplete={handleOnboardingComplete} />

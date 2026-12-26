@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import Link from 'next/link';
 import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { supabase } from '@/lib/supabase';
@@ -59,8 +58,7 @@ export default async function TagsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <BrowseSubTabs active="tags" className="mb-4" />
+      <div className="px-4 py-4">
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>

@@ -2,10 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ヘッダーと下部タブの高さ。画面側はこの変数だけを参照する */
+:root {
+  --header-h: 48px;
+  --subtabs-h: 0px;
+  --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  :root {
+    --header-h: 56px;
+    --bottom-nav-h: 0px;
+  }
+}
+.app-shell {
+  --top-h: calc(var(--header-h) + var(--subtabs-h));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.app-shell.has-subtabs {
+  --subtabs-h: 44px;
+}
+/* ヘッダーと下部タブを除いた1画面ぶん */
+.min-h-page {
+  min-height: calc(100dvh - var(--top-h) - var(--bottom-nav-h));
+}
+
 html,
 body {
   background: #0d1117;
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden !important;
 }
 

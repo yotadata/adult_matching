@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
@@ -100,8 +99,7 @@ export default async function PerformersPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <BrowseSubTabs active="performers" className="mb-4" />
+      <div className="px-4 py-4">
         {/* パンくず */}
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
@@ -154,7 +152,7 @@ export default async function PerformersPage({
 
         {/* 女優一覧 */}
         {performers.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2 mb-8">
             {performers.map((p) => (
               <Link
                 key={p.id}

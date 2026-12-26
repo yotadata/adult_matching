@@ -71,7 +71,7 @@ export default async function UserListsPage(
   const totalLikes = data.lists.reduce((sum, l) => sum + (l.like_count ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
         {/* ヘッダー（キュレータープロフィール） */}

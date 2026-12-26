@@ -161,7 +161,7 @@ export default async function PublicListPage(
   const sections = data.sections ?? [];
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
         {/* 作者のリスト一覧へ */}

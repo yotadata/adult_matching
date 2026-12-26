@@ -57,7 +57,7 @@ export default function HomeClient() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <main className="min-h-screen w-full text-[#e6edf3]">
+      <main className="min-h-page w-full text-[#e6edf3]">
 
         {/* ヒーロー */}
         <LpHero>

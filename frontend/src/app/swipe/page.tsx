@@ -524,7 +524,7 @@ function SwipePage() {
 
   return (
     <motion.div
-      className="flex flex-col items-center h-[calc(100dvh-96px-env(safe-area-inset-bottom))] sm:h-screen overflow-hidden sm:pt-[51px]"
+      className="flex flex-col items-center h-[calc(100dvh-var(--top-h)-var(--bottom-nav-h))] overflow-hidden sm:pt-2"
       style={{ background: currentGradient }}
       transition={{ duration: 0.3 }}
     >
