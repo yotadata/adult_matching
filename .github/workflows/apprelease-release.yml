@@ -148,10 +148,14 @@ jobs:
     needs: [db_migrate, functions_deploy, frontend_deploy]
     runs-on: ubuntu-latest
     if: always()
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Notify Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$DISCORD_WEBHOOK_URL" ]; then
             DB="${{ needs.db_migrate.result }}"
@@ -173,10 +177,22 @@ jobs:
 
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
+            # このコミットを main に入れた PR を引く。取れなくても通知は送る。
+            PR=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+              --jq 'map(select(.merge_commit_sha == env.GITHUB_SHA)) | .[0] // empty | "[#\(.number)](\(.html_url)) \(.title)"') || PR=""
+            # PR を経ない push の場合はコミットの件名を出す
+            if [ -z "$PR" ]; then
+              PR=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}" \
+                --jq '.commit.message | split("\n")[0]') || PR="${GITHUB_SHA:0:7}"
+            fi
+            # タイトルに引用符などが含まれても JSON が壊れないようにする
+            DESCRIPTION=$(jq -n --arg v "$PR" '$v')
+
             PAYLOAD=$(cat <<EOF
           {
             "embeds": [{
               "title": "${TITLE}",
+              "description": ${DESCRIPTION},
               "color": ${COLOR},
               "fields": [
                 { "name": "DB migrate", "value": "${DB_ICON} ${DB}", "inline": true },
