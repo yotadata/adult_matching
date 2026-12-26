@@ -365,7 +365,7 @@ export default function VideoListSection({
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       {/* ヘッダー */}
-      <div className="sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
+      <div className="sticky top-[var(--top-h)] z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
         <span className="text-sm font-bold text-violet-300">並べ替え・セクション編集</span>
         <div className="flex items-center gap-2">
           <button
