@@ -65,7 +65,7 @@ function Performers({ performers }: { performers: DiscoveryPerformer[] }) {
       {performers.map((p, i) => (
         <li key={p.id}>
           <Link href={`/performers/${p.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-            <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-[#21262d]">
+            <div className="relative w-full rounded-lg overflow-hidden bg-[#21262d]" style={{ paddingBottom: '100%' }}>
               <VideoThumbnail
                 source={p.source}
                 thumbnailUrl={p.thumbnail_url}

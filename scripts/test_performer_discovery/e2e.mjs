@@ -30,12 +30,16 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(APP + BASE);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横スクロールが出ない');
-  await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
 
   for (const p of PLACEMENTS) {
     await page.locator(`[data-rec-placement="${p}"]`).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
   }
+  // 回遊枠は後から差し込まれるので、見えるのを確認してから撮る
+  for (const p of PLACEMENTS) assert.ok(await page.locator(`[data-rec-placement="${p}"]`).isVisible(), `表示 ${p}`);
+  const card = await page.locator('[data-rec-placement="performer_similar"] a > div').first().boundingBox();
+  assert.ok(card.height > 80 && Math.abs(card.height - card.width) < 2, '女優の画像枠は正方形');
+  await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
   const events = async (n) => (await page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a)))).filter((a) => a[0] === 'event' && a[1] === n).map((a) => a[2]);
   assert.deepEqual((await events('recommendation_view')).map((v) => v.placement_id).sort(), [...PLACEMENTS].sort());
 
