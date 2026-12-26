@@ -4,6 +4,8 @@ grant usage on schema public to anon, authenticated, service_role;
 create table performers (id uuid primary key default gen_random_uuid(), name text not null, fanza_actress_id text unique);
 create table video_performers (video_id uuid, performer_id uuid references performers, primary key (video_id, performer_id));
 grant select, update on performers to service_role;
+create table tags (id uuid primary key default gen_random_uuid(), name text not null);
+create table video_tags (video_id uuid, tag_id uuid references tags, primary key (video_id, tag_id));
 
 -- 読みは後から API（モック）で入れる
 insert into performers (name, fanza_actress_id) values
@@ -177,3 +179,8 @@ insert into performers (name, fanza_actress_id) values
 insert into video_performers select gen_random_uuid(), id from performers where name <> '出演作なし';
 create materialized view listed_performers as select id, name from performers where fanza_actress_id is not null;
 grant select on listed_performers to anon;
+
+-- 海外判定: エマ・ローレンは全作品が該当。LUNA は 3 本中 1 本なので日本人のまま
+insert into tags (name) values ('白人女優');
+insert into video_tags select vp.video_id, t.id from video_performers vp join performers p on p.id = vp.performer_id, tags t where p.name in ('エマ・ローレン', 'LUNA');
+insert into video_performers select gen_random_uuid(), id from performers, generate_series(1, 2) where name = 'LUNA';
