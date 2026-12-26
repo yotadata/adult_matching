@@ -21,8 +21,8 @@ assert.ok((await row('ハ')).includes('ひめの蘭'), '読みが無いかな名
 assert.equal((await row('サ')).length, 60);
 assert.equal((await open('/performers?row=サ&page=2')).length, 12);
 assert.deepEqual(await row('他'), ['七瀬未詳', 'NOA', '＠ななし']);
-assert.equal((await row('ア')).at(-1), 'エマ・ローレン', 'カタカナだけの名前は行の後ろ');
-assert.equal((await row('マ')).at(-1), '@MIO', '英字だけの名前は行の後ろ');
+assert.deepEqual((await row('ア')).slice(-2), ['石原詩織', 'エマ・ローレン'], '手作業とジャンルで海外になった人は行の後ろ');
+assert.notEqual((await row('マ')).at(-1), '@MIO', '日本人の英字名は読みの位置');
 
 for (const [q, expected] of [['月島', 4], ['ツキシマ', 4], ['つきしま　', 4], ['luna', 1], ['ｌｕｎａ', 1]]) {
   assert.equal((await open(`/performers?q=${encodeURIComponent(q)}`)).length, expected, q);
