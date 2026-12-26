@@ -15,3 +15,4 @@ for f in scripts/test_related_videos/fixtures.sql \
 done
 echo "db assert ok"
 docker run --rm -v "$PWD:/app:ro" -w /app node:24-alpine node --test scripts/test_product_codes/productCode.test.mjs
+bash scripts/test_product_codes/load.sh
