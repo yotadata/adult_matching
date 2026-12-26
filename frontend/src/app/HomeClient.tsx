@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronRight, ListVideo } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import Footer from '@/components/Footer';
+import LpHero from '@/components/LpHero';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -18,13 +19,6 @@ const jsonLd = {
     'query-input': 'required name=search_term_string',
   },
 };
-
-// 作成例。実在のユーザーのリストや作品画像は使わない
-const EXAMPLES = [
-  { title: '何度も観返した人妻もの10選', tags: ['人妻', 'ドラマ'], count: 10, tones: ['#3b2a6b', '#2b2450', '#4a2a5c'] },
-  { title: '推し女優のベスト作品まとめ', tags: ['女優', 'ベスト'], count: 8, tones: ['#5a2a48', '#3f2342', '#4d2c5e'] },
-  { title: '美乳好きに刺さる5本', tags: ['美乳', '定番'], count: 5, tones: ['#233a5e', '#2b2d5c', '#1f4152'] },
-];
 
 const STEPS = [
   { title: '作品や女優を選ぶ', body: '気になったものをリストに追加します。テーマ別に何本でも作れます。' },
@@ -66,48 +60,9 @@ export default function HomeClient() {
       <main className="min-h-screen w-full text-[#e6edf3]">
 
         {/* ヒーロー */}
-        <section className="relative overflow-hidden px-4 pb-12 pt-14 text-center sm:pt-20">
-          <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 70% 60% at 50% 0%, rgba(124,58,237,0.22) 0%, transparent 70%)' }} />
-          <div className="relative mx-auto max-w-2xl">
-            <p className="mb-4 text-xs font-bold tracking-[0.25em] text-violet-300">AV キュレーション</p>
-            <h1 className="mb-5 text-[32px] font-black leading-[1.35] sm:text-[52px] sm:leading-[1.3]">
-              好きな作品を、<br />
-              <span className="text-violet-400">リストで紹介</span>しよう
-            </h1>
-            <p className="mb-8 text-sm leading-relaxed text-[#c9d1d9] sm:text-base">
-              作品や女優をまとめて、URLひとつでシェア。
-            </p>
-            <CreateListButton eventName="home_hero_cta_click" />
-            <p className="mt-3 text-xs text-[#8b949e]">無料・18歳以上対象</p>
-          </div>
-        </section>
-
-        {/* リストの作成例 */}
-        <section className="px-4 pb-16">
-          <div className="mx-auto max-w-4xl">
-            <h2 className="mb-4 text-center text-sm font-bold text-[#8b949e]">こんなリストが作れます（作成例）</h2>
-            <ul className="grid gap-3 sm:grid-cols-3">
-              {EXAMPLES.map((list) => (
-                <li key={list.title} className="rounded-2xl border border-[#30363d] bg-[#161b22] p-3">
-                  <div className="mb-3 grid grid-cols-3 gap-1" aria-hidden="true">
-                    {list.tones.map((tone, i) => (
-                      <div key={i} className="flex aspect-[4/3] items-center justify-center rounded-lg" style={{ background: tone }}>
-                        <ListVideo size={18} className="text-white/25" />
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mb-2 text-sm font-bold">{list.title}</p>
-                  <div className="flex items-center gap-1.5 text-[11px]">
-                    {list.tags.map((tag) => (
-                      <span key={tag} className="rounded-full border border-violet-700/40 bg-violet-900/30 px-2 py-0.5 text-violet-300">{tag}</span>
-                    ))}
-                    <span className="ml-auto text-[#8b949e]">{list.count}本</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <LpHero>
+          <CreateListButton eventName="home_hero_cta_click" />
+        </LpHero>
 
         {/* 作り方 */}
         <section className="px-4 pb-16">
