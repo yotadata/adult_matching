@@ -20,7 +20,7 @@ for i in $(seq 90); do
 done
 psql_db() { docker exec -i pd-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_db < "$DIR/fixtures.sql" >/dev/null
-psql_db < supabase/migrations/20261231000000_add_get_performer_discovery.sql
+psql_db < supabase/migrations/20261231020000_add_get_performer_discovery.sql
 psql_db < "$DIR/assert.sql"
 
 docker run -d --name pd-rest --network "$NET" --network-alias rest \
