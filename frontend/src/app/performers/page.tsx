@@ -8,7 +8,7 @@ const SITE_NAME = '性癖ラボ';
 const PAGE_SIZE = 60;
 
 export const metadata: Metadata = {
-  title: `AV女優一覧 | ${SITE_NAME}`,
+  title: { absolute: `AV女優一覧 | ${SITE_NAME}` },
   description: `7,000人以上のAV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`,
   alternates: { canonical: `${SITE_URL}/performers` },
   openGraph: {

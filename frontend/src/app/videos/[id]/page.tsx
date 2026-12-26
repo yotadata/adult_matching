@@ -60,7 +60,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { id } = await params;
   const video = await getVideo(id);
-  if (!video) return { title: `動画が見つかりません | ${SITE_NAME}` };
+  if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
 
   const title = `${video.title} | ${SITE_NAME}`;
   const description = video.description
@@ -70,7 +70,7 @@ export async function generateMetadata(
   const image = video.thumbnail_url ?? `${SITE_URL}/opengraph-image.png`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {

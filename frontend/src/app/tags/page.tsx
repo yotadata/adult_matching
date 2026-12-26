@@ -7,7 +7,7 @@ const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
 
 export const metadata: Metadata = {
-  title: `AV動画 ジャンル一覧 | ${SITE_NAME}`,
+  title: { absolute: `AV動画 ジャンル一覧 | ${SITE_NAME}` },
   description: `アダルト動画のジャンル・カテゴリ一覧。中出し・巨乳・人妻・素人など275ジャンルの作品を${SITE_NAME}でまとめてチェックできます。`,
   alternates: { canonical: `${SITE_URL}/tags` },
   openGraph: {

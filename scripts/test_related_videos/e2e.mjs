@@ -10,6 +10,7 @@ const fallbackOnly = process.argv.includes('--fallback');
 const html = await (await fetch(APP + BASE)).text();
 assert.ok(html.includes(`<link rel="canonical" href="https://www.seihekilab.com${BASE}"/>`), 'canonical');
 assert.ok(html.includes('application/ld+json'), '構造化データ');
+assert.equal((html.match(/<title>[^<]*<\/title>/)?.[0] ?? '').split('性癖ラボ').length - 1, 1, 'title のサイト名は 1 回');
 assert.ok(html.includes('全編を見る'), 'CTA');
 if (fallbackOnly) {
   assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');

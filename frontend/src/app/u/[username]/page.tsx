@@ -30,7 +30,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { username } = await params;
   const data = await fetchUserLists(username);
-  if (!data) return { title: 'ユーザーが見つかりません | 性癖ラボ' };
+  if (!data) return { title: { absolute: 'ユーザーが見つかりません | 性癖ラボ' } };
 
   const description = data.bio
     ? `${data.bio} | ${data.lists.length}件のリスト`
@@ -38,7 +38,7 @@ export async function generateMetadata(
   const ogImage = data.avatar_url ?? data.lists[0]?.thumbnails?.[0] ?? null;
 
   return {
-    title: `${data.display_name}のリスト一覧 | 性癖ラボ`,
+    title: { absolute: `${data.display_name}のリスト一覧 | 性癖ラボ` },
     description,
     openGraph: {
       title: `${data.display_name}のリスト一覧 | 性癖ラボ`,
