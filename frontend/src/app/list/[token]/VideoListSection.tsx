@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import VideoEntities from '@/components/VideoEntities';
 import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect } from 'react';
@@ -7,7 +8,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { resolveThumbnail } from '@/utils/thumbnail';
+import { resolveThumbnail, type ThumbnailFallback } from '@/utils/thumbnail';
 import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import FallbackImg from '@/components/FallbackImg';
 import SamplePlayer from '@/components/SamplePlayer';
@@ -40,6 +41,7 @@ interface Props {
   videos: Video[];
   sections: Section[];
   affiliateUrls: Record<string, string>;
+  delistedIds?: string[];
   listType: 'liked' | 'custom';
 }
 
@@ -48,7 +50,7 @@ function toLgThumb(url: string | null | undefined): string | null {
   return url.replace('ps.jpg', 'pl.jpg');
 }
 
-function getThumb(video: Video): { thumb: string | null; fallback: string | null } {
+function getThumb(video: Video): { thumb: string | null; fallback: ThumbnailFallback } {
   const { primary, fallback } = resolveThumbnail({
     source: video.source,
     thumbnail_url: video.thumbnail_url,
@@ -63,6 +65,7 @@ export default function VideoListSection({
   videos,
   sections: initialSections,
   affiliateUrls,
+  delistedIds = [],
   listType,
 }: Props) {
   const router = useRouter();
@@ -289,6 +292,7 @@ export default function VideoListSection({
                 key={video.id}
                 video={video}
                 affiliateUrl={affiliateUrls[video.id] ?? ''}
+                delisted={delistedIds.includes(video.id)}
                 rank={flatIsRanked ? i + 1 : null}
                 onPlay={setPlayingVideo}
               />
@@ -312,6 +316,7 @@ export default function VideoListSection({
                         key={video.id}
                         video={video}
                         affiliateUrl={affiliateUrls[video.id] ?? ''}
+                        delisted={delistedIds.includes(video.id)}
                         rank={section.display_mode === 'ranked' ? i + 1 : null}
                         onPlay={setPlayingVideo}
                       />
@@ -331,6 +336,7 @@ export default function VideoListSection({
                       key={video.id}
                       video={video}
                       affiliateUrl={affiliateUrls[video.id] ?? ''}
+                      delisted={delistedIds.includes(video.id)}
                       rank={null}
                       onPlay={setPlayingVideo}
                     />
@@ -359,7 +365,7 @@ export default function VideoListSection({
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       {/* ヘッダー */}
-      <div className="sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
+      <div className="sticky top-[var(--top-h)] z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
         <span className="text-sm font-bold text-violet-300">並べ替え・セクション編集</span>
         <div className="flex items-center gap-2">
           <button
@@ -522,13 +528,15 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
               : 'border-[#30363d] hover:border-[#8b949e]'
           }`}
         >
-          {thumb ? (
-            <FallbackImg primary={thumb} fallback={fallback} className="w-full aspect-video object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
-              <span className="text-[#8b949e] text-[9px]">No Image</span>
-            </div>
-          )}
+          <WorkCardThumb>
+            {thumb ? (
+              <FallbackImg primary={thumb} fallback={fallback} className={WORK_CARD_IMAGE} loading="lazy" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-[#8b949e] text-[9px]">No Image</span>
+              </div>
+            )}
+          </WorkCardThumb>
           {isRanked && (
             <div className="absolute top-0.5 left-0.5 min-w-[16px] h-[16px] px-0.5 rounded bg-black/70 flex items-center justify-center">
               <span className="text-[9px] font-black text-violet-300">#{index + 1}</span>
@@ -543,29 +551,35 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
   );
 }
 
-function NormalCard({ video, affiliateUrl, rank, onPlay }: {
+function NormalCard({ video, affiliateUrl, delisted, rank, onPlay }: {
   video: Video;
   affiliateUrl: string;
+  delisted: boolean;
   rank: number | null;
   onPlay: (v: Video) => void;
 }) {
   const { thumb, fallback } = getThumb(video);
-  const hasSample = !!video.sample_video_url && video.source !== 'vr';
+  const hasSample = !delisted && !!video.sample_video_url && video.source !== 'vr';
 
   const cardContent = (
     <>
       <div className="relative">
-        {thumb ? (
-          <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
-        ) : (
-          <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
-            <span className="text-[#8b949e] text-xs">No Image</span>
-          </div>
-        )}
+        <WorkCardThumb>
+          {thumb ? (
+            <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className={`${WORK_CARD_IMAGE} group-hover:opacity-90 transition-opacity`} loading="lazy" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-[#8b949e] text-xs">No Image</span>
+            </div>
+          )}
+        </WorkCardThumb>
         {rank !== null && (
           <div className="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1.5 rounded-md bg-black/70 backdrop-blur flex items-center justify-center">
             <span className="text-[11px] font-black text-violet-300">#{rank}</span>
           </div>
+        )}
+        {delisted && (
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">配信終了</span>
         )}
         {hasSample && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
@@ -583,7 +597,15 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 
   return (
     <div className="group relative mb-3 break-inside-avoid">
-      {hasSample ? (
+      {delisted ? (
+        // 購入先が無いので、配信終了の案内がある作品ページへ送る
+        <a
+          href={`/videos/${video.id}`}
+          className="block rounded-lg overflow-hidden border border-[#21262d] opacity-60 bg-[#161b22]"
+        >
+          {cardContent}
+        </a>
+      ) : hasSample ? (
         <button
           onClick={() => onPlay(video)}
           className="w-full text-left rounded-lg overflow-hidden border border-[#21262d] hover:border-violet-500/50 transition-colors bg-[#161b22]"

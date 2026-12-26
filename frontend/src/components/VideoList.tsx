@@ -51,7 +51,7 @@ interface VideoListProps {
 
 export default function VideoList({ title, description, videos, loading, error, isAuthenticated }: VideoListProps) {
   return (
-    <main className="min-h-screen px-4 sm:px-8 py-10 text-white" style={{ background: GRADIENT }}>
+    <main className="min-h-page px-4 sm:px-8 py-10 text-white" style={{ background: GRADIENT }}>
       <section className="w-full max-w-6xl mx-auto rounded-none sm:rounded-2xl bg-white/20 backdrop-blur-xl border border-white/30 shadow-[0_20px_60px_rgba(0,0,0,0.25)] px-4 sm:px-10 py-8 flex flex-col gap-8">
         <header className="space-y-3">
           <p className="text-sm uppercase tracking-[0.2em] text-white/60">Playlist</p>

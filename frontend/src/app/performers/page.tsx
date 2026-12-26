@@ -1,25 +1,13 @@
 import { Metadata } from 'next';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
+import PerformerCard, { type PerformerCardData } from '@/components/PerformerCard';
 import Link from 'next/link';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { parsePage } from '@/lib/videoListing';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
 const PAGE_SIZE = 60;
-
-export const metadata: Metadata = {
-  title: `AV女優一覧 | ${SITE_NAME}`,
-  description: `7,000人以上のAV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`,
-  alternates: { canonical: `${SITE_URL}/performers` },
-  openGraph: {
-    title: `AV女優一覧 | ${SITE_NAME}`,
-    description: `7,000人以上のAV女優の出演作品一覧。`,
-    url: `${SITE_URL}/performers`,
-    siteName: SITE_NAME,
-    type: 'website',
-    locale: 'ja_JP',
-  },
-};
 
 // 並び順は listed_performers.row_order と対応する（1 = ア行）
 const ROW_LABELS = ['ア','カ','サ','タ','ナ','ハ','マ','ヤ','ラ','ワ','他'];
@@ -40,6 +28,38 @@ function listHref(params: { page?: number; row?: string | null; q?: string }): s
   if (params.page && params.page > 1) sp.set('page', String(params.page));
   const qs = sp.toString();
   return qs ? `/performers?${qs}` : '/performers';
+}
+
+type SearchParams = Promise<{ page?: string | string[]; row?: string | string[]; q?: string | string[] }>;
+
+/** URL の指定を解釈する。不正なページ番号と存在しない行は null */
+async function parseParams(searchParams: SearchParams) {
+  const { page: rawPage, row: rawRow, q: rawQ } = await searchParams;
+  const q = typeof rawQ === 'string' ? rawQ.trim().slice(0, 50) : '';
+  const page = parsePage(rawPage);
+  // 検索中は行の指定を使わない
+  const row = q || rawRow === undefined ? null : rawRow;
+  if (page === null || (row !== null && (typeof row !== 'string' || !ROW_LABELS.includes(row)))) return null;
+  return { q, page, row: row as string | null, rawPage };
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const params = await parseParams(searchParams);
+  if (!params) return { title: { absolute: `ページが見つかりません | ${SITE_NAME}` } };
+  const { q, page, row } = params;
+
+  const suffix = `${row ? `（${row}行）` : ''}${page > 1 ? `（${page}ページ目）` : ''}`;
+  const title = `AV女優一覧${suffix} | ${SITE_NAME}`;
+  const description = `7,000人以上のAV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`;
+  // 行とページ送りは固定の区分なので、それぞれを正規の URL にする。検索結果は索引させない
+  const url = `${SITE_URL}${q ? '/performers' : listHref({ row, page })}`;
+
+  return {
+    title: { absolute: title },
+    description,
+    ...(q ? { robots: { index: false, follow: true } } : { alternates: { canonical: url } }),
+    openGraph: { title, description, url, siteName: SITE_NAME, type: 'website', locale: 'ja_JP' },
+  };
 }
 
 // 出演作品数は一覧では数えない。行ごとの集計は anon の statement timeout（3 秒）を超え、一覧が 0 人になる
@@ -72,25 +92,37 @@ async function getPerformers(page: number, row: string | null, q: string): Promi
   return { performers: data ?? [], total: count ?? 0 };
 }
 
-export default async function PerformersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; row?: string; q?: string }>;
-}) {
-  const { page: pageStr, row, q: qParam } = await searchParams;
-  const page = Math.max(1, parseInt(pageStr ?? '1', 10) || 1);
-  const q = typeof qParam === 'string' ? qParam.trim().slice(0, 50) : '';
-  const activeRow = q ? null : row ?? null;
+// 顔写真は一覧とは別に取る。取れなくても名前の一覧は出す
+async function getImages(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase.from('performers').select('id, image_url').in('id', ids).not('image_url', 'is', null);
+  return new Map((data ?? []).map((p) => [p.id as string, p.image_url as string]));
+}
+
+export default async function PerformersPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await parseParams(searchParams);
+  if (!params) notFound();
+  const { q, page, row: activeRow, rawPage } = params;
+  if (rawPage !== undefined && page === 1) permanentRedirect(listHref({ row: activeRow, q }));
 
   const { performers, total } = await getPerformers(page, activeRow, q);
+  // 範囲外のページは 404
+  if (page > 1 && performers.length === 0) notFound();
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  // 人気の女優は、絞り込んでいない最初のページにだけ出す
+  const showPopular = !q && !activeRow && page === 1;
+  const [images, popularResult] = await Promise.all([
+    getImages(performers.map((p) => p.id)),
+    showPopular ? supabase.rpc('get_popular_performers', { p_limit: 16 }) : null,
+  ]);
+  const popular = (popularResult?.data ?? []) as PerformerCardData[];
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: 'AV女優一覧',
     description: '7,000人以上のAV女優の出演作品一覧',
-    url: `${SITE_URL}/performers`,
+    url: `${SITE_URL}${q ? '/performers' : listHref({ row: activeRow, page })}`,
   };
 
   return (
@@ -100,8 +132,7 @@ export default async function PerformersPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <BrowseSubTabs active="performers" className="mb-4" />
+      <div className="px-4 py-4">
         {/* パンくず */}
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
@@ -115,6 +146,19 @@ export default async function PerformersPage({
             {q ? `「${q}」の検索結果 ` : '全 '}{total.toLocaleString()} 人
           </p>
         </div>
+
+        {popular.length > 0 && (
+          <section className="mb-8">
+            <h2 className="mb-3 text-base font-bold text-[#e6edf3]">人気の女優</h2>
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+              {popular.map((p) => (
+                <PerformerCard key={p.id} performer={p} placement="performers_popular" />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {popular.length > 0 && <h2 className="mb-3 text-base font-bold text-[#e6edf3]">名前から探す</h2>}
 
         {/* 名前検索 */}
         <form action="/performers" role="search" className="flex gap-2 mb-4 max-w-md">
@@ -154,17 +198,9 @@ export default async function PerformersPage({
 
         {/* 女優一覧 */}
         {performers.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 mb-8">
+          <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 mb-8">
             {performers.map((p) => (
-              <Link
-                key={p.id}
-                href={`/performers/${p.id}`}
-                className="flex flex-col px-3 py-2.5 rounded-lg bg-[#161b22] border border-[#30363d] hover:border-violet-500/50 hover:bg-[#21262d] transition-colors group"
-              >
-                <span className="text-sm text-[#e6edf3] font-medium group-hover:text-violet-400 transition-colors truncate">
-                  {p.name}
-                </span>
-              </Link>
+              <PerformerCard key={p.id} performer={{ ...p, image_url: images.get(p.id) ?? null }} placement="performers_index" />
             ))}
           </div>
         ) : (

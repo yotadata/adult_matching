@@ -1,6 +1,6 @@
+import CreateListButton from '@/components/CreateListButton';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import SimilarCurators, { type SimilarCurator } from '@/components/SimilarCurators';
 import UserListsClient, { type ListItem } from './UserListsEditMode';
@@ -21,7 +21,9 @@ async function fetchUserLists(username: string): Promise<UserListsData | null> {
   const { data, error } = await supabase.rpc('get_user_public_lists', {
     p_username: username,
   });
-  if (error || !data || data.error === 'not_found') return null;
+  // 取得の失敗は 404 にせず 5xx にする（存在する URL が索引から外れないように）
+  if (error) throw new Error(`get_user_public_lists failed: ${error.message}`);
+  if (!data || data.error === 'not_found') return null;
   return data as UserListsData;
 }
 
@@ -30,7 +32,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { username } = await params;
   const data = await fetchUserLists(username);
-  if (!data) return { title: 'ユーザーが見つかりません | 性癖ラボ' };
+  if (!data) return { title: { absolute: 'ユーザーが見つかりません | 性癖ラボ' } };
 
   const description = data.bio
     ? `${data.bio} | ${data.lists.length}件のリスト`
@@ -38,8 +40,9 @@ export async function generateMetadata(
   const ogImage = data.avatar_url ?? data.lists[0]?.thumbnails?.[0] ?? null;
 
   return {
-    title: `${data.display_name}のリスト一覧 | 性癖ラボ`,
+    title: { absolute: `${data.display_name}のリスト一覧 | 性癖ラボ` },
     description,
+    alternates: { canonical: `${SITE_URL}/u/${encodeURIComponent(data.username)}` },
     openGraph: {
       title: `${data.display_name}のリスト一覧 | 性癖ラボ`,
       description,
@@ -71,7 +74,7 @@ export default async function UserListsPage(
   const totalLikes = data.lists.reduce((sum, l) => sum + (l.like_count ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
         {/* ヘッダー（キュレータープロフィール） */}
@@ -135,12 +138,9 @@ export default async function UserListsPage(
         {/* フッター */}
         <div className="mt-12 pt-6 border-t border-[#21262d] text-center">
           <p className="text-sm text-[#8b949e] mb-3">このリストは性癖ラボで作成されました</p>
-          <Link
-            href="/grid"
-            className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-          >
+          <CreateListButton className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
             自分のリストを作る
-          </Link>
+          </CreateListButton>
         </div>
       </div>
     </div>

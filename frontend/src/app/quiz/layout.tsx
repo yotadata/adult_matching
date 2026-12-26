@@ -5,7 +5,7 @@ import QuizHeader from './QuizHeader';
 const QUIZ_OG_IMAGE_URL = 'https://www.seihekilab.com/quiz/og/henai16-index.png';
 
 export const metadata: Metadata = {
-  title: '偏愛16診断 | 性癖ラボ',
+  title: { absolute: '偏愛16診断 | 性癖ラボ' },
   description: '8つの質問に答えるだけ。あなたの性癖パーソナリティタイプを診断します。',
   openGraph: {
     title: '偏愛16診断',

@@ -11,12 +11,12 @@ import { PAGE_SIZE, getVideoPage, lastPageOf, pageHref, parsePage } from '@/lib/
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
 
-type Performer = { id: string; name: string; total: number };
+type Performer = { id: string; name: string; merged_into: string | null; total: number };
 
 // generateMetadata とページ本体で同じ結果を使う
 const getPerformer = cache(async (id: string): Promise<Performer | null> => {
   const [performer, videos] = await Promise.all([
-    supabase.from('performers').select('id, name').eq('id', id).maybeSingle(),
+    supabase.from('performers').select('id, name, merged_into').eq('id', id).maybeSingle(),
     supabase.from('performer_video_order').select('video_id', { count: 'exact', head: true }).eq('performer_id', id),
   ]);
   // 22P02: UUID ではない ID
@@ -36,15 +36,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { id } = await params;
   const page = parsePage((await searchParams).page);
   const performer = await getPerformer(id);
-  if (!performer || page === null || page > lastPageOf(performer.total)) return { title: `女優が見つかりません | ${SITE_NAME}` };
+  if (!performer || page === null || page > lastPageOf(performer.total)) return { title: { absolute: `女優が見つかりません | ${SITE_NAME}` } };
 
   const title = `${performer.name} の出演AV動画一覧${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
   const description = `${performer.name}の出演アダルト動画一覧。最新作から人気作まで、${SITE_NAME}で${performer.name}の作品をまとめてチェックできます。`;
   const canonicalUrl = `${SITE_URL}${pageHref(`/performers/${id}`, page)}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
+    // 作品が無い人は、名前しか情報が無いので索引させない（公開リストなどから参照されうるので 404 にはしない）
+    ...(performer.total === 0 && { robots: { index: false, follow: true } }),
     alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
@@ -64,18 +66,22 @@ export default async function PerformerPage({ params, searchParams }: Props) {
   const page = parsePage(rawPage);
   const basePath = `/performers/${id}`;
   if (page === null) notFound();
-  if (rawPage !== undefined && page === 1) permanentRedirect(basePath);
 
   const performer = await getPerformer(id);
   if (!performer) notFound();
+  // 統合した人の旧 URL は統合先へ送る
+  if (performer.merged_into) permanentRedirect(`/performers/${performer.merged_into}`);
+  if (rawPage !== undefined && page === 1) permanentRedirect(basePath);
 
   const { total } = performer;
   const lastPage = lastPageOf(total);
   if (page > lastPage) notFound();
 
   // 回遊枠は 1 ページ目だけ。一覧の取得と並行して始め、Suspense で後から差し込む
-  const discovery = page === 1 ? getPerformerDiscovery(supabase, id) : null;
-  const videos = await getVideoPage('performer', id, page);
+  const discovery = page === 1 && total > 0 ? getPerformerDiscovery(supabase, id) : null;
+  const videos = total > 0 ? await getVideoPage('performer', id, page) : [];
+  // 件数があるのに一覧が空なら集計の不整合。空のページを 200 で返さない
+  if (total > 0 && videos.length === 0) throw new Error('performer listing is inconsistent with its count');
   const performerUrl = `${SITE_URL}${basePath}`;
   const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
 
@@ -138,7 +144,14 @@ export default async function PerformerPage({ params, searchParams }: Props) {
           )}
         </div>
 
-        <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
+        {total > 0 ? (
+          <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
+        ) : (
+          <p className="my-10 text-sm text-[#8b949e]">
+            現在、掲載している作品はありません。
+            <Link href="/performers" className="ml-2 text-violet-400 hover:underline">女優一覧を見る</Link>
+          </p>
+        )}
 
         {discovery && (
           <Suspense fallback={null}>

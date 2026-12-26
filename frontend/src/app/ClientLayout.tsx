@@ -3,6 +3,7 @@
 import GlobalModals from '@/components/GlobalModals';
 import AffiliateTracker from '@/components/AffiliateTracker';
 import BrowseTabBar from '@/components/BrowseTabBar';
+import { subTabFor } from '@/components/BrowseSubTabs';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -81,11 +82,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <DecisionCountProvider>
-      <div className="min-h-screen w-full" style={{ background: '#0d1117' }}>
+      <div className={`app-shell w-full ${subTabFor(pathname) ? 'has-subtabs' : ''}`} style={{ background: '#0d1117' }}>
         <AffiliateTracker />
         <BrowseTabBar />
         <GlobalModals />
-        <div className={pathname === '/' ? 'pt-10 sm:pt-[43px]' : 'pt-[75px] sm:pt-[43px]'}>
+        <div className="pt-[var(--top-h)] pb-[var(--bottom-nav-h)]">
           {children}
         </div>
       </div>

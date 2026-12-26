@@ -22,7 +22,7 @@ export default function WatchFullCta({ href, videoId }: { href: string; videoId:
         <FanzaLinkButton href={href} videoId={videoId} />
       </div>
       {hidden && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#30363d] bg-[#0d1117]/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:bottom-0 z-40 border-t border-[#30363d] bg-[#0d1117]/95 px-4 py-3">
           <div className="mx-auto max-w-2xl">
             <FanzaLinkButton href={href} videoId={videoId} placement="video_detail_sticky" />
           </div>

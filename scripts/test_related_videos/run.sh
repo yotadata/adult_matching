@@ -19,6 +19,10 @@ psql_db() { docker exec -i rv-db-$WT_ID psql -q -U postgres -v ON_ERROR_STOP=1 "
 psql_db < "$DIR/fixtures.sql" >/dev/null
 psql_db < supabase/migrations/20261225090000_add_get_related_videos.sql
 psql_db < "$DIR/assert.sql"
+# 配信終了の表示を確認する作品（本体の列は本番のマイグレーションが足す）
+psql_db -c "alter table videos add column delisted_at timestamptz" \
+  -c "select add_video(99, '配信終了の確認用', null, '{}', '{}')" \
+  -c "update videos set delisted_at = now() where id = vid(99)" >/dev/null
 
 docker run -d --name rv-rest-$WT_ID --network "$NET" --network-alias rest \
   -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \

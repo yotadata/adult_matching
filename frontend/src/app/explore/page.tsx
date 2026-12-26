@@ -1,7 +1,8 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE, WORK_CARD_TITLE } from '@/components/WorkCard';
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import VideoEntities from '@/components/VideoEntities';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, ExternalLink, ArrowLeft } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -121,19 +122,19 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        {thumb ? (
-          <FallbackImg
-            primary={thumb}
-            fallback={thumbFallback}
-            alt={video.title ?? ''}
-            className={`w-full h-auto ${addedToList ? 'opacity-60' : ''}`}
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full aspect-[3/4] bg-[#21262d]" />
-        )}
+        <WorkCardThumb>
+          {thumb && (
+            <FallbackImg
+              primary={thumb}
+              fallback={thumbFallback}
+              alt={video.title ?? ''}
+              className={`${WORK_CARD_IMAGE} ${addedToList ? 'opacity-60' : ''}`}
+              loading="lazy"
+            />
+          )}
+        </WorkCardThumb>
         <div className="p-1.5">
-          <p className="text-[10px] text-[#8b949e] line-clamp-2 leading-snug">{video.title}</p>
+          <p className={WORK_CARD_TITLE}>{video.title}</p>
         </div>
       </div>
 
@@ -297,8 +298,8 @@ function ExplorePageInner() {
 
   // 人気タグ取得（video_tagsの件数順）
   useEffect(() => {
-    supabase.rpc('get_popular_tags', { p_limit: 20 }).then(({ data }) => {
-      if (data) setPopularTags(data as Tag[]);
+    supabase.rpc('get_popular_tags', { p_limit: 40 }).then(({ data }) => {
+      if (data) setPopularTags((data as Tag[]).filter((t) => !SPEC_TAG_NAMES.has(t.name)).slice(0, 20));
       else {
         // fallback
         supabase.from('tags').select('id, name').limit(20).then(({ data: d }) => setPopularTags((d as Tag[]) ?? []));
@@ -402,10 +403,11 @@ function ExplorePageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
+      <div className="sticky top-[var(--top-h)] z-30">
       {/* リスト追加モードバナー */}
       {addToListId && (
-        <div className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-2.5 bg-violet-600 text-white shadow-lg">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-violet-600 text-white shadow-lg">
           <div className="flex items-center gap-2 min-w-0">
             <Plus size={14} className="shrink-0" />
             <span className="text-sm font-bold truncate">「{decodeURIComponent(addToListTitle)}」に追加中</span>
@@ -423,11 +425,8 @@ function ExplorePageInner() {
         </div>
       )}
 
-      {/* タブ */}
-      <BrowseSubTabs active="explore" />
-
       {/* フィルターバー */}
-      <div className="sticky top-[43px] z-30 bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">
+      <div className="bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">
         <div className="flex items-center gap-2 bg-[#161b22] border border-[#30363d] rounded-lg px-3 py-2 focus-within:border-violet-500/50">
           <Search size={14} className="text-[#8b949e] shrink-0" />
           <input
@@ -496,6 +495,7 @@ function ExplorePageInner() {
             />
           </div>
         )}
+      </div>
       </div>
 
       {/* グリッド（5列） */}

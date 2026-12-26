@@ -1,7 +1,9 @@
+import CreateListButton from '@/components/CreateListButton';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { fetchDelistedIds } from '@/lib/delisted';
 import CopyLinkButton from './CopyLinkButton';
 import ListEditMode from './ListEditMode';
 import ListStats from './ListStats';
@@ -106,7 +108,9 @@ function filterTags(tags: TagStat[]): TagStat[] {
 
 async function fetchListData(token: string): Promise<ListData | null> {
   const { data, error } = await supabase.rpc('get_public_list_data', { p_token: token });
-  if (error || !data || data.error === 'not_found') return null;
+  // 取得の失敗は 404 にせず 5xx にする（存在する URL が索引から外れないように）
+  if (error) throw new Error(`get_public_list_data failed: ${error.message}`);
+  if (!data || data.error === 'not_found') return null;
   return data as ListData;
 }
 
@@ -115,7 +119,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { token } = await params;
   const data = await fetchListData(token);
-  if (!data) return { title: 'リストが見つかりません | 性癖ラボ' };
+  if (!data) return { title: { absolute: 'リストが見つかりません | 性癖ラボ' } };
 
   const name = data.display_name ?? 'あなた';
   const topTags = data.tags.slice(0, 3).map((t) => t.tag_name).join('・');
@@ -127,8 +131,9 @@ export async function generateMetadata(
   const ogTitle = name ? `${listTitle} | ${name}` : `${listTitle} | 性癖ラボ`;
 
   return {
-    title: `${listTitle} | 性癖ラボ`,
+    title: { absolute: `${listTitle} | 性癖ラボ` },
     description,
+    alternates: { canonical: `${SITE_URL}/list/${token}` },
     openGraph: {
       title: ogTitle,
       description,
@@ -156,10 +161,11 @@ export default async function PublicListPage(
   const name = data.display_name;
   const pageUrl = `${SITE_URL}/list/${token}`;
   const filteredTags = filterTags(data.tags);
+  const delistedIds = await fetchDelistedIds(supabase, data.videos.map((v) => v.id));
   const sections = data.sections ?? [];
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
         {/* 作者のリスト一覧へ */}
@@ -277,11 +283,12 @@ export default async function PublicListPage(
           ownerUserId={data.user_id}
           listId={data.list_id}
           videos={data.videos}
+          delistedIds={[...delistedIds]}
           sections={sections}
           affiliateUrls={Object.fromEntries(
             data.videos.map(v => [
               v.id,
-              toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
+              delistedIds.has(v.id) ? '' : toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
             ])
           )}
           listType={data.list_type}
@@ -290,12 +297,9 @@ export default async function PublicListPage(
         {/* フッター */}
         <div className="mt-12 pt-6 border-t border-[#21262d] text-center">
           <p className="text-sm text-[#8b949e] mb-3">このリストは性癖ラボで作成されました</p>
-          <Link
-            href="/grid"
-            className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-          >
+          <CreateListButton className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
             自分のリストを作る
-          </Link>
+          </CreateListButton>
         </div>
       </div>
     </div>

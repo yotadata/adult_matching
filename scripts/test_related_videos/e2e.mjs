@@ -10,6 +10,7 @@ const fallbackOnly = process.argv.includes('--fallback');
 const html = await (await fetch(APP + BASE)).text();
 assert.ok(html.includes(`<link rel="canonical" href="https://www.seihekilab.com${BASE}"/>`), 'canonical');
 assert.ok(html.includes('application/ld+json'), '構造化データ');
+assert.equal((html.match(/<title>[^<]*<\/title>/)?.[0] ?? '').split('性癖ラボ').length - 1, 1, 'title のサイト名は 1 回');
 assert.ok(html.includes('全編を見る'), 'CTA');
 if (fallbackOnly) {
   assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');
@@ -21,6 +22,12 @@ for (const p of ['related_series', 'related_performer', 'related_similar']) {
 }
 assert.equal((html.match(/data-rec-position="/g) ?? []).length, 8, 'SSR の内部リンク数');
 console.log('PASS | SSR: 関連作品の内部リンク・canonical・構造化データ');
+
+const gone = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000099')).text();
+assert.ok(gone.includes('この作品は配信終了しました'), '配信終了の案内');
+assert.ok(/<meta name="robots" content="noindex, follow"/.test(gone), 'noindex');
+assert.ok(!gone.includes('全編を見る') && !gone.includes('al.fanza.co.jp'), '購入導線を出さない');
+console.log('PASS | 配信終了の作品ページ');
 
 const browser = await chromium.launch();
 for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', devices['iPhone 13']]]) {

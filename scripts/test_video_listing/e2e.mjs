@@ -7,6 +7,8 @@ const TAG = '/tags/10000000-0000-4000-8000-000000000001';
 const SMALL = '/tags/10000000-0000-4000-8000-000000000002';
 const EMPTY = '/tags/10000000-0000-4000-8000-000000000003';
 const PERFORMER = '/performers/20000000-0000-4000-8000-000000000001';
+const NO_WORKS = '/performers/20000000-0000-4000-8000-000000000002';
+const MERGED = '/performers/20000000-0000-4000-8000-000000000003';
 const num = (s) => Number(s.replace('作品 ', ''));
 const range = (from, to) => Array.from({ length: from - to + 1 }, (_, i) => from - i);
 
@@ -56,12 +58,31 @@ for (const [base, total] of [[TAG, 60], [PERFORMER, 30]]) {
 const small = await open(SMALL);
 assert.deepEqual(small.titles, [3, 2, 1]);
 assert.equal(await page.locator('nav[aria-label="ページ送り"]').count(), 0);
-const empty = await open(EMPTY);
-assert.equal(empty.status, 200);
-assert.match(await page.textContent('body'), /全 0 作品/);
-for (const missing of ['/tags/10000000-0000-4000-8000-00000000ffff', '/tags/not-a-uuid', '/performers/not-a-uuid']) {
+// 作品が無いジャンルと存在しない ID は 404
+for (const missing of [EMPTY, '/tags/10000000-0000-4000-8000-00000000ffff', '/performers/20000000-0000-4000-8000-00000000ffff', '/tags/not-a-uuid', '/performers/not-a-uuid']) {
   assert.equal((await open(missing)).status, 404, missing);
 }
+
+// 作品が無い出演者は 200 だが索引させない
+assert.equal((await open(NO_WORKS)).status, 200);
+assert.match(await page.textContent('body'), /現在、掲載している作品はありません/);
+assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /noindex/);
+await open(PERFORMER);
+assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 0);
+
+// 統合した人の旧 URL は統合先へ 308
+for (const path of [MERGED, `${MERGED}?page=2`]) {
+  const res = await page.request.get(APP + path, { maxRedirects: 0 });
+  assert.equal(res.status(), 308, path);
+  assert.equal(res.headers().location, PERFORMER);
+}
+
+// ジャンル一覧とサイトマップ用の問い合わせは、作品があるジャンルだけ
+await open('/tags');
+assert.equal(await page.locator(`a[href="${EMPTY}"]`).count(), 0);
+assert.equal(await page.locator(`a[href="${SMALL}"]`).count(), 1);
+const listed = await (await page.request.get('http://proxy:8000/rest/v1/tags?select=id,tag_video_totals!inner(video_count)&tag_video_totals.video_count=gt.0&order=id')).json();
+assert.deepEqual(listed.map((t) => '/tags/' + t.id), [TAG, SMALL]);
 
 await open(`${TAG}?page=2`);
 await page.screenshot({ path: '/out/tag-desktop.png', fullPage: true });

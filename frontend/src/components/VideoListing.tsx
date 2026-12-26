@@ -1,3 +1,4 @@
+import { WorkCardThumb, WORK_CARD_TITLE } from '@/components/WorkCard';
 import Link from 'next/link';
 import VideoThumbnail from '@/components/VideoThumbnail';
 import { ListedVideo, pageHref } from '@/lib/videoListing';
@@ -25,10 +26,7 @@ export default function VideoListing({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-10">
           {videos.map((v) => (
             <Link key={v.id} href={`/videos/${v.id}`} className="group block">
-              <div
-                className="relative w-full rounded-lg overflow-hidden bg-[#21262d]"
-                style={{ paddingBottom: '65%' }}
-              >
+              <WorkCardThumb className="rounded-lg">
                 <VideoThumbnail
                   source={v.source}
                   thumbnailUrl={v.thumbnail_url}
@@ -38,8 +36,8 @@ export default function VideoListing({
                   sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                 />
-              </div>
-              <p className="mt-1.5 text-xs text-[#8b949e] line-clamp-2 leading-snug group-hover:text-violet-400 transition-colors">
+              </WorkCardThumb>
+              <p className={`mt-1.5 ${WORK_CARD_TITLE} group-hover:text-violet-400 transition-colors`}>
                 {v.title}
               </p>
               {v.product_released_at && (

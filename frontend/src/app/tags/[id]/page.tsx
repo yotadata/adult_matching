@@ -22,7 +22,14 @@ const getTag = cache(async (id: string): Promise<Tag | null> => {
   if (error?.code === '22P02' || (!error && !data)) return null;
   if (error) throw new Error(`tag query failed: ${error.message}`);
   const row = data as unknown as { id: string; name: string; tag_video_totals: { video_count: number } | null };
-  return { id: row.id, name: row.name, total: row.tag_video_totals?.video_count ?? 0 };
+  const total = row.tag_video_totals?.video_count ?? 0;
+  if (total > 0) return { id: row.id, name: row.name, total };
+
+  // 作品が無いジャンルは名前しか情報が無いので 404。ただし集計漏れを 404 にしないよう一覧側も確かめる
+  const listed = await supabase.from('tag_video_order').select('video_id').eq('tag_id', id).limit(1);
+  if (listed.error) throw new Error(`tag_video_order query failed: ${listed.error.message}`);
+  if (listed.data.length > 0) throw new Error('tag_video_totals is inconsistent with tag_video_order');
+  return null;
 });
 
 type Props = {
@@ -34,14 +41,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { id } = await params;
   const page = parsePage((await searchParams).page);
   const tag = await getTag(id);
-  if (!tag || page === null || page > lastPageOf(tag.total)) return { title: `ジャンルが見つかりません | ${SITE_NAME}` };
+  if (!tag || page === null || page > lastPageOf(tag.total)) return { title: { absolute: `ジャンルが見つかりません | ${SITE_NAME}` } };
 
   const title = `${tag.name} のAV動画一覧${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
   const description = `「${tag.name}」ジャンルのアダルト動画一覧。最新作から人気作まで、${SITE_NAME}で${tag.name}の作品をまとめてチェックできます。`;
   const canonicalUrl = `${SITE_URL}${pageHref(`/tags/${id}`, page)}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
@@ -72,6 +79,8 @@ export default async function TagPage({ params, searchParams }: Props) {
   if (page > lastPage) notFound();
 
   const videos = await getVideoPage('tag', id, page);
+  // 件数があるのに一覧が空なら集計の不整合。空のページを 200 で返さない
+  if (videos.length === 0) throw new Error('tag listing is inconsistent with its count');
   const tagUrl = `${SITE_URL}${basePath}`;
   const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
 

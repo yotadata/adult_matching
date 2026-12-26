@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useEffect, useRef } from 'react';
+import BrowseSubTabs, { subTabFor } from '@/components/BrowseSubTabs';
 import {
   LayoutGrid, Layers, Heart, Tag, Users, X, UserCircle, ListVideo,
   Snail, Rabbit, Cat, Dog, Bird, Crown,
   type LucideIcon,
 } from 'lucide-react';
 import LikedVideosDrawer from '@/components/LikedVideosDrawer';
+import { listPageUrl, openMyLists } from '@/lib/myLists';
 import AccountManagementDrawer from '@/components/AccountManagementDrawer';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
@@ -141,20 +143,29 @@ function LevelUpOverlay({ level, likeCount, onDone, onOpenList }: { level: Level
   );
 }
 
-function BrowseTabBarInner() {
+const pcNavClass = (current: boolean) =>
+  `flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors ${current ? 'bg-white/10 text-violet-300' : 'text-[#8b949e] hover:bg-white/5 hover:text-[#e6edf3]'}`;
+
+// 行き先があればリンク、なければボタンにする
+function ListTab({ href, onOpen, className, children }: { href: string | null; onOpen: () => void; className: string; children: React.ReactNode }) {
+  return href
+    ? <Link href={href} className={className}>{children}</Link>
+    : <button type="button" onClick={onOpen} className={className}>{children}</button>;
+}
+
+export default function BrowseTabBar() {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const isGrid = ['/grid', '/explore', '/performers', '/tags'].some((p) => pathname.startsWith(p));
   const isSwipe = pathname.startsWith('/swipe');
-  const isMyLists = pathname.startsWith('/my/lists') || pathname.startsWith('/u/');
-  const isDebug = searchParams.get('debug') === '1';
-  const isLp = pathname === '/';
+  const isMyLists = pathname.startsWith('/u/');
+  const subTab = subTabFor(pathname);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [likeCount, setLikeCount] = useState<number | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
-  const [myPageUrl, setMyPageUrl] = useState('/my/lists');
+  // 自分のリストページ。未ログインやユーザー名のないアカウントでは null
+  const [myPageUrl, setMyPageUrl] = useState<string | null>(null);
   const [particles, setParticles] = useState<number[]>([]);
   const [levelUpLevel, setLevelUpLevel] = useState<Level | null>(null);
   const prevLevelRef = useRef<Level | null>(null);
@@ -176,8 +187,7 @@ function BrowseTabBarInner() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLikeCount(0); setIsLoggedIn(false); return; }
       setIsLoggedIn(true);
-      const uname = user.user_metadata?.username as string | undefined;
-      if (uname) setMyPageUrl(`/u/${uname}`);
+      setMyPageUrl(listPageUrl(user.user_metadata?.username));
       const { count } = await supabase
         .from('user_video_decisions')
         .select('*', { count: 'exact', head: true })
@@ -191,6 +201,7 @@ function BrowseTabBarInner() {
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_e, session) => {
       setIsLoggedIn(Boolean(session?.user));
+      setMyPageUrl(listPageUrl(session?.user?.user_metadata?.username));
       if (!session?.user) setLikeCount(0);
     });
 
@@ -213,8 +224,7 @@ function BrowseTabBarInner() {
     };
   }, []);
 
-  void isDebug;
-  void router;
+  const openLists = () => openMyLists((url) => router.push(url));
 
   const lv = likeCount !== null ? getLevel(likeCount) : null;
   const progress = likeCount !== null ? getProgress(likeCount) : 0;
@@ -227,35 +237,37 @@ function BrowseTabBarInner() {
       ))}
       {levelUpLevel && <LevelUpOverlay level={levelUpLevel} likeCount={likeCount ?? 0} onDone={() => setLevelUpLevel(null)} onOpenList={() => setIsDrawerOpen(true)} />}
 
-      <div className="fixed top-0 left-0 right-0 z-40 bg-[#0d1117]/95 backdrop-blur flex flex-col">
-        {/* PC: 1行 / SP: 2行 */}
-        <div className="grid grid-cols-3 items-center px-3 h-10">
+      <div className="fixed top-0 left-0 right-0 z-40 bg-[#0d1117]/95 backdrop-blur shadow-[0_1px_0_#21262d]">
+        {/* PC はメニューを左に並べ、スマホは下部タブに出す */}
+        <div className="relative flex h-[var(--header-h)] items-center gap-2 px-4">
           {/* 左: ロゴ＋PC用ナビ */}
-          <div className="flex items-center gap-1">
-            <Link href="/" className="flex-shrink-0 mr-2">
-              <Image src="/seiheki_lab_dark.png" alt="性癖ラボ" width={100} height={22} priority className="h-[18px] w-auto" />
+          <div className="flex shrink-0 items-center gap-1">
+            <Link href="/" className="flex-shrink-0 sm:mr-4">
+              <Image src="/seiheki_lab_dark.png" alt="性癖ラボ" width={100} height={22} priority className="h-[18px] w-auto sm:h-[22px]" />
             </Link>
             {/* PCのみ表示 */}
-            <div className={`hidden items-center gap-1 ${isLp ? '' : 'sm:flex'}`}>
-              <Link href="/swipe" className={`flex items-center gap-1 px-2 py-1 rounded-md transition-colors text-[11px] font-bold whitespace-nowrap ${isSwipe ? 'text-violet-400' : 'text-[#8b949e] hover:text-[#e6edf3]'}`}>
-                <Layers size={13} /><span>スワイプ</span>
-              </Link>
-              <Link href="/explore" className={`flex items-center gap-1 px-2 py-1 rounded-md transition-colors text-[11px] font-bold whitespace-nowrap ${isGrid ? 'text-violet-400' : 'text-[#8b949e] hover:text-[#e6edf3]'}`}>
-                <LayoutGrid size={13} /><span>さがす</span>
-              </Link>
-              <Link href={myPageUrl} className={`flex items-center gap-1 px-2 py-1 rounded-md transition-colors text-[11px] font-bold whitespace-nowrap ${isMyLists ? 'text-violet-400' : 'text-[#8b949e] hover:text-[#e6edf3]'}`}>
-                <ListVideo size={13} /><span>リスト</span>
-              </Link>
-            </div>
+            <nav aria-label="メインメニュー（PC）" className="hidden sm:flex items-center gap-1">
+              {[
+                { href: '/explore', label: 'さがす', Icon: LayoutGrid, current: isGrid },
+                { href: '/swipe', label: 'スワイプ', Icon: Layers, current: isSwipe },
+              ].map(({ href, label, Icon, current }) => (
+                <Link key={label} href={href} className={pcNavClass(current)}>
+                  <Icon size={16} /><span>{label}</span>
+                </Link>
+              ))}
+              <ListTab href={myPageUrl} onOpen={openLists} className={pcNavClass(isMyLists)}>
+                <ListVideo size={16} /><span>リスト</span>
+              </ListTab>
+            </nav>
           </div>
 
           {/* 中央: レベル表示 */}
-          <div className="flex items-center justify-center">
-            {!isLp && lv && (
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full border bg-[#0d1117]/80" style={{ borderColor: lv.borderColor }}>
+          <div className="flex min-w-0 flex-1 items-center justify-center">
+            {isSwipe && lv && (
+              <div className="flex items-center gap-1 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full border bg-[#0d1117]/80" style={{ borderColor: lv.borderColor }}>
                 <lv.Icon size={12} className={lv.iconColor} strokeWidth={2} />
-                <span className={`text-[10px] font-extrabold bg-gradient-to-r ${lv.color} bg-clip-text text-transparent whitespace-nowrap`}>{lv.label}</span>
-                <span className="text-[10px] text-[#8b949e] whitespace-nowrap">
+                <span className={`text-[10px] sm:text-xs font-extrabold bg-gradient-to-r ${lv.color} bg-clip-text text-transparent whitespace-nowrap`}>{lv.label}</span>
+                <span className="text-[10px] sm:text-xs text-[#8b949e] whitespace-nowrap">
                   <Heart size={8} className="inline mr-0.5 text-pink-400" fill="currentColor" />
                   <span className="text-[#e6edf3] font-bold">{likeCount ?? 0}</span>
                   {nextLv && <span>/{nextLv.min}</span>}
@@ -265,58 +277,53 @@ function BrowseTabBarInner() {
           </div>
 
           {/* 右: アクション */}
-          <div className="flex justify-end items-center gap-0.5">
+          <div className="flex shrink-0 justify-end items-center gap-0.5">
             {isLoggedIn === false ? (
-              <button onClick={() => window.dispatchEvent(new Event('open-auth-modal'))} className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-violet-600 hover:bg-violet-500 text-white transition-colors text-[11px] font-bold">
+              <button onClick={() => window.dispatchEvent(new Event('open-auth-modal'))} className="flex h-8 sm:h-9 items-center px-3 sm:px-4 rounded-full bg-violet-600 hover:bg-violet-500 text-white transition-colors text-xs sm:text-sm font-bold">
                 ログイン
               </button>
             ) : (
               <>
-                <button onClick={() => setIsDrawerOpen(true)} className="flex items-center justify-center w-7 h-7 rounded-md text-[#8b949e] hover:text-pink-400 hover:bg-[#161b22] transition-colors" title="気になるリスト">
-                  <Heart size={14} />
+                <button onClick={() => setIsDrawerOpen(true)} className="flex items-center justify-center w-9 h-9 rounded-full text-[#8b949e] hover:text-pink-400 hover:bg-[#161b22] transition-colors" title="気になるリスト">
+                  <Heart size={18} />
                 </button>
-                <button onClick={() => setIsAccountOpen(true)} className="flex items-center justify-center w-7 h-7 rounded-md text-[#8b949e] hover:text-[#e6edf3] hover:bg-[#161b22] transition-colors" title="設定">
-                  <UserCircle size={14} />
+                <button onClick={() => setIsAccountOpen(true)} className="flex items-center justify-center w-9 h-9 rounded-full text-[#8b949e] hover:text-[#e6edf3] hover:bg-[#161b22] transition-colors" title="設定">
+                  <UserCircle size={18} />
                 </button>
               </>
             )}
           </div>
-        </div>
 
-        {/* SPのみ: 2行目ナビ */}
-        <div className={`${isLp ? 'hidden' : 'flex'} sm:hidden items-center gap-1 px-3 pb-1`}>
-          <Link href="/swipe" className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <Layers size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">スワイプ</span>
-          </Link>
-          <Link href="/explore" className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isGrid ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <LayoutGrid size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">さがす</span>
-          </Link>
-          <Link href={myPageUrl} className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <ListVideo size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">リスト</span>
-          </Link>
-        </div>
-
-        {/* 光るゲージバー */}
-        <div className={`relative h-[3px] w-full bg-[#30363d] ${isLp ? 'hidden' : ''}`}>
-          {lv && (
-            <div className={`absolute inset-y-0 left-0 bg-gradient-to-r ${lv.color} transition-all duration-700 ease-out`} style={{ width: `${progress}%`, boxShadow: '0 0 10px 2px rgba(167,139,250,0.6)' }} />
+          {/* 光るゲージバー（ヘッダーの高さの中に収める） */}
+          {isSwipe && (
+            <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[#30363d]">
+              {lv && (
+                <div className={`absolute inset-y-0 left-0 bg-gradient-to-r ${lv.color} transition-all duration-700 ease-out`} style={{ width: `${progress}%`, boxShadow: '0 0 10px 2px rgba(167,139,250,0.6)' }} />
+              )}
+            </div>
           )}
         </div>
+
+        {subTab && <BrowseSubTabs active={subTab} />}
       </div>
+
+      <nav aria-label="メインメニュー" className="sm:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#30363d] bg-[#0d1117]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+        <Link href="/explore" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isGrid ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <LayoutGrid size={19} />
+          <span className="text-[10px] font-bold">さがす</span>
+        </Link>
+        <Link href="/swipe" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <Layers size={19} />
+          <span className="text-[10px] font-bold">スワイプ</span>
+        </Link>
+        <ListTab href={myPageUrl} onOpen={openLists} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <ListVideo size={19} />
+          <span className="text-[10px] font-bold">リスト</span>
+        </ListTab>
+      </nav>
 
       <LikedVideosDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
       <AccountManagementDrawer isOpen={isAccountOpen} onClose={() => setIsAccountOpen(false)} />
     </>
-  );
-}
-
-export default function BrowseTabBar() {
-  return (
-    <Suspense>
-      <BrowseTabBarInner />
-    </Suspense>
   );
 }

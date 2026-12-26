@@ -1,12 +1,12 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import EntityLinks from '@/components/EntityLinks';
 import VideoPageLink from '@/components/VideoPageLink';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { X, Play, Heart, Eye, ChevronDown, ChevronUp, Brain, Hand, Bot, Target, LockOpen, ExternalLink, type LucideIcon } from 'lucide-react';
+import { X, Play, Heart, Eye, ExternalLink } from 'lucide-react';
 import { trackEvent, trackViewItem } from '@/lib/analytics';
 import OnboardingModal from '@/components/OnboardingModal';
 import { resolveThumbnail } from '@/utils/thumbnail';
@@ -69,10 +69,6 @@ const SOURCE_BORDER_COLORS: Record<string, string> = {
 function GridPage() {
   const searchParams = useSearchParams();
   const isDebug = searchParams.get('debug') === '1';
-  const [bannerOpen, setBannerOpen] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return localStorage.getItem('grid_banner_closed') !== '1';
-  });
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -277,10 +273,7 @@ function GridPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117]">
-      {/* タブ */}
-      <BrowseSubTabs active="recommend" />
-
+    <div className="min-h-page bg-[#0d1117]">
       {/* オンボーディングモーダル */}
       {showOnboarding && (
         <OnboardingModal onComplete={handleOnboardingComplete} />
@@ -289,7 +282,7 @@ function GridPage() {
       {showLoginNudge && isLoggedIn === false && (
         <>
           {/* モバイル: 小さいトースト */}
-          <div className="sm:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
+          <div className="sm:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
             <Heart size={18} className="text-pink-400 flex-shrink-0" fill="currentColor" />
             <div className="flex-1 min-w-0">
               <p className="text-white text-[12px] font-bold leading-snug">いいね履歴を保存しませんか？</p>
@@ -373,57 +366,15 @@ function GridPage() {
           </div>
         );
       })()}
-      {/* 説明バナー */}
-      <div className="max-w-4xl mx-auto px-3 pt-4">
-      <div className="mt-3 mb-5 rounded-xl border border-violet-500/40 bg-gradient-to-br from-violet-950/60 to-[#161b22] overflow-hidden shadow-lg shadow-violet-900/20">
-        <button
-          className="w-full flex items-center justify-between px-4 py-3 text-left"
-          onClick={() => {
-            const next = !bannerOpen;
-            setBannerOpen(next);
-            localStorage.setItem('grid_banner_closed', next ? '0' : '1');
-          }}
-        >
-          <span className="flex items-center gap-2 text-[#e6edf3] text-base font-extrabold">
-            <Brain size={16} className="text-violet-400" />
-            性癖ラボとは？
-          </span>
-          {bannerOpen ? <ChevronUp size={16} className="text-[#8b949e]" /> : <ChevronDown size={16} className="text-[#8b949e]" />}
-        </button>
-        {bannerOpen && (
-          <div className="px-4 pb-4 space-y-3">
-            <p className="text-[#8b949e] text-xs leading-relaxed">
-              AIがあなたの「いいね」を学習し、好みにぴったりのAV動画を提案するサービスです。<br />
-              いいねすればするほど推薦精度が上がり、自分だけのおすすめフィードが育っていきます。
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {([
-                { Icon: Hand,   title: 'いいねする', desc: '気になった動画にいいね',    color: 'text-pink-400' },
-                { Icon: Bot,    title: 'AIが学習',   desc: 'あなたの性癖パターンを解析', color: 'text-blue-400' },
-                { Icon: Target, title: '精度UP',     desc: 'いいねが増えるほど精確に',   color: 'text-green-400' },
-              ] as { Icon: LucideIcon; title: string; desc: string; color: string }[]).map((item) => (
-                <div key={item.title} className="bg-[#0d1117] rounded-lg p-2.5 text-center">
-                  <item.Icon size={20} className={`mx-auto mb-1 ${item.color}`} strokeWidth={1.5} />
-                  <div className="text-[#e6edf3] text-[11px] font-bold">{item.title}</div>
-                  <div className="text-[#8b949e] text-[10px] mt-0.5">{item.desc}</div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 text-[10px] text-[#8b949e] bg-[#0d1117] rounded-lg px-3 py-2">
-              <LockOpen size={13} className="flex-shrink-0 text-[#8b949e]" />
-              <span>メールアドレス不要・無料で今すぐ使えます。登録するといいね履歴が永続保存されます。</span>
-            </div>
-            {isLoggedIn === false && (
-              <button
-                onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
-                className="w-full py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-              >
-                ログイン / 新規登録
-              </button>
-            )}
-          </div>
+      <div className="max-w-4xl mx-auto px-3 pt-3">
+      <p className="text-xs text-[#8b949e]">
+        いいねするほど、おすすめが好みに近づきます。
+        {isLoggedIn === false && (
+          <button type="button" onClick={() => window.dispatchEvent(new Event('open-auth-modal'))} className="ml-2 font-bold text-violet-300 hover:text-violet-200">
+            ログイン / 新規登録
+          </button>
         )}
-      </div>
+      </p>
       </div>{/* /max-w-4xl */}
 
       {/* グリッド: モバイル=2カラム縦長、PC=Pinterestスタイル */}
@@ -448,10 +399,10 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative aspect-[7/10]">
+            <WorkCardThumb>
               <GridImg
                 video={video}
-                className="w-full h-full object-cover object-right"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {viewedIds.has(video.id) && !likedIds.has(video.id) && <div className="absolute inset-0 bg-black/60 pointer-events-none" />}
@@ -489,7 +440,7 @@ function GridPage() {
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${SOURCE_BADGE_COLORS[video.source] ?? 'bg-gray-600 text-white'}`}>{video.source}</span>
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* タイトル・タグ */}
             <div className="px-2 pt-1.5 pb-2">
               <p className="text-[11px] font-semibold text-[#e6edf3] leading-snug mb-1">
@@ -528,10 +479,10 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative group">
+            <WorkCardThumb className="group">
               <GridImg
                 video={video}
-                className="w-full object-cover"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {/* 既読オーバーレイ（いいね済みでない場合のみ） */}
@@ -597,7 +548,7 @@ function GridPage() {
                   )}
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* テキスト情報 */}
             <div className="px-2.5 py-2">
               <p className="text-[11px] font-bold text-[#e6edf3] line-clamp-2 leading-snug">{video.title}</p>

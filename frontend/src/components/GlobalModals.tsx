@@ -9,20 +9,20 @@ import { trackEvent } from '@/lib/analytics';
 export default function GlobalModals() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register'>('login');
-  const [showRegisterNotice, setShowRegisterNotice] = useState(false);
+  const [registerReason, setRegisterReason] = useState<'taste' | 'lists' | null>(null);
 
   const [isLikedOpen, setIsLikedOpen] = useState(false);
 
   useEffect(() => {
     const authHandler = () => {
       setAuthInitialTab('login');
-      setShowRegisterNotice(false);
+      setRegisterReason(null);
       setIsAuthOpen(true);
       trackEvent('auth_modal_open', { tab: 'login' });
     };
-    const registerHandler = () => {
+    const registerHandler = (e: Event) => {
       setAuthInitialTab('register');
-      setShowRegisterNotice(true);
+      setRegisterReason((e as CustomEvent<{ reason?: string }>).detail?.reason === 'lists' ? 'lists' : 'taste');
       setIsAuthOpen(true);
       trackEvent('auth_modal_open', { tab: 'register' });
       trackEvent('signup_modal_shown');
@@ -54,9 +54,13 @@ export default function GlobalModals() {
           setIsAuthOpen(false);
         }}
         initialTab={authInitialTab}
-        registerNotice={showRegisterNotice ? (
+        registerNotice={registerReason ? (
           <>
-            <p className="mb-1">・AIにあなたの好みを記憶させるため、アカウント登録が必要です。</p>
+            <p className="mb-1">
+              {registerReason === 'lists'
+                ? '・好きな作品をリストにまとめて公開するには、アカウント登録が必要です。'
+                : '・AIにあなたの好みを記憶させるため、アカウント登録が必要です。'}
+            </p>
             <p>・登録時に個人情報やクレジットカード情報を求めることはありません。</p>
           </>
         ) : undefined}
