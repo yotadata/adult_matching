@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-12-27",
+  "inputs": {
+    "meta.json": "a0939df1867a49e95278ff4c3fb79713856b7c055a0b1212f94667e319793031",
+    "config.json": "afd11d0f3efede2916540711fbd7bc8c13365a14247a1cf477d9a0c5b90a3137",
+    "publication_review.csv": "030a80b6b985fa45fd89318d8472c0e9d13749d6cf324a3cd93c305b70f86fce",
+    "metrics.csv": "64a983cb6559d8b0aaf078cbd19f5bda3d1dd3fc6e48039f3325ad8f0f8b6ac6",
+    "impressions.csv": "8b585539a3ab0086de290eebf32ad14922386245544c9a5fb3b166e8db5e5cdc"
+  },
+  "outputs": {
+    "ranking.csv": "baed4e7bc707ba98bdc19321e22986d27f1ca0127cf50dc9970dedf28dc6c78f",
+    "selected.csv": "fd93faf8cd704a7a338f1b9a3747390ca6fb407373fee0444650a3de4132e7d5"
+  }
+}

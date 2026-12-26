@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "eligibility": {
+    "min_works": 20,
+    "min_recent_works": 1,
+    "min_listable_pct": 80,
+    "min_sample_pct": 80,
+    "min_name_length": 3,
+    "series_generic_pattern": "(best|ベスト|総集編|リマスター|作品集|コレクション|vr|福袋|セット)"
+  },
+  "weights": { "impressions": 50, "recent_works": 20, "performers": 15, "sample_ratio": 15 },
+  "limits": { "maker": 30, "series": 70 }
+}
