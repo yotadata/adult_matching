@@ -63,7 +63,6 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5 space-y-1">
           <li>Supabase: アカウントと利用情報の保存</li>
           <li>Vercel: サイトの配信（アクセス記録を含みます）</li>
-          <li>Sentry: エラーが起きたときの調査（画面の操作の記録を含むことがあります。文字と画像は伏せます）</li>
           <li>FANZA（DMM）、MGS: サンプル動画の再生と購入ページへのリンク。これらの事業者が Cookie を使うことがあり、リンクにはアフィリエイトの識別子が付きます</li>
         </ul>
       </Section>

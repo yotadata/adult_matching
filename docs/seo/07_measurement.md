@@ -60,7 +60,7 @@
 | REST リクエスト数、Disk IO の残量 | Supabase ダッシュボード |
 | クエリの実行時間 | `pg_stat_statements` を公開前後に保存して差分を取る（累積なので） |
 | Vercel のリクエスト数、実行時間、料金 | Vercel ダッシュボード |
-| 5xx の率 | Vercel ログ、Sentry |
+| 5xx の率 | Vercel ログ |
 
 ## 3. 公開前の基準の記録表
 
