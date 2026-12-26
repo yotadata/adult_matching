@@ -524,7 +524,7 @@ function SwipePage() {
 
   return (
     <motion.div
-      className="flex flex-col items-center h-screen overflow-hidden pt-[51px]"
+      className="flex flex-col items-center h-[calc(100dvh-96px-env(safe-area-inset-bottom))] sm:h-screen overflow-hidden sm:pt-[51px]"
       style={{ background: currentGradient }}
       transition={{ duration: 0.3 }}
     >
@@ -580,7 +580,7 @@ function SwipePage() {
       )}
       {/* ゲスト向けログイン nudge トースト */}
       {showLoginNudge && !isLoggedIn && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
+        <div className="fixed bottom-40 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
           <Heart size={18} className="text-pink-400 flex-shrink-0" fill="currentColor" />
           <div className="flex-1 min-w-0">
             <p className="text-white text-[12px] font-bold leading-snug">いいね履歴を保存しませんか？</p>
@@ -663,7 +663,7 @@ function SwipePage() {
               <button
                 onClick={() => triggerSwipe('left')}
                 ref={skipButtonRef}
-                className="w-20 h-20 rounded-full bg-[#6C757D] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
+                className="w-20 h-20 rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
                 aria-label="スキップ"
                 title="スキップ"
               >
@@ -672,7 +672,7 @@ function SwipePage() {
               <button
                 onClick={() => { try { window.dispatchEvent(new Event('open-liked-drawer')); } catch {} }}
                 ref={likedListButtonRef}
-                className="w-[60px] h-[60px] rounded-full bg-[#BEBEBE] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
+                className="w-[60px] h-[60px] rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
                 aria-label="気になるリスト"
                 title="気になるリスト"
               >

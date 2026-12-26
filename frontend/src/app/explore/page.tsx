@@ -1,5 +1,6 @@
 'use client';
 
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import VideoEntities from '@/components/VideoEntities';
 import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
@@ -298,8 +299,8 @@ function ExplorePageInner() {
 
   // 人気タグ取得（video_tagsの件数順）
   useEffect(() => {
-    supabase.rpc('get_popular_tags', { p_limit: 20 }).then(({ data }) => {
-      if (data) setPopularTags(data as Tag[]);
+    supabase.rpc('get_popular_tags', { p_limit: 40 }).then(({ data }) => {
+      if (data) setPopularTags((data as Tag[]).filter((t) => !SPEC_TAG_NAMES.has(t.name)).slice(0, 20));
       else {
         // fallback
         supabase.from('tags').select('id, name').limit(20).then(({ data: d }) => setPopularTags((d as Tag[]) ?? []));

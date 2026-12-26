@@ -85,7 +85,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <AffiliateTracker />
         <BrowseTabBar />
         <GlobalModals />
-        <div className="pt-[75px] sm:pt-[43px]">
+        <div className="pt-10 pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pt-[43px] sm:pb-0">
           {children}
         </div>
       </div>
