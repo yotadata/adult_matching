@@ -150,7 +150,7 @@ export default async function VideoPage(
 
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-28 text-[#c9d1d9]">
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e] line-clamp-1">{video.title}</span>

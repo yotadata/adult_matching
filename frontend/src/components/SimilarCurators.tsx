@@ -27,7 +27,7 @@ export default function SimilarCurators({ ownerUserId, ownerName, curators }: { 
       <h2 id="similar-curators" className="text-base font-bold text-[#e6edf3]">
         {isOwner ? 'あなたに似ている人' : `${ownerName}さんと好みが似ている人`}
       </h2>
-      <p className="text-xs text-[#656d76] mt-1 mb-3">公開リストに入っているジャンルや出演者の重なりから選んでいます</p>
+      <p className="text-xs text-[#8b949e] mt-1 mb-3">公開リストに入っているジャンルや出演者の重なりから選んでいます</p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {curators.map((c) => (
           <li key={c.username}>

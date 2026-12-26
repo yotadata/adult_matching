@@ -20,7 +20,7 @@ export async function PerformerSummary({ discovery }: Props) {
   return (
     <div className="mt-3 space-y-2">
       {first && latest && (
-        <p className="text-xs text-[#656d76]">
+        <p className="text-xs text-[#8b949e]">
           配信時期: {yearMonth(first) === yearMonth(latest) ? yearMonth(first) : `${yearMonth(first)} 〜 ${yearMonth(latest)}`}
         </p>
       )}

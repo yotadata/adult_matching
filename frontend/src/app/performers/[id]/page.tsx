@@ -117,7 +117,7 @@ export default async function PerformerPage({ params, searchParams }: Props) {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e]">{performer.name}</span>

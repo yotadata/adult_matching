@@ -219,12 +219,12 @@ export default function QuizPage() {
 
       {/* プログレス */}
       <div className="w-full max-w-sm mb-6">
-        <div className="flex justify-between text-xs mb-2 font-bold" style={{ color: 'rgba(200,180,140,0.5)' }}>
+        <div className="flex justify-between text-xs mb-2 font-bold" style={{ color: 'rgba(214,198,160,0.9)' }}>
           <span>{isGenderStep ? '最後の質問' : `Q${step + 1} / ${QUESTIONS.length}`}</span>
           <div className="flex items-center gap-3">
             <span>{Math.round(progress)}%</span>
             {step > 0 && (
-              <button onClick={handleReset} className="text-[10px] underline underline-offset-2" style={{ color: 'rgba(200,180,140,0.35)' }}>
+              <button onClick={handleReset} className="text-[10px] underline underline-offset-2" style={{ color: 'rgba(214,198,160,0.85)' }}>
                 最初から
               </button>
             )}
@@ -254,7 +254,7 @@ export default function QuizPage() {
       >
         {!isGenderStep ? (
           <div className="p-6 flex flex-col gap-6" style={DARK_CARD}>
-            <p className="text-[12px] font-black tracking-widest uppercase text-center" style={{ color: 'rgba(180,150,80,0.5)' }}>
+            <p className="text-[12px] font-black tracking-widest uppercase text-center" style={{ color: 'rgba(212,186,120,0.95)' }}>
               ✦ どちらが好きですか？ ✦
             </p>
 
@@ -269,8 +269,8 @@ export default function QuizPage() {
                   className="flex-1 px-5 py-3 text-center transition-all duration-200"
                   style={i === 0 ? { borderRight: '1px solid rgba(180,150,80,0.2)' } : {}}
                 >
-                  <p className="text-[11px] font-black tracking-[0.2em] mb-2" style={{ color: isSelected ? color : `${color}55` }}>{label}</p>
-                  <p className="text-[14px] font-bold leading-snug" style={{ color: isSelected ? '#ffffff' : 'rgba(240,230,211,0.5)' }}>{option}</p>
+                  <p className="text-[11px] font-black tracking-[0.2em] mb-2" style={{ color: isSelected ? color : `${color}cc` }}>{label}</p>
+                  <p className="text-[14px] font-bold leading-snug" style={{ color: isSelected ? '#ffffff' : 'rgba(240,230,211,0.92)' }}>{option}</p>
                 </div>
               ))}
             </div>
@@ -305,11 +305,11 @@ export default function QuizPage() {
                       style={{
                         width: `${dotSize}px`,
                         height: `${dotSize}px`,
-                        background: isSelected ? color : isA ? 'rgba(255,107,107,0.3)' : isB ? 'rgba(85,239,196,0.25)' : 'rgba(232,213,160,0.2)',
+                        background: isSelected ? color : isA ? 'rgba(255,107,107,0.7)' : isB ? 'rgba(85,239,196,0.65)' : 'rgba(232,213,160,0.55)',
                         boxShadow: isSelected ? `0 0 8px ${color}80` : 'none',
                       }}
                     />
-                    <span className="text-[9px] font-bold" style={{ color: isSelected ? color : 'rgba(200,180,140,0.4)' }}>
+                    <span className="text-[11px] font-bold" style={{ color: isSelected ? color : 'rgba(214,198,160,0.9)' }}>
                       {['A強', 'Aやや', 'どちら', 'Bやや', 'B強'][v - 1]}
                     </span>
                   </button>
@@ -331,14 +331,14 @@ export default function QuizPage() {
             </button>
 
             {step > 0 && (
-              <button onClick={handleBack} className="text-[12px] font-bold text-center" style={{ color: 'rgba(200,180,140,0.4)' }}>
+              <button onClick={handleBack} className="text-[12px] font-bold text-center" style={{ color: 'rgba(214,198,160,0.85)' }}>
                 ← 前の質問に戻る
               </button>
             )}
           </div>
         ) : (
           <div className="p-6" style={DARK_CARD}>
-            <p className="text-[11px] font-black tracking-widest uppercase mb-3" style={{ color: 'rgba(180,150,80,0.5)' }}>✦ Last Question ✦</p>
+            <p className="text-[11px] font-black tracking-widest uppercase mb-3" style={{ color: 'rgba(212,186,120,0.95)' }}>✦ Last Question ✦</p>
             <p className="text-[18px] font-black leading-snug mb-6" style={{ color: '#f0e6d3' }}>
               最後に、あなたの性別を教えてください
             </p>
@@ -358,7 +358,7 @@ export default function QuizPage() {
                 </button>
               ))}
             </div>
-            <button onClick={handleBack} className="text-[12px] font-bold text-center w-full mt-4" style={{ color: 'rgba(200,180,140,0.4)' }}>
+            <button onClick={handleBack} className="text-[12px] font-bold text-center w-full mt-4" style={{ color: 'rgba(214,198,160,0.85)' }}>
               ← 前の質問に戻る
             </button>
           </div>

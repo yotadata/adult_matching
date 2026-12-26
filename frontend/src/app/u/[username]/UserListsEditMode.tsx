@@ -140,7 +140,7 @@ export default function UserListsClient({ ownerUserId, username, displayName, in
 
       {/* リスト一覧 */}
       {lists.length === 0 ? (
-        <p className="text-center text-[#656d76] py-20">
+        <p className="text-center text-[#8b949e] py-20">
           {isOwner ? 'まだリストがありません。「新しいリスト」から作成できます。' : 'まだ公開リストがありません。'}
         </p>
       ) : (
@@ -169,7 +169,7 @@ export default function UserListsClient({ ownerUserId, username, displayName, in
                       ))
                     ) : (
                       <div className="w-full h-full bg-[#21262d] flex items-center justify-center">
-                        <span className="text-[#484f58] text-xs">No Image</span>
+                        <span className="text-[#8b949e] text-xs">No Image</span>
                       </div>
                     )}
                   </div>
@@ -178,15 +178,15 @@ export default function UserListsClient({ ownerUserId, username, displayName, in
                       {label}
                     </p>
                     {list.description && (
-                      <p className="text-xs text-[#656d76] mt-0.5 line-clamp-2">{list.description}</p>
+                      <p className="text-xs text-[#8b949e] mt-0.5 line-clamp-2">{list.description}</p>
                     )}
                     <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-xs text-[#484f58]">{list.video_count.toLocaleString('ja-JP')}作品</span>
+                      <span className="text-xs text-[#8b949e]">{list.video_count.toLocaleString('ja-JP')}作品</span>
                       {list.view_count > 0 && (
-                        <span className="flex items-center gap-1 text-xs text-[#484f58]"><Eye size={13} />{list.view_count.toLocaleString('ja-JP')}</span>
+                        <span className="flex items-center gap-1 text-xs text-[#8b949e]"><Eye size={13} />{list.view_count.toLocaleString('ja-JP')}</span>
                       )}
                       {list.like_count > 0 && (
-                        <span className="flex items-center gap-1 text-xs text-[#484f58]"><Heart size={13} />{list.like_count.toLocaleString('ja-JP')}</span>
+                        <span className="flex items-center gap-1 text-xs text-[#8b949e]"><Heart size={13} />{list.like_count.toLocaleString('ja-JP')}</span>
                       )}
                     </div>
                   </div>

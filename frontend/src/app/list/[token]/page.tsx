@@ -173,14 +173,14 @@ export default async function PublicListPage(
                 {name?.charAt(0) ?? '?'}
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[#656d76]">作成者</p>
+                <p className="text-xs text-[#8b949e]">作成者</p>
                 <p className="text-sm font-bold text-[#e6edf3] truncate">{name}</p>
-                <p className="text-[11px] text-[#656d76]">
+                <p className="text-[11px] text-[#8b949e]">
                   {data.curator_list_count}件のリスト ・ いいね{data.curator_total_likes}
                 </p>
               </div>
             </div>
-            <span className="text-xs text-[#656d76] group-hover:text-violet-400 transition-colors shrink-0">
+            <span className="text-xs text-[#8b949e] group-hover:text-violet-400 transition-colors shrink-0">
               他のリストを見る →
             </span>
           </Link>
@@ -193,11 +193,11 @@ export default async function PublicListPage(
               {data.title ?? (name ? `${name}のお気に入りリスト` : 'お気に入りリスト')}
             </h1>
             {name && (
-              <p className="text-sm text-[#656d76]">
+              <p className="text-sm text-[#8b949e]">
                 by <span className="text-violet-400">{name}</span>
               </p>
             )}
-            <p className="text-xs text-[#484f58]">{data.videos.length}作品</p>
+            <p className="text-xs text-[#8b949e]">{data.videos.length}作品</p>
             <ListStats
               token={token}
               initialViewCount={data.view_count}
@@ -233,7 +233,7 @@ export default async function PublicListPage(
         {/* 好きなジャンルランキング */}
         {filteredTags.length > 0 && (
           <div className="mb-8">
-            <p className="text-xs font-semibold text-[#656d76] uppercase tracking-wider mb-3">好きなジャンルランキング</p>
+            <p className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider mb-3">好きなジャンルランキング</p>
             <div className="flex flex-wrap gap-2 items-end">
               {filteredTags.slice(0, 8).map((t, i) => {
                 const sz = chipSize(i);
@@ -254,7 +254,7 @@ export default async function PublicListPage(
         {/* 推し女優ランキング */}
         {(data.performers ?? []).length > 0 && (
           <div className="mb-8">
-            <p className="text-xs font-semibold text-[#656d76] uppercase tracking-wider mb-3">推し女優ランキング</p>
+            <p className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider mb-3">推し女優ランキング</p>
             <div className="flex flex-wrap gap-2 items-end">
               {(data.performers ?? []).slice(0, 8).map((p, i) => {
                 const sz = chipSize(i);
@@ -289,7 +289,7 @@ export default async function PublicListPage(
 
         {/* フッター */}
         <div className="mt-12 pt-6 border-t border-[#21262d] text-center">
-          <p className="text-sm text-[#656d76] mb-3">このリストは性癖ラボで作成されました</p>
+          <p className="text-sm text-[#8b949e] mb-3">このリストは性癖ラボで作成されました</p>
           <Link
             href="/grid"
             className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"

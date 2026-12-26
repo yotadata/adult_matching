@@ -147,7 +147,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onClose }) => {
         {isLoading ? '登録中...' : '登録する'}
       </button>
 
-      <p className="text-xs text-[#656d76] text-center">
+      <p className="text-xs text-[#8b949e] text-center">
         <button type="button" onClick={() => setIsTermsOpen(true)} className="text-[#8b949e] underline mx-1">
           利用規約
         </button>
