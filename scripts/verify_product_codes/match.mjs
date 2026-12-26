@@ -1,17 +1,9 @@
 // /data の DVD 一覧と作品（JSON 1 行 = {external_id, title}、標準入力）を突き合わせ、品番を確認できた件数を規則ごとに出す
-import { readFileSync, readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { dvdKeys, normalizeTitle, ruleKey, toCode } from './rules.mjs';
+import { loadDvdIndex } from './dvd_index.mjs';
+import { normalizeTitle, ruleKey, toCode } from './rules.mjs';
 
-const dvd = new Map();
-for (const f of readdirSync('/data').filter((f) => f.endsWith('.ndjson'))) {
-  for (const line of readFileSync(`/data/${f}`, 'utf8').split('\n').filter(Boolean)) {
-    const [id, title] = JSON.parse(line);
-    const key = normalizeTitle(title);
-    if (!dvd.has(key)) dvd.set(key, new Set());
-    for (const code of dvdKeys(id)) dvd.get(key).add(code);
-  }
-}
+const dvd = loadDvdIndex('/data');
 
 const stats = new Map();
 for await (const line of createInterface({ input: process.stdin })) {
