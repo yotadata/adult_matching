@@ -21,7 +21,9 @@ for i in $(seq 90); do
 done
 psql_in() { docker exec -i pl-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_in < "$DIR/fixtures.sql" >/dev/null
-psql_in -1 < supabase/migrations/20261230000000_add_performer_reading.sql >/dev/null
+for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first; do
+  psql_in -1 < "supabase/migrations/$m.sql" >/dev/null
+done
 
 docker run -d --name pl-rest --network "$NET" --network-alias rest \
   -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \

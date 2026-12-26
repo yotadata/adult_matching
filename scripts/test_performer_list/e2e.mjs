@@ -11,7 +11,7 @@ const all = await open('/performers');
 assert.deepEqual(all.slice(0, 2), ['あいだ ひなの', '青木楓'], '五十音順');
 assert.match(await page.textContent('body'), /全 165 人/);
 const tail = await open('/performers?page=3');
-assert.deepEqual(tail.slice(-3), ['NOA', '七瀬未詳', '＠ななし'], '読み不明は末尾、記号は最後');
+assert.deepEqual(tail.slice(-3), ['七瀬未詳', 'NOA', '＠ななし'], '読み不明は末尾、記号は最後');
 
 const row = (r) => open(`/performers?row=${r}`);
 assert.ok((await row('ア')).includes('青木美咲'));
@@ -20,7 +20,9 @@ assert.ok((await row('マ')).includes('@MIO'), '記号付きでも読みの行')
 assert.ok((await row('ハ')).includes('ひめの蘭'), '読みが無いかな名は名前で分ける');
 assert.equal((await row('サ')).length, 60);
 assert.equal((await open('/performers?row=サ&page=2')).length, 12);
-assert.deepEqual(await row('他'), ['NOA', '七瀬未詳', '＠ななし']);
+assert.deepEqual(await row('他'), ['七瀬未詳', 'NOA', '＠ななし']);
+assert.equal((await row('ア')).at(-1), 'エマ・ローレン', 'カタカナだけの名前は行の後ろ');
+assert.equal((await row('マ')).at(-1), '@MIO', '英字だけの名前は行の後ろ');
 
 for (const [q, expected] of [['月島', 4], ['ツキシマ', 4], ['つきしま　', 4], ['luna', 1], ['ｌｕｎａ', 1]]) {
   assert.equal((await open(`/performers?q=${encodeURIComponent(q)}`)).length, expected, q);
