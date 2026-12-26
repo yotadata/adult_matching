@@ -13,6 +13,10 @@
 - 集計は毎日 JST 4:40 の `refresh_catalog()`。配信終了、VR、`FANZA_ANIME` は数えない。
 - GA4 のページ種別は `maker`、`series`。
 
+## サイトマップ
+
+公開中の対象を `makers`、`series` として出す（`lastmod` は一覧が変わった日）。反映は日次の生成なので最大 1 日遅れる。全件を `hidden` に戻すと件数の減少ガードで生成が止まるため、`allow_decrease=makers,series` を指定して手動実行する。
+
 ## 公開の手順
 
 1. `selected.csv`（承認済み）を `scripts/load_catalog/run.sh` で draft として入れる。
@@ -21,7 +25,6 @@
 
 ## 未実装
 
-- サイトマップ（3-D）。
 - トップと「さがす」のタブからの導線。公開する対象が決まってから足す。
 - 別名の対応表と統合先への 308。
 
