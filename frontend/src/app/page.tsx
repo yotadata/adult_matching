@@ -30,11 +30,6 @@ const jsonLd = {
   name: '性癖ラボ',
   url: 'https://www.seihekilab.com',
   description: DESCRIPTION,
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: 'https://www.seihekilab.com/tags',
-    'query-input': 'required name=search_term_string',
-  },
 };
 
 type Cover = { source: string | null; thumbnail_url: string | null; image_urls: string[] | null };
