@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { thumbnailChain, watchThumbnail, type ThumbnailFallback } from '@/utils/thumbnail';
+import { useLandscapeSample } from '@/hooks/useLandscapeSample';
+import { sampleImageFor, thumbnailChain, watchThumbnail, type ThumbnailFallback } from '@/utils/thumbnail';
 
 /** 背景画像に使うサムネイルURLを返す。使えないURLは順に次の予備へ切り替える。 */
 export function useBackgroundThumbnail(primary: string | null, fallback: ThumbnailFallback): string | null {
@@ -18,5 +19,19 @@ export function useBackgroundThumbnail(primary: string | null, fallback: Thumbna
     return watchThumbnail(src, () => setFailed((prev) => [...prev, src]));
   }, [src, hasNext]);
 
-  return src;
+  const { shown, measure } = useLandscapeSample(src);
+  useEffect(() => {
+    if (!src || !sampleImageFor(src)) return;
+    // 背景画像は実寸が取れないので、同じ URL を Image で読み込んで測る
+    let cancel = () => {};
+    const img = new window.Image();
+    img.onload = () => { cancel = measure(img.naturalWidth, img.naturalHeight); };
+    img.src = src;
+    return () => {
+      img.onload = null;
+      cancel();
+    };
+  }, [src, measure]);
+
+  return shown;
 }

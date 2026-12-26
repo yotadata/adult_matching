@@ -1,6 +1,7 @@
 'use client';
 
 import { ImgHTMLAttributes, useEffect, useRef, useState } from 'react';
+import { useLandscapeSample } from '@/hooks/useLandscapeSample';
 import { isNowPrinting, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & {
@@ -18,12 +19,15 @@ export default function FallbackImg({ primary, fallback, alt = '', onLoad, ...pr
   const canFallback = index < chain.length - 1;
   const showNext = () => setFailed((prev) => [...prev, src]);
   const imgRef = useRef<HTMLImageElement>(null);
+  const { shown, measure } = useLandscapeSample(src);
 
   // ハイドレーション前に読み込みが終わると onLoad / onError が呼ばれないため、マウント時にも判定する
   useEffect(() => {
     const img = imgRef.current;
     if (canFallback && img?.complete && (!img.naturalWidth || isNowPrinting(img.naturalWidth, img.naturalHeight))) {
       showNext();
+    } else if (img?.complete) {
+      measure(img.naturalWidth, img.naturalHeight);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -31,7 +35,7 @@ export default function FallbackImg({ primary, fallback, alt = '', onLoad, ...pr
     // eslint-disable-next-line @next/next/no-img-element
     <img
       {...props}
-      src={src}
+      src={shown ?? src}
       alt={alt}
       ref={imgRef}
       onLoad={(e) => {
@@ -40,6 +44,7 @@ export default function FallbackImg({ primary, fallback, alt = '', onLoad, ...pr
           showNext();
           return;
         }
+        if (shown === src) measure(naturalWidth, naturalHeight);
         onLoad?.(e);
       }}
       onError={() => { if (canFallback) showNext(); }}

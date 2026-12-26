@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
+import { useLandscapeSample } from '@/hooks/useLandscapeSample';
 import { reportMediaError } from '@/lib/mediaError';
 
 interface Props {
@@ -19,8 +20,9 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
   const [src, setSrc] = useState(primary);
   const chain = thumbnailChain(primary, fallback);
   const next = src ? chain[chain.indexOf(src) + 1] : undefined;
+  const { shown, measure } = useLandscapeSample(src);
 
-  if (!src) {
+  if (!src || !shown) {
     return (
       <span className={`${fill ? 'absolute inset-0' : ''} flex items-center justify-center text-[#8b949e] text-xs`}>
         No image
@@ -30,7 +32,7 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
 
   return (
     <Image
-      src={src}
+      src={shown}
       alt={alt}
       fill={fill}
       className={className}
@@ -38,6 +40,7 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;
         if (next && isNowPrinting(naturalWidth, naturalHeight)) setSrc(next);
+        else if (shown === src) measure(naturalWidth, naturalHeight);
       }}
       onError={() => {
         if (next) {
