@@ -49,6 +49,7 @@ git commit -m "変更の要約（日本語）"
 | キュレーター機能 MVP | [`docs/features/curator_mvp.md`](docs/features/curator_mvp.md) |
 | AI推薦 | [`docs/features/ai_recommend.md`](docs/features/ai_recommend.md) |
 | 作品詳細の関連作品 | [`docs/features/related_videos.md`](docs/features/related_videos.md) |
+| 女優ページの回遊枠 | [`docs/features/performer_discovery.md`](docs/features/performer_discovery.md) |
 
 ## コーディングルール
 
