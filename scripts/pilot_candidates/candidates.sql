@@ -47,7 +47,7 @@ with imp as materialized (
 ), top as materialized (
   select *, row_number() over (partition by kind order by imp desc, recent desc, key) rank from ok
 ), picked as materialized (
-  select * from top where rank <= case kind when 'maker' then 45 else 100 end
+  select * from top where rank <= case kind when 'maker' then 60 else 180 end
 ), perf as materialized (
   select p.kind, p.key, p.mkey, count(distinct vp.performer_id) performers
   from (
