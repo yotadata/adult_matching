@@ -13,6 +13,7 @@ trap cleanup EXIT
 
 docker network create "$name" >/dev/null
 docker run -d --name "$name-db" --network "$name" --network-alias db \
+  --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_USER=dq -e POSTGRES_PASSWORD=dq_test -e POSTGRES_DB=dq_test postgres:17 >/dev/null
 # 初期化中の一時サーバーは TCP を受けないので、TCP で待つ
 for i in $(seq 60); do
@@ -26,5 +27,5 @@ docker run -d --name "$name-rest" --network "$name" --network-alias rest \
   -e PGRST_DB_URI=postgres://dq:dq_test@db:5432/dq_test -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=dq \
   postgrest/postgrest:v13.0.7 >/dev/null
 
-docker run --rm --network "$name" -e POSTGREST_URL=http://rest:3000 -v "$PWD/scripts:/workspace/scripts:ro" -w /workspace node:24-alpine \
+docker run --rm --network "$name" --tmpfs /opt/test --tmpfs /root/.npm -e POSTGREST_URL=http://rest:3000 -v "$PWD/scripts:/workspace/scripts:ro" -w /workspace node:24-alpine \
   sh -c 'npm install --prefix /opt/test --no-audit --no-fund --silent @supabase/postgrest-js@2 && node --experimental-strip-types --test scripts/data_quality/video-upsert-test/upsert.test.mjs'
