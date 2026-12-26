@@ -2,5 +2,6 @@
 # アフィリエイト計測のブラウザテスト。外部サイトへの通信はすべて遮断する。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-docker build -q -t affiliate-tracking-test -f scripts/test_affiliate_tracking/Dockerfile .
-docker run --rm affiliate-tracking-test
+. scripts/lib/worktree.sh
+docker build -q -t affiliate-tracking-test:$WT_ID -f scripts/test_affiliate_tracking/Dockerfile .
+docker run --rm affiliate-tracking-test:$WT_ID

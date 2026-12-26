@@ -3,34 +3,35 @@
 # 使い方: bash scripts/test_performer_list/run.sh（スクリーンショットは scripts/test_performer_list/.out/）
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. scripts/lib/worktree.sh
 DIR="$PWD/scripts/test_performer_list"
 OUT="$DIR/.out"
 mkdir -p "$OUT"
-NET=performer-list-test
+NET=performer-list-test-$WT_ID
 SECRET=test-secret-test-secret-test-secret-32
-cleanup() { docker rm -f pl-db pl-rest pl-proxy pl-api pl-app >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f pl-db-$WT_ID pl-rest-$WT_ID pl-proxy-$WT_ID pl-api-$WT_ID pl-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
 docker network create "$NET" >/dev/null
-docker run -d --name pl-db --network "$NET" --network-alias db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
+docker run -d --name pl-db-$WT_ID --network "$NET" --network-alias db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
 for i in $(seq 90); do
-  docker exec pl-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-  if [ "$i" = 90 ]; then docker logs pl-db >&2; exit 1; fi
+  docker exec pl-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+  if [ "$i" = 90 ]; then docker logs pl-db-$WT_ID >&2; exit 1; fi
   sleep 1
 done
-psql_in() { docker exec -i pl-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
+psql_in() { docker exec -i pl-db-$WT_ID psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_in < "$DIR/fixtures.sql" >/dev/null
 for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first 20261231030000_order_overseas_performers_last 20261231050000_update_renamed_performer_names; do
   psql_in -1 < "supabase/migrations/$m.sql" >/dev/null
 done
 
-docker run -d --name pl-rest --network "$NET" --network-alias rest \
+docker run -d --name pl-rest-$WT_ID --network "$NET" --network-alias rest \
   -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
   -e PGRST_JWT_SECRET="$SECRET" postgrest/postgrest:v13.0.7 >/dev/null
-docker run -d --name pl-proxy --network "$NET" --network-alias proxy \
+docker run -d --name pl-proxy-$WT_ID --network "$NET" --network-alias proxy \
   -v "$DIR/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine >/dev/null
-docker run -d --name pl-api --network "$NET" --network-alias api -v "$DIR/mock-api.mjs:/mock.mjs:ro" node:24-alpine node /mock.mjs >/dev/null
+docker run -d --name pl-api-$WT_ID --network "$NET" --network-alias api -v "$DIR/mock-api.mjs:/mock.mjs:ro" node:24-alpine node /mock.mjs >/dev/null
 sleep 3
 
 # 手作業の指定は自動判定より優先する
@@ -55,10 +56,10 @@ backfill | grep -x 'fetched 169/169, updated 0'
 # anon は書き込み用の関数を呼べない
 [ "$(psql_in -tAc "select has_function_privilege('anon','set_performer_rubies(jsonb)','execute') or has_function_privilege('anon','refresh_listed_performers()','execute')")" = f ]
 
-docker build -q -t performer-list-app -f scripts/test_video_listing/app.Dockerfile . >/dev/null
-docker build -q -t performer-list-e2e -f "$DIR/e2e.Dockerfile" . >/dev/null
-docker run -d --name pl-app --network "$NET" --network-alias app performer-list-app >/dev/null
-for _ in $(seq 60); do docker exec pl-app curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
+docker build -q -t performer-list-app:$WT_ID -f scripts/test_video_listing/app.Dockerfile . >/dev/null
+docker build -q -t performer-list-e2e:$WT_ID -f "$DIR/e2e.Dockerfile" . >/dev/null
+docker run -d --name pl-app-$WT_ID --network "$NET" --network-alias app performer-list-app:$WT_ID >/dev/null
+for _ in $(seq 60); do docker exec pl-app-$WT_ID curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
 
-docker run --rm --network "$NET" -v "$OUT:/out" performer-list-e2e
+docker run --rm --network "$NET" -v "$OUT:/out" performer-list-e2e:$WT_ID
 echo "screenshots: $OUT"
