@@ -85,7 +85,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <AffiliateTracker />
         <BrowseTabBar />
         <GlobalModals />
-        <div className={pathname === '/' ? 'pt-10 sm:pt-[43px]' : 'pt-[75px] sm:pt-[43px]'}>
+        <div className="pt-[75px] sm:pt-[43px]">
           {children}
         </div>
       </div>

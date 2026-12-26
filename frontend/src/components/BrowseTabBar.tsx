@@ -236,7 +236,7 @@ function BrowseTabBarInner() {
               <Image src="/seiheki_lab_dark.png" alt="性癖ラボ" width={100} height={22} priority className="h-[18px] w-auto" />
             </Link>
             {/* PCのみ表示 */}
-            <div className={`hidden items-center gap-1 ${isLp ? '' : 'sm:flex'}`}>
+            <div className="hidden sm:flex items-center gap-1">
               <Link href="/swipe" className={`flex items-center gap-1 px-2 py-1 rounded-md transition-colors text-[11px] font-bold whitespace-nowrap ${isSwipe ? 'text-violet-400' : 'text-[#8b949e] hover:text-[#e6edf3]'}`}>
                 <Layers size={13} /><span>スワイプ</span>
               </Link>
@@ -284,7 +284,7 @@ function BrowseTabBarInner() {
         </div>
 
         {/* SPのみ: 2行目ナビ */}
-        <div className={`${isLp ? 'hidden' : 'flex'} sm:hidden items-center gap-1 px-3 pb-1`}>
+        <div className="flex sm:hidden items-center gap-1 px-3 pb-1">
           <Link href="/swipe" className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
             <Layers size={15} />
             <span className="text-[9px] font-bold whitespace-nowrap">スワイプ</span>
