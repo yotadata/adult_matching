@@ -184,3 +184,6 @@ grant select on listed_performers to anon;
 insert into tags (name) values ('白人女優');
 insert into video_tags select vp.video_id, t.id from video_performers vp join performers p on p.id = vp.performer_id, tags t where p.name in ('エマ・ローレン', 'LUNA');
 insert into video_performers select gen_random_uuid(), id from performers, generate_series(1, 2) where name = 'LUNA';
+
+-- 改名: 保存済みの名前が FANZA の括弧内の名義と同じ人は更新する（出演作が無いので画面には出ない）
+insert into performers (name, fanza_actress_id) values ('旧名テスト', '9100'), ('先頭テスト', '9101'), ('無効テスト', '9102');
