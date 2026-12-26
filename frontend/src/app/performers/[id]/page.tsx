@@ -1,8 +1,10 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { cache } from 'react';
+import { cache, Suspense } from 'react';
+import { PerformerRecirculation, PerformerSummary } from '@/components/PerformerDiscovery';
 import VideoListing from '@/components/VideoListing';
+import { getPerformerDiscovery } from '@/lib/performerDiscovery';
 import { supabase } from '@/lib/supabase';
 import { PAGE_SIZE, getVideoPage, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
@@ -71,6 +73,8 @@ export default async function PerformerPage({ params, searchParams }: Props) {
   const lastPage = lastPageOf(total);
   if (page > lastPage) notFound();
 
+  // 回遊枠は 1 ページ目だけ。一覧の取得と並行して始め、Suspense で後から差し込む
+  const discovery = page === 1 ? getPerformerDiscovery(supabase, id) : null;
   const videos = await getVideoPage('performer', id, page);
   const performerUrl = `${SITE_URL}${basePath}`;
   const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
@@ -127,9 +131,20 @@ export default async function PerformerPage({ params, searchParams }: Props) {
             全 {total.toLocaleString()} 作品
             {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
           </p>
+          {discovery && (
+            <Suspense fallback={null}>
+              <PerformerSummary discovery={discovery} />
+            </Suspense>
+          )}
         </div>
 
         <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
+
+        {discovery && (
+          <Suspense fallback={null}>
+            <PerformerRecirculation discovery={discovery} name={performer.name} />
+          </Suspense>
+        )}
 
         <div className="py-6 border-t border-[#30363d] text-center space-y-2">
           <p className="text-sm text-[#8b949e]">
