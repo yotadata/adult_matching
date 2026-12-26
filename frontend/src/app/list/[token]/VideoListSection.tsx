@@ -8,7 +8,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { resolveThumbnail } from '@/utils/thumbnail';
+import { resolveThumbnail, type ThumbnailFallback } from '@/utils/thumbnail';
 import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
 import FallbackImg from '@/components/FallbackImg';
 import SamplePlayer from '@/components/SamplePlayer';
@@ -50,7 +50,7 @@ function toLgThumb(url: string | null | undefined): string | null {
   return url.replace('ps.jpg', 'pl.jpg');
 }
 
-function getThumb(video: Video): { thumb: string | null; fallback: string | null } {
+function getThumb(video: Video): { thumb: string | null; fallback: ThumbnailFallback } {
   const { primary, fallback } = resolveThumbnail({
     source: video.source,
     thumbnail_url: video.thumbnail_url,
