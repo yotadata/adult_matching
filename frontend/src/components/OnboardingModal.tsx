@@ -113,7 +113,7 @@ export default function OnboardingModal({ onComplete }: Props) {
           ) : (
             groups.map((group) => (
               <div key={group.id}>
-                <p className="text-xs font-semibold text-[#656d76] uppercase tracking-wider mb-2">
+                <p className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider mb-2">
                   {group.name}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -130,7 +130,7 @@ export default function OnboardingModal({ onComplete }: Props) {
                         }`}
                       >
                         {tag.name}
-                        <span className={`text-[10px] ${isSelected ? 'text-violet-200' : 'text-[#484f58]'}`}>
+                        <span className={`text-[10px] ${isSelected ? 'text-violet-200' : 'text-[#8b949e]'}`}>
                           {tag.video_count >= 1000
                             ? `${Math.floor(tag.video_count / 1000)}k`
                             : tag.video_count}
@@ -149,7 +149,7 @@ export default function OnboardingModal({ onComplete }: Props) {
           <div className="flex items-center justify-between gap-3">
             <button
               onClick={handleSkip}
-              className="text-sm text-[#656d76] hover:text-[#8b949e] transition-colors"
+              className="text-sm text-[#8b949e] hover:text-[#8b949e] transition-colors"
             >
               スキップ
             </button>
@@ -159,7 +159,7 @@ export default function OnboardingModal({ onComplete }: Props) {
               className={`flex-1 py-3 rounded-full font-black text-sm transition-all ${
                 selected.size >= MIN_SELECT
                   ? 'bg-violet-600 hover:bg-violet-500 text-white'
-                  : 'bg-[#21262d] text-[#484f58] cursor-not-allowed'
+                  : 'bg-[#21262d] text-[#8b949e] cursor-not-allowed'
               }`}
             >
               {selected.size >= MIN_SELECT

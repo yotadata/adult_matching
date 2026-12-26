@@ -89,7 +89,7 @@ export default function ListVideosModal({ listId, listTitle, onClose, onChanged 
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#30363d] shrink-0">
           <div>
             <h2 className="text-sm font-bold text-[#e6edf3]">動画を管理</h2>
-            <p className="text-[10px] text-[#656d76] mt-0.5 line-clamp-1">{listTitle}</p>
+            <p className="text-[10px] text-[#8b949e] mt-0.5 line-clamp-1">{listTitle}</p>
           </div>
           <button onClick={onClose} className="text-[#8b949e] hover:text-white transition-colors">
             <X size={18} />
@@ -106,7 +106,7 @@ export default function ListVideosModal({ listId, listTitle, onClose, onChanged 
             <p className="text-center text-red-400 text-sm py-10">{error}</p>
           )}
           {!loading && !error && videos.length === 0 && (
-            <p className="text-center text-[#484f58] text-xs py-10">このリストにはまだ動画がありません</p>
+            <p className="text-center text-[#8b949e] text-xs py-10">このリストにはまだ動画がありません</p>
           )}
           {!loading && videos.map((video) => (
             <div
@@ -123,7 +123,7 @@ export default function ListVideosModal({ listId, listTitle, onClose, onChanged 
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-[#e6edf3] line-clamp-2 leading-snug">{video.title}</p>
                 {video.distribution_code && (
-                  <p className="text-[10px] text-[#484f58] mt-0.5">{video.distribution_code}</p>
+                  <p className="text-[10px] text-[#8b949e] mt-0.5">{video.distribution_code}</p>
                 )}
               </div>
               <button

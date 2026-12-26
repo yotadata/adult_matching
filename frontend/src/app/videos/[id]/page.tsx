@@ -143,7 +143,7 @@ export default async function VideoPage(
 
       <div className="max-w-4xl mx-auto px-4 py-6 text-[#c9d1d9]">
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e] line-clamp-1">{video.title}</span>
@@ -192,7 +192,7 @@ export default async function VideoPage(
             {/* 出演者 */}
             {performers.length > 0 && (
               <div>
-                <div className="text-xs text-[#656d76] mb-2">出演者</div>
+                <div className="text-xs text-[#8b949e] mb-2">出演者</div>
                 <div className="flex flex-wrap gap-2">
                   {performers.map(p => (
                     <Link
@@ -211,7 +211,7 @@ export default async function VideoPage(
             {/* タグ */}
             {tags.length > 0 && (
               <div>
-                <div className="text-xs text-[#656d76] mb-2">ジャンル</div>
+                <div className="text-xs text-[#8b949e] mb-2">ジャンル</div>
                 <div className="flex flex-wrap gap-2">
                   {tags.map(t => (
                     <Link
