@@ -13,11 +13,6 @@ const jsonLd = {
   name: '性癖ラボ',
   url: 'https://www.seihekilab.com',
   description: '好きな作品や女優をリストにまとめて公開・シェアできるアダルト動画キュレーションサービス。',
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: 'https://www.seihekilab.com/tags',
-    'query-input': 'required name=search_term_string',
-  },
 };
 
 const STEPS = [
