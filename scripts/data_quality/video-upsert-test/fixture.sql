@@ -27,3 +27,10 @@ create table public.videos (
   has_performer boolean not null default false,
   unique (source, distribution_code, maker_code)
 );
+
+create table public.tag_groups (id uuid primary key default gen_random_uuid(), name text unique not null);
+create table public.tags (id uuid primary key default gen_random_uuid(), name text unique not null, tag_group_id uuid references public.tag_groups(id));
+create table public.performers (id uuid primary key default gen_random_uuid(), name text unique not null, ruby text, fanza_actress_id text unique);
+create table public.video_tags (video_id uuid references public.videos(id) on delete cascade, tag_id uuid references public.tags(id), primary key (video_id, tag_id));
+create table public.video_performers (video_id uuid references public.videos(id) on delete cascade, performer_id uuid references public.performers(id), primary key (video_id, performer_id));
+create table public.fanza_rankings (source text not null, rank int not null, video_id uuid, external_id text not null, updated_at timestamptz not null default now(), primary key (source, rank));
