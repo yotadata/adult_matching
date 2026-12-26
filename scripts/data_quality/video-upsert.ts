@@ -16,10 +16,20 @@ export function omitEmptyValues<T extends object>(payload: T): Partial<T> {
 }
 
 // title と source は NOT NULL。空なら挿入も更新もエラーになり、既存値は変わらない。
-export function upsertVideo(db: any, payload: { external_id: string }) {
-  return db
+// fallbacks(代替値・推測値)は、既存値が NULL の列にだけ入れる。条件つきの UPDATE なので、
+// 並行して正しい値が入っても上書きしない。
+export async function upsertVideo(db: any, payload: { external_id: string }, fallbacks: object = {}) {
+  // external_id が空のまま送ると、NULL の行が実行のたびに増える
+  if (isEmpty(payload.external_id)) return { data: null, error: { code: '23502', message: 'external_id is required' } };
+  const result = await db
     .from('videos')
     .upsert([omitEmptyValues(payload)], { onConflict: 'external_id' })
     .select('id')
     .single();
+  if (result.error || !result.data) return result;
+  for (const [column, value] of Object.entries(omitEmptyValues(fallbacks))) {
+    const { error } = await db.from('videos').update({ [column]: value }).eq('id', result.data.id).is(column, null);
+    if (error) return { data: null, error };
+  }
+  return result;
 }
