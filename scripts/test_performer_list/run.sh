@@ -21,7 +21,7 @@ for i in $(seq 90); do
 done
 psql_in() { docker exec -i pl-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_in < "$DIR/fixtures.sql" >/dev/null
-for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first 20261231030000_order_overseas_performers_last 20261231050000_update_renamed_performer_names; do
+for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first 20261231030000_order_overseas_performers_last 20261231050000_update_renamed_performer_names 20261231060000_merge_duplicate_performers; do
   psql_in -1 < "supabase/migrations/$m.sql" >/dev/null
 done
 
@@ -52,6 +52,23 @@ backfill | grep -x 'fetched 169/169, updated 0'
 [ "$(psql_in -tAc "select string_agg(left(sort_key, 1), '' order by name collate \"C\") from listed_performers where name in ('LUNA', 'エマ・ローレン', '石原詩織', '＠ななし')")" = 0112 ]
 # 改名した人だけ名前が FANZA の表記になる
 [ "$(psql_in -tAc "select string_agg(name, ',' order by fanza_actress_id) from performers where fanza_actress_id in ('9100', '9101', '9102')")" = '新名テスト（旧名テスト）,先頭テスト,無効テスト' ]
+# 統合: 出演は統合先に移り、後から古い行に紐づけても統合先になる
+psql_in >/dev/null <<'EOSQL'
+insert into performers (id, name, fanza_actress_id) values
+  ('00000000-0000-4000-8000-0000000000a1', '統合元', '9201'), ('00000000-0000-4000-8000-0000000000a2', '統合先', '9202');
+insert into video_performers values
+  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a2');
+select merge_performer('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2');
+-- 取り込みと同じく、両方の行をまとめて upsert する
+insert into video_performers values
+  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2')
+  on conflict (video_id, performer_id) do update set performer_id = excluded.performer_id;
+EOSQL
+[ "$(psql_in -tAc "select string_agg(right(performer_id::text, 2) || ':' || n, ',' order by 1) from (select performer_id, count(*) n from video_performers where video_id::text like '%0000000000b_' group by 1) s")" = 'a2:3' ]
+[ "$(psql_in -tAc "select has_function_privilege('anon','merge_performer(uuid, uuid)','execute')")" = f ]
 # anon は書き込み用の関数を呼べない
 [ "$(psql_in -tAc "select has_function_privilege('anon','set_performer_rubies(jsonb)','execute') or has_function_privilege('anon','refresh_listed_performers()','execute')")" = f ]
 
