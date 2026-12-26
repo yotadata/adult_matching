@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabase';
 import { isUpcomingRelease, resolvePreview } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
-import ClampTitle from '@/components/ClampTitle';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
@@ -171,7 +170,7 @@ export default async function VideoPage(
         <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
         {affiliateUrl && <WatchFullCta key={video.id} href={affiliateUrl} videoId={video.id} />}
 
-        <ClampTitle key={video.id} title={video.title} />
+        <h1 className="mt-4 text-base font-bold leading-snug">{video.title}</h1>
 
         {/* 出演者 */}
         {performers.length > 0 && (
