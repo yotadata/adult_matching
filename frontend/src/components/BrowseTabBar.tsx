@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import BrowseSubTabs, { subTabFor } from '@/components/BrowseSubTabs';
 import {
@@ -142,17 +142,33 @@ function LevelUpOverlay({ level, likeCount, onDone, onOpenList }: { level: Level
   );
 }
 
+function listPageUrl(username: unknown): string | null {
+  return typeof username === 'string' && username ? `/u/${encodeURIComponent(username)}` : null;
+}
+
+const pcNavClass = (current: boolean) =>
+  `flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors ${current ? 'bg-white/10 text-violet-300' : 'text-[#8b949e] hover:bg-white/5 hover:text-[#e6edf3]'}`;
+
+// 行き先があればリンク、なければボタンにする
+function ListTab({ href, onOpen, className, children }: { href: string | null; onOpen: () => void; className: string; children: React.ReactNode }) {
+  return href
+    ? <Link href={href} className={className}>{children}</Link>
+    : <button type="button" onClick={onOpen} className={className}>{children}</button>;
+}
+
 export default function BrowseTabBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const isGrid = ['/grid', '/explore', '/performers', '/tags'].some((p) => pathname.startsWith(p));
   const isSwipe = pathname.startsWith('/swipe');
-  const isMyLists = pathname.startsWith('/my/lists') || pathname.startsWith('/u/');
+  const isMyLists = pathname.startsWith('/u/');
   const subTab = subTabFor(pathname);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [likeCount, setLikeCount] = useState<number | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
-  const [myPageUrl, setMyPageUrl] = useState('/my/lists');
+  // 自分のリストページ。未ログインやユーザー名のないアカウントでは null
+  const [myPageUrl, setMyPageUrl] = useState<string | null>(null);
   const [particles, setParticles] = useState<number[]>([]);
   const [levelUpLevel, setLevelUpLevel] = useState<Level | null>(null);
   const prevLevelRef = useRef<Level | null>(null);
@@ -174,8 +190,7 @@ export default function BrowseTabBar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLikeCount(0); setIsLoggedIn(false); return; }
       setIsLoggedIn(true);
-      const uname = user.user_metadata?.username as string | undefined;
-      if (uname) setMyPageUrl(`/u/${uname}`);
+      setMyPageUrl(listPageUrl(user.user_metadata?.username));
       const { count } = await supabase
         .from('user_video_decisions')
         .select('*', { count: 'exact', head: true })
@@ -189,6 +204,7 @@ export default function BrowseTabBar() {
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_e, session) => {
       setIsLoggedIn(Boolean(session?.user));
+      setMyPageUrl(listPageUrl(session?.user?.user_metadata?.username));
       if (!session?.user) setLikeCount(0);
     });
 
@@ -210,6 +226,18 @@ export default function BrowseTabBar() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+
+  // 行き先がないときは、未ログインなら登録画面、ログイン済みなら設定（共有URLを作れる）を開く
+  const openMyLists = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) {
+      window.dispatchEvent(new CustomEvent('open-register-modal', { detail: { reason: 'lists' } }));
+      return;
+    }
+    const url = listPageUrl(session.user.user_metadata?.username);
+    if (url) router.push(url);
+    else setIsAccountOpen(true);
+  };
 
   const lv = likeCount !== null ? getLevel(likeCount) : null;
   const progress = likeCount !== null ? getProgress(likeCount) : 0;
@@ -235,12 +263,14 @@ export default function BrowseTabBar() {
               {[
                 { href: '/swipe', label: 'スワイプ', Icon: Layers, current: isSwipe },
                 { href: '/explore', label: 'さがす', Icon: LayoutGrid, current: isGrid },
-                { href: myPageUrl, label: 'リスト', Icon: ListVideo, current: isMyLists },
               ].map(({ href, label, Icon, current }) => (
-                <Link key={label} href={href} className={`flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors ${current ? 'bg-white/10 text-violet-300' : 'text-[#8b949e] hover:bg-white/5 hover:text-[#e6edf3]'}`}>
+                <Link key={label} href={href} className={pcNavClass(current)}>
                   <Icon size={16} /><span>{label}</span>
                 </Link>
               ))}
+              <ListTab href={myPageUrl} onOpen={openMyLists} className={pcNavClass(isMyLists)}>
+                <ListVideo size={16} /><span>リスト</span>
+              </ListTab>
             </nav>
           </div>
 
@@ -299,10 +329,10 @@ export default function BrowseTabBar() {
           <LayoutGrid size={19} />
           <span className="text-[10px] font-bold">さがす</span>
         </Link>
-        <Link href={myPageUrl} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+        <ListTab href={myPageUrl} onOpen={openMyLists} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
           <ListVideo size={19} />
           <span className="text-[10px] font-bold">リスト</span>
-        </Link>
+        </ListTab>
       </nav>
 
       <LikedVideosDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
