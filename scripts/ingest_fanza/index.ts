@@ -7,6 +7,7 @@ import path from 'path';
 import { auditRun } from '../data_quality/ingestion.ts';
 import { createCatalogWriter, replaceRankings, writeVideo } from '../data_quality/catalog-write.ts';
 import { mapFanzaItem } from '../data_quality/fanza-item.ts';
+import { paginate } from '../data_quality/paginate.ts';
 import { makeGuardedFetch } from '../data_quality/load-guard.mjs';
 const guarded = process.env.INGEST_GUARD === '1';
 let lastFanzaRequest=0;
@@ -128,64 +129,62 @@ function normalizeApiDate(input: string | undefined, boundary: 'start' | 'end'):
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${hh}:${mm}:${ss}`;
 }
 
+// RECONCILE=1 は、取り込み済みの日を読み直して、後から追加された作品だけを登録する
+const reconcile = process.env.RECONCILE === '1';
+
+async function missingItems(items: any[]): Promise<any[]> {
+  const ids = items.map((item) => item.content_id).filter(Boolean);
+  const { data, error } = await supabase.from('videos').select('external_id').in('external_id', ids);
+  if (error) throw new Error('Existing-record lookup failed');
+  const existing = new Set(data.map((row: any) => row.external_id));
+  return items.filter((item) => !existing.has(item.content_id));
+}
+
 async function ingestSource(
   service: string,
   floor: string,
   source: string,
   gteReleaseDate: string,
   lteReleaseDate: string,
-): Promise<{ success: number; failure: number; fetched: number }> {
+) {
   console.log(`\n[ingest_fanza] === Starting source: ${source} (${service}/${floor}) ===`);
-  let offset = 1;
   const hits = 100;
-  let totalCount = 0;
-  let fetchedCount = 0;
   let successCount = 0;
   let failureCount = 0;
+  let skippedCount = 0;
 
-  while (true) {
-    const apiGteDate = normalizeApiDate(gteReleaseDate, 'start');
-    const apiLteDate = normalizeApiDate(lteReleaseDate, 'end');
-    const query: Record<string, any> = { hits, offset, sort: '-date' };
-    if (apiGteDate) query.gte_date = apiGteDate;
-    if (apiLteDate) query.lte_date = apiLteDate;
-
-    const result = await fetchFanzaApiItems(query, service, floor);
-
-    if (result.items.length === 0) {
-      if (fetchedCount < Math.max(totalCount, Number(result.total_count))) throw new Error('Unexpected empty API page');
-      break;
-    }
-
-    if (totalCount === 0) {
-      totalCount = result.total_count;
-      console.log(`[ingest_fanza] Total items found: ${totalCount}`);
-    }
-
-    for (const item of result.items) {
-      const mapped = mapFanzaItem(item, source, fanzaLinkAffiliateId);
-      let written = false;
-      if (mapped) written = await writeVideo(writer, mapped);
-      else console.error('[ingest_fanza] item rejected: content_id or title is missing');
-      if (written) successCount++; else {
-        failureCount++;
-        // 応答の欠けた作品は数えて次へ進み、DB への書き込み失敗は監視付きの実行では止める
-        if (guarded && mapped) throw new Error('Ingestion stopped after failed database write');
+  const pages = await paginate({
+    pageSize: hits,
+    fetchPage: (offset) => {
+      const query: Record<string, any> = { hits, offset, sort: '-date' };
+      const apiGteDate = normalizeApiDate(gteReleaseDate, 'start');
+      const apiLteDate = normalizeApiDate(lteReleaseDate, 'end');
+      if (apiGteDate) query.gte_date = apiGteDate;
+      if (apiLteDate) query.lte_date = apiLteDate;
+      return fetchFanzaApiItems(query, service, floor);
+    },
+    idOf: (item) => item.content_id,
+    handlePage: async (items) => {
+      const targets = reconcile ? await missingItems(items) : items;
+      // 取り込み済みで書かなかった作品も「処理できた」に数える
+      successCount += items.length - targets.length;
+      skippedCount += items.length - targets.length;
+      for (const item of targets) {
+        const mapped = mapFanzaItem(item, source, fanzaLinkAffiliateId);
+        let written = false;
+        if (mapped) written = await writeVideo(writer, mapped);
+        else console.error('[ingest_fanza] item rejected: content_id or title is missing');
+        if (written) successCount++; else {
+          failureCount++;
+          // 応答の欠けた作品は数えて次へ進み、DB への書き込み失敗は監視付きの実行では止める
+          if (guarded && mapped) throw new Error('Ingestion stopped after failed database write');
+        }
       }
-      fetchedCount++;
-    }
+    },
+  });
+  console.log(`[ingest_fanza] fetched ${pages.fetched} / ${pages.total} (unique ${pages.unique}, skipped ${skippedCount})`);
 
-    console.log(`[ingest_fanza] fetched ${fetchedCount} / ${totalCount}`);
-
-    if (fetchedCount >= totalCount) break;
-    if (offset + hits > 50000) {
-      console.log('[ingest_fanza] Offset limit (50000) reached. Stopping pagination.');
-      break;
-    }
-    offset += hits;
-  }
-
-  return { success: successCount, failure: failureCount + Number(fetchedCount < totalCount), fetched: fetchedCount };
+  return { success: successCount, failure: failureCount, fetched: pages.fetched, skipped: skippedCount, total: pages.total, incomplete: !pages.complete };
 }
 
 async function updateRankings() {

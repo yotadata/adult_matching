@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export type RunCounts = { success: number; failure: number; fetched: number; skipped?: number; incomplete?: boolean };
+export type RunCounts = { success: number; failure: number; fetched: number; skipped?: number; total?: number; incomplete?: boolean };
 type RunAction = () => Promise<RunCounts>;
 
 // Operational metadata only: no source payloads, identities, URLs, credentials or error bodies.
