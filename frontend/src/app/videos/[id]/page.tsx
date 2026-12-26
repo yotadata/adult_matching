@@ -114,23 +114,25 @@ export default async function VideoPage(
     sampleVideoUrl: video.sample_video_url,
   });
 
-  const jsonLd = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: video.title,
-      description: video.description ?? undefined,
-      image: video.thumbnail_url ?? undefined,
-      url: canonicalUrl,
-      ...(video.price != null && {
-        offers: {
-          '@type': 'Offer',
-          price: video.price,
-          priceCurrency: 'JPY',
-          url: affiliateUrl ?? canonicalUrl,
-        },
-      }),
+  // Product は offers / review / aggregateRating のいずれかが必須。
+  // レビュー情報は持っていないため、価格がない作品では Product 自体を出さない。
+  const productJsonLd = video.price != null ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: video.title,
+    description: video.description ?? undefined,
+    image: video.thumbnail_url ?? undefined,
+    url: canonicalUrl,
+    offers: {
+      '@type': 'Offer',
+      price: video.price,
+      priceCurrency: 'JPY',
+      url: affiliateUrl ?? canonicalUrl,
     },
+  } : null;
+
+  const jsonLd = [
+    ...(productJsonLd ? [productJsonLd] : []),
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
