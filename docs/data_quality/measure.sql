@@ -60,6 +60,7 @@ select v.source, count(*) total, count(*) filter (where not has_performer) no_pe
 from videos v group by 1 order by 1;
 
 -- ===== f.sql =====
+-- 旧定義（FANZA のみ。再生時間は分に切り捨てて比較）。件数の内訳は下の「条件ごとの候補数」を使う。
 with r as (
  select source, id, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds/60 d, product_released_at::date rd, maker,
   regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m
@@ -100,6 +101,7 @@ select source, status, count(*), count(distinct release_date) days, min(release_
 select to_char(date_trunc('month',product_released_at),'YYYY-MM') mon, count(*) filter (where source='FANZA') fanza, count(*) filter (where source='FANZA_AMATEUR') ama, count(*) filter (where source='mgs') mgs from videos group by 1 order by 1;
 
 -- ===== i.sql =====
+-- 旧定義。割合の分母に値なしの組を含み、レーベルの ---- も値として扱う。食い違い率は下の「両方に値がある組」を使う。
 -- 確度の高い MGS×FANZA 組（品番キー一致 かつ 題名一致 または 時間±2分かつ(メーカー一致 or 日付±14日)）の属性比較と相互補完
 with r as (
  select source, id, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds/60 d, product_released_at::date rd, maker, label, series, director, price, has_performer,
@@ -108,7 +110,7 @@ with r as (
 n as (select *, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r where m is not null),
 p as materialized (select distinct on (m.id) m.id mid, f.id fid, m.t=f.t st, m.d md, f.d fd, m.rd mrd, f.rd frd, m.maker mm, f.maker fm, m.label ml, f.label fl, m.series ms, f.series fs, m.director fdm, f.director fdr, f.price fp
  from n m join n f on m.code=f.code and f.source='FANZA' where m.source='mgs' and (m.t=f.t or (abs(m.d-f.d)<=2 and (m.maker=f.maker or abs(m.rd-f.rd)<=14)))
- order by m.id, (m.t=f.t) desc, abs(m.rd-f.rd)),
+ order by m.id, (m.t=f.t) desc, abs(m.rd-f.rd), f.id),
 perf as (select p.mid, p.fid,
   array(select vp.performer_id from video_performers vp join performers x on x.id=vp.performer_id and x.fanza_actress_id is not null where vp.video_id=p.mid order by 1) a,
   array(select vp.performer_id from video_performers vp join performers x on x.id=vp.performer_id and x.fanza_actress_id is not null where vp.video_id=p.fid order by 1) b,
@@ -145,5 +147,99 @@ select calls, round(mean_exec_time) ms, left(regexp_replace(query,'\s+',' ','g')
 with n as (select source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds/60 d, product_released_at::date rd, maker, external_id from videos),
 p as (select m.external_id me, f.external_id fe, m.t, abs(m.d-f.d) dd, abs(m.rd-f.rd) rdd, m.maker=f.maker same_maker from n m join n f on m.t=f.t and f.source='FANZA' where m.source='mgs')
 select count(*) pairs, count(distinct me) mgs_rows, count(distinct fe) fanza_rows, count(*) filter (where dd<=2) dur2, count(*) filter (where rdd<=14) date14, count(*) filter (where same_maker) same_maker, count(*) filter (where same_maker and dd<=2) maker_dur from p;
+
+-- ===== 条件ごとの候補数と曖昧な候補（NULL は unknown） =====
+with r as (
+ select id, source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds s, product_released_at::date rd,
+  nullif(maker,'') maker, case when label ~ '^-+$' then null else nullif(label,'') end label, nullif(series,'') series,
+  regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m
+ from videos),
+n as materialized (select id,source,t,s,rd,maker,label,series, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r),
+p as materialized (select m.id mid, f.id fid, f.source fsrc, m.t=f.t te,
+  case when m.s is null or f.s is null then 'unknown' when abs(m.s-f.s)<=120 then 'le120' else 'gt120' end dur,
+  case when m.maker is null or f.maker is null then 'unknown' when m.maker=f.maker then 'eq' else 'ne' end mk,
+  case when m.rd is null or f.rd is null then 'unknown' when abs(m.rd-f.rd)<=14 then 'le14' else 'gt14' end dt
+  from n m join n f on f.code=m.code and f.source<>'mgs' where m.source='mgs'),
+q as materialized (select *, case when te then 'A' when dur='le120' and (mk='eq' or dt='le14') then 'B' else 'C' end tier from p)
+select fsrc, tier, count(*) pairs, count(distinct mid) mgs_rows, count(distinct fid) other_rows from q group by rollup(fsrc,tier) order by 1,2;
+with r as (
+ select id, source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds s, product_released_at::date rd,
+  nullif(maker,'') maker, case when label ~ '^-+$' then null else nullif(label,'') end label, nullif(series,'') series,
+  regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m
+ from videos),
+n as materialized (select id,source,t,s,rd,maker,label,series, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r),
+p as materialized (select m.id mid, f.id fid, f.source fsrc, m.t=f.t te,
+  case when m.s is null or f.s is null then 'unknown' when abs(m.s-f.s)<=120 then 'le120' else 'gt120' end dur,
+  case when m.maker is null or f.maker is null then 'unknown' when m.maker=f.maker then 'eq' else 'ne' end mk,
+  case when m.rd is null or f.rd is null then 'unknown' when abs(m.rd-f.rd)<=14 then 'le14' else 'gt14' end dt
+  from n m join n f on f.code=m.code and f.source<>'mgs' where m.source='mgs'),
+q as materialized (select *, case when te then 'A' when dur='le120' and (mk='eq' or dt='le14') then 'B' else 'C' end tier from p)
+select fsrc, te title_eq, dur, mk maker, dt release, count(*) from q group by 1,2,3,4,5 order by 1,6 desc;
+with r as (
+ select id, source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds s, product_released_at::date rd,
+  nullif(maker,'') maker, case when label ~ '^-+$' then null else nullif(label,'') end label, nullif(series,'') series,
+  regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m
+ from videos),
+n as materialized (select id,source,t,s,rd,maker,label,series, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r),
+p as materialized (select m.id mid, f.id fid, f.source fsrc, m.t=f.t te,
+  case when m.s is null or f.s is null then 'unknown' when abs(m.s-f.s)<=120 then 'le120' else 'gt120' end dur,
+  case when m.maker is null or f.maker is null then 'unknown' when m.maker=f.maker then 'eq' else 'ne' end mk,
+  case when m.rd is null or f.rd is null then 'unknown' when abs(m.rd-f.rd)<=14 then 'le14' else 'gt14' end dt
+  from n m join n f on f.code=m.code and f.source<>'mgs' where m.source='mgs'),
+q as materialized (select *, case when te then 'A' when dur='le120' and (mk='eq' or dt='le14') then 'B' else 'C' end tier from p),
+s as (select tier, mid, fid from q where fsrc='FANZA'),
+x as (select s.*, count(*) over (partition by mid) mc, count(*) over (partition by fid) fc from s),
+ab as (select s.*, count(*) over (partition by mid) mc, count(*) over (partition by fid) fc from s where tier in ('A','B'))
+select 'all_tiers' scope, tier, count(*) pairs, count(*) filter (where mc=1 and fc=1) one_to_one, count(*) filter (where mc>1) mgs_has_multi, count(*) filter (where fc>1) fanza_has_multi from x group by tier
+union all select 'within_AB', tier, count(*), count(*) filter (where mc=1 and fc=1), count(*) filter (where mc>1), count(*) filter (where fc>1) from ab group by tier order by 1,2;
+
+-- ===== 両方に値がある組を分母にした食い違い =====
+with r as (
+ select id, source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t, duration_seconds s, product_released_at::date rd,
+  nullif(maker,'') maker, case when label ~ '^-+$' then null else nullif(label,'') end label, nullif(series,'') series,
+  regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m
+ from videos),
+n as materialized (select id,source,t,s,rd,maker,label,series, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r),
+p as materialized (select m.id mid, f.id fid, f.source fsrc, m.t=f.t te,
+  case when m.s is null or f.s is null then 'unknown' when abs(m.s-f.s)<=120 then 'le120' else 'gt120' end dur,
+  case when m.maker is null or f.maker is null then 'unknown' when m.maker=f.maker then 'eq' else 'ne' end mk,
+  case when m.rd is null or f.rd is null then 'unknown' when abs(m.rd-f.rd)<=14 then 'le14' else 'gt14' end dt
+  from n m join n f on f.code=m.code and f.source<>'mgs' where m.source='mgs'),
+q as materialized (select *, case when te then 'A' when dur='le120' and (mk='eq' or dt='le14') then 'B' else 'C' end tier from p),
+ab as (select *, count(*) over (partition by mid) mc, count(*) over (partition by fid) fc from q where fsrc='FANZA' and tier in ('A','B')),
+one as (select ab.*, m.s ms, f.s fs, m.rd mrd, f.rd frd, m.maker mm, f.maker fm, m.label ml, f.label fl, m.series mse, f.series fse
+  from ab join n m on m.id=ab.mid join n f on f.id=ab.fid where mc=1 and fc=1)
+select count(*) pairs,
+ count(*) filter (where ms is not null and fs is not null) dur_both, count(*) filter (where abs(ms-fs)>120) dur_gt120,
+ count(*) filter (where mrd is not null and frd is not null) date_both, count(*) filter (where abs(mrd-frd)>14) date_gt14,
+ count(*) filter (where mm is not null and fm is not null) maker_both, count(*) filter (where mm<>fm) maker_diff,
+ count(*) filter (where ml is not null and fl is not null) label_both, count(*) filter (where ml<>fl) label_diff,
+ count(*) filter (where mse is not null and fse is not null) series_both, count(*) filter (where mse<>fse) series_diff
+from one;
+-- ===== 品番キー以外の題名一致 =====
+-- 題名は一致するが品番キーでは組にならない MGS×FANZA
+with r as (select id, source, md5(lower(regexp_replace(title,'[[:space:]　【】\[\]（）()]','','g'))) t,
+  regexp_match(regexp_replace(case when source='mgs' then maker_code else external_id end,'^(h_[0-9]+)?[0-9_]*',''),'^([A-Za-z]{2,})-?0*([0-9]{1,7})(ai)?$','i') m from videos where source in ('mgs','FANZA')),
+n as materialized (select id,source,t, upper(m[1])||'-'||(m[2]::numeric)::text||coalesce(upper(m[3]),'') code from r)
+select count(*) title_pairs, count(*) filter (where m.code=f.code) same_code, count(*) filter (where m.code<>f.code) other_code, count(*) filter (where m.code is null or f.code is null) code_unknown, count(distinct m.id) filter (where m.code is distinct from f.code or m.code is null) mgs_rows_without_code_match
+from n m join n f on m.t=f.t and f.source='FANZA' where m.source='mgs';
+
+-- ===== 未処理日、上書き対象、ランキングの再照合 =====
+select source, release_date, status, finished_at at time zone 'Asia/Tokyo' finished_jst, fetched from ingestion_ops.date_runs order by release_date, source, started_at;
+select source, extract(hour from product_released_at at time zone 'UTC') h, count(*) from videos where created_at>=now()-interval '30 days' group by 1,2 order by 1,3 desc;
+select source, count(*) rows_in_pending_range, count(*) filter (where sample_video_url is not null) with_sample from videos v
+ where source in ('FANZA','FANZA_AMATEUR') and product_released_at>='2026-09-07' and product_released_at<'2026-12-26'
+ and not exists (select 1 from ingestion_ops.date_runs d where d.source=v.source and d.status='success' and d.release_date=v.product_released_at::date) group by 1;
+select r.source, count(*) total, count(r.video_id) stored_resolved, count(v.id) resolved_now, max(r.updated_at) from fanza_rankings r left join videos v on v.external_id=r.external_id group by 1;
+select source, count(*) filter (where sample_video_url is not null) sample, count(*) filter (where series is not null) series, count(*) filter (where label is not null) label, count(*) filter (where price is not null) price from videos group by 1;
+select to_regclass('public.video_availability') availability;
+
+-- ===== 供給充足日率（直近 30 発売日、翌日から 48 時間以内） =====
+with d as (select generate_series((now() at time zone 'Asia/Tokyo')::date-30, (now() at time zone 'Asia/Tokyo')::date-1, interval '1 day')::date as day),
+s as (select unnest(array['FANZA','FANZA_AMATEUR','mgs']) source),
+x as (select s.source, d.day, (select min(finished_at at time zone 'Asia/Tokyo') from ingestion_ops.date_runs r where r.source=s.source and r.release_date=d.day and r.status='success') done from s cross join d)
+select source, count(*) days, count(*) filter (where done <= day + interval '3 days') within_48h,
+ percentile_cont(0.95) within group (order by extract(epoch from coalesce(done, now() at time zone 'Asia/Tokyo') - (day + interval '1 day'))/86400) lag_p95_days
+from x group by 1 order by 1;
 
 COMMIT;
