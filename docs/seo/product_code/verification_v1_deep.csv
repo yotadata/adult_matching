@@ -1,0 +1,1621 @@
+rule,external_id,code,verdict,official_dvd_ids
+FANZA/h_/5d-00,h_047clt00100,CLT-100,no_dvd,
+FANZA/h_/5d-00,h_1597nhmsg00075,NHMSG-075,no_dvd,
+FANZA/h_/5d-00,h_1744xc00001,XC-001,match,h_1603xc01
+FANZA/h_/5d-00,h_1324skmj00407,SKMJ-407,match,h_1324skmj407
+FANZA/h_/5d-00,h_021pts00510,PTS-510,match,h_021pts510
+FANZA/h_/5d-00,h_086iro00057,IRO-057,match,h_086iro57
+FANZA/h_/5d-00,h_1510zzza00517,ZZZA-517,no_dvd,
+FANZA/h_/5d-00,h_1133honb00222,HONB-222,match,h_1133honb222
+FANZA/h_/5d-00,h_1617zzzm00942,ZZZM-942,no_dvd,
+FANZA/h_/5d-00,h_1534grmr00127,GRMR-127,no_dvd,
+FANZA/h_/5d-00,h_1596dg00503,DG-503,no_dvd,
+FANZA/h_/5d-00,h_283pmft00153,PMFT-153,no_dvd,
+FANZA/h_/5d-00,h_086jura00143,JURA-143,match,h_086jura143
+FANZA/h_/5d-00,h_1422tpi00178,TPI-178,no_dvd,
+FANZA/h_/5d-00,h_1416ad00970,AD-970,no_dvd,
+FANZA/h_/5d-00,h_1235shibh00001,SHIBH-001,no_dvd,
+FANZA/h_/5d-00,h_1472hmdsx00021,HMDSX-021,no_dvd,
+FANZA/h_/5d-00,h_1745hrsm00127,HRSM-127,match,h_1745hrsm127
+FANZA/h_/5d-00,h_1776vidjs00068,VIDJS-068,no_dvd,
+FANZA/h_/5d-00,h_1510zoza00123,ZOZA-123,no_dvd,
+FANZA/h_/5d-00,h_1492siron00089,SIRON-089,no_dvd,
+FANZA/h_/5d-00,h_1112nubi00051,NUBI-051,match,h_1112nubi051
+FANZA/h_/5d-00,h_1165goju00252,GOJU-252,match,h_1165goju252
+FANZA/h_/5d-00,h_504sqes00303,SQES-303,match,h_504sqes303dod h_504sqes303
+FANZA/h_/5d-00,h_1802lou00069,LOU-069,match,h_1802lou069
+FANZA/h_/5d-00,h_019aczd00146,ACZD-146,match,h_019aczd146
+FANZA/h_/5d-00,h_173ghkq00080,GHKQ-080,match,h_173ghkq80
+FANZA/h_/5d-00,h_491dori00135,DORI-135,match,h_491dori135
+FANZA/h_/5d-00,h_1729goji00111,GOJI-111,match,h_1729goji111
+FANZA/h_/5d-00,h_460mbmu00220,MBMU-220,no_dvd,
+FANZA/h_/5d-00,h_047wa00506,WA-506,match,h_047wa506
+FANZA/h_/5d-00,h_839shic00278,SHIC-278,match,h_839shic278
+FANZA/h_/5d-00,h_1435bth00272,BTH-272,no_dvd,
+FANZA/h_/5d-00,h_046kbkd00389,KBKD-389,no_dvd,
+FANZA/h_/5d-00,h_1435clo00165,CLO-165,match,h_1435clo00165dod
+FANZA/h_/5d-00,h_1472mazo00025,MAZO-025,no_dvd,
+FANZA/h_/5d-00,h_1160meko00276,MEKO-276,match,h_1160meko276
+FANZA/h_/5d-00,h_1472ergv00022,ERGV-022,no_dvd,
+FANZA/h_/5d-00,h_1814nmsl00045,NMSL-045,no_dvd,
+FANZA/h_/5d-00,h_1472hmdnv00489,HMDNV-489,no_dvd,
+FANZA/h_/5d-00,h_491fspt00030,FSPT-030,match,h_491fspt030
+FANZA/h_/5d-00,h_086cvdx00499,CVDX-499,no_dvd,
+FANZA/h_/5d-00,h_460mbm00452,MBM-452,no_dvd,
+FANZA/h_/5d-00,h_1760suke00031,SUKE-031,no_dvd,
+FANZA/h_/5d-00,h_237nacr00683,NACR-683,match,h_237nacr683 h_237nacr00683bod
+FANZA/h_/5d-00,h_1563otd00059,OTD-059,no_dvd,
+FANZA/h_/5d-00,h_173spsb00038,SPSB-038,match,h_173spsb38
+FANZA/h_/5d-00,h_047at00178,AT-178,match,h_047at178
+FANZA/h_/5d-00,h_1732orecs00235,ORECS-235,no_dvd,
+FANZA/h_/5d-00,h_1472fanh00120,FANH-120,no_dvd,
+FANZA/h_/5d-00,h_1462com00218,COM-218,match,h_1462com00218dod
+FANZA/h_/5d-00,h_1100hzgd00176,HZGD-176,match,h_1100phzgd176 h_1100hzgd176
+FANZA/h_/5d-00,h_491chuc00132,CHUC-132,match,h_491chuc132
+FANZA/h_/5d-00,h_1002jgaho00305,JGAHO-305,match,h_1002jgaho305dod h_1002jgaho305
+FANZA/h_/5d-00,h_189uta00038,UTA-038,match,36uta38
+FANZA/h_/5d-00,h_237ambs00080,AMBS-080,match,h_237ambs080bod h_237ambs080
+FANZA/h_/5d-00,h_1472instv00422,INSTV-422,no_dvd,
+FANZA/h_/5d-00,h_1757olm00277,OLM-277,no_dvd,
+FANZA/h_/5d-00,h_254pes00039,PES-039,match,h_254pes039
+FANZA/h_/5d-00,h_173tbw00023,TBW-023,match,h_173tbw23
+FANZA/h_/5d-00,h_1495bank00065,BANK-065,match,h_1495bank065
+FANZA/h_/5d-00,h_1786bufe00137,BUFE-137,no_dvd,
+FANZA/h_/5d-00,h_1294znw00002,ZNW-002,match,h_1294znw002
+FANZA/h_/5d-00,h_491alog00021,ALOG-021,match,h_491alog021
+FANZA/h_/5d-00,h_1472erov00010,EROV-010,no_dvd,
+FANZA/h_/5d-00,h_1094pnjm00021,PNJM-021,no_dvd,
+FANZA/h_/5d-00,h_398tez00226,TEZ-226,match,h_398tez226dod h_398tez226
+FANZA/h_/5d-00,h_1631krs00182,KRS-182,no_dvd,
+FANZA/h_/5d-00,h_491fjic00002,FJIC-002,match,h_491fjic002
+FANZA/h_/5d-00,h_1462pyu00296,PYU-296,no_dvd,
+FANZA/h_/5d-00,h_460oem00010,OEM-010,no_dvd,
+FANZA/h_/5d-00,h_1651nko00031,NKO-031,no_dvd,
+FANZA/h_/5d-00,h_019acz00014,ACZ-014,no_dvd,
+FANZA/h_/5d-00,h_227jukf00059,JUKF-059,match,h_227jukf059
+FANZA/h_/5d-00,h_1711docp00318,DOCP-318,no_dvd,
+FANZA/h_/5d-00,h_1535grmo00014,GRMO-014,no_dvd,
+FANZA/h_/5d-00,h_1753tend00034,TEND-034,match,h_1753tend034
+FANZA/h_/5d-00,h_1240milk00221,MILK-221,match,h_1240milk221
+FANZA/h_/5d-00,h_1792ultr00089,ULTR-089,no_dvd,
+FANZA/h_/5d-00,h_189ges00017,GES-017,match,36ges17
+FANZA/h_/5d-00,h_127ysn00650,YSN-650,match,h_127ysn650
+FANZA/h_/5d-00,h_1605stsk00082,STSK-082,match,h_1605stsk082
+FANZA/h_/5d-00,h_460mbmp00079,MBMP-079,match,h_460mbmp079
+FANZA/h_/5d-00,h_1133pais00078,PAIS-078,match,h_1133pais078
+FANZA/h_/5d-00,h_189vio00067,VIO-067,match,36vio67
+FANZA/h_/5d-00,h_1664cou00013,COU-013,match,h_1664cou013
+FANZA/h_/5d-00,h_1819awaw00026,AWAW-026,match,h_1819awaw026
+FANZA/h_/5d-00,h_1189omu00001,OMU-001,no_dvd,
+FANZA/h_/5d-00,h_1521mvpt00049,MVPT-049,no_dvd,
+FANZA/h_/5d-00,h_1664nxg00427,NXG-427,match,h_1664nxg427
+FANZA/h_/5d-00,h_237ambi00201,AMBI-201,match,h_237ambi201bod h_237ambi201
+FANZA/h_/5d-00,h_1133otin00027,OTIN-027,match,h_1133otin027
+FANZA/h_/5d-00,h_1189anamae00002,ANAMAE-002,no_dvd,
+FANZA/h_/5d-00,h_1836ncmc00032,NCMC-032,no_dvd,
+FANZA/h_/5d-00,h_1454smdy00111,SMDY-111,no_dvd,
+FANZA/h_/5d-00,h_346rebd00930,REBD-930,match,h_346rebd930
+FANZA/h_/5d-00,h_1492siror00127,SIROR-127,no_dvd,
+FANZA/h_/5d-00,h_1736ntk00888,NTK-888,no_dvd,
+FANZA/h_/5d-00,h_1560shind00092,SHIND-092,match,h_1560shind092
+FANZA/h_/5d-00,h_237zmar00115,ZMAR-115,match,h_237zmar115
+FANZA/h_/5d-00,h_1795ugh00033,UGH-033,no_dvd,
+FANZA/h_/5d-00,h_205ssnd00009,SSND-009,no_dvd,
+FANZA/h_/5d-00,h_1221higm00212,HIGM-212,no_dvd,
+FANZA/h_/5d-00,h_796san00194,SAN-194,match,h_796san194
+FANZA/h_/5d-00,h_1734oots00005,OOTS-005,no_dvd,
+FANZA/h_/5d-00,h_1711fch00116,FCH-116,no_dvd,
+FANZA/h_/5d-00,h_1293rtd00001,RTD-001,match,h_1293rtd001
+FANZA/h_/5d-00,h_173spsa00083,SPSA-083,no_dvd,
+FANZA/h_/5d-00,h_816mbraq00043,MBRAQ-043,match,n_709mbraq043
+FANZA/h_/5d-00,h_1543tnt00015,TNT-015,no_dvd,
+FANZA/h_/5d-00,h_254tkbn00024,TKBN-024,match,h_254tkbn024
+FANZA/h_/5d-00,h_189milf00083,MILF-083,match,36milf83
+FANZA/h_/5d-00,h_1758jjgg00015,JJGG-015,no_dvd,
+FANZA/h_/5d-00,h_1596gns00099,GNS-099,no_dvd,
+FANZA/h_/5d-00,h_1133nine00101,NINE-101,match,h_1133nine101
+FANZA/h_/5d-00,h_1776vbkkj00004,VBKKJ-004,no_dvd,
+FANZA/h_/5d-00,h_086cvda00041,CVDA-041,no_dvd,
+FANZA/h_/5d-00,h_491kdmn00016,KDMN-016,no_dvd,
+FANZA/h_/5d-00,h_1658hnhu00150,HNHU-150,no_dvd,
+FANZA/h_/5d-00,h_1662kdk00002,KDK-002,no_dvd,
+FANZA/h_/5d-00,h_283pym00420,PYM-420,match,h_283pym420
+FANZA/h_/5d-00,h_254kanz00145,KANZ-145,match,h_254kanz145
+FANZA/h_/5d-00,h_491fone00136,FONE-136,match,h_491fone136
+FANZA/h_/5d-00,h_1472ntvf00023,NTVF-023,no_dvd,
+FANZA/h_/5d-00,h_1736tem00007,TEM-007,no_dvd,
+FANZA/h_/5d-00,h_1711maan00919,MAAN-919,no_dvd,
+FANZA/h_/5d-00,h_1776vbtpp00007,VBTPP-007,no_dvd,
+FANZA/h_/5d-00,h_720zex00418,ZEX-418,match,h_720zex418
+FANZA/h_/5d-00,h_172btg00008,BTG-008,no_dvd,
+FANZA/h_/5d-00,h_173ghkr00033,GHKR-033,match,h_173ghkr33
+FANZA/h_/5d-00,h_1594spro00097,SPRO-097,no_dvd,
+FANZA/h_/5d-00,h_173ghls00005,GHLS-005,no_dvd,
+FANZA/h_/5d-00,h_086goul00014,GOUL-014,match,h_086goul014
+FANZA/h_/5d-00,h_1324skmjf00005,SKMJF-005,no_dvd,
+FANZA/h_/5d-00,h_254ofku00196,OFKU-196,match,h_254ofku196
+FANZA/h_/5d-00,h_1834tk00039,TK-039,no_dvd,
+FANZA/h_/5d-00,h_491knmb00014,KNMB-014,match,h_491knmb014
+FANZA/h_/5d-00,h_491knam00081,KNAM-081,match,h_491knam081
+FANZA/h_/5d-00,h_1664sihb00013,SIHB-013,match,h_1664sihb013
+FANZA/h_/5d-00,h_491nebo00501,NEBO-501,match,h_491nebo501
+FANZA/h_/5d-00,h_1664masi00005,MASI-005,no_dvd,
+FANZA/h_/5d-00,h_1711fcp00073,FCP-073,no_dvd,
+FANZA/h_/5d-00,h_1618ikik00018,IKIK-018,no_dvd,
+FANZA/h_/5d-00,h_1776stagcn00002,STAGCN-002,no_dvd,
+FANZA/h_/5d-00,h_086hima00091,HIMA-091,match,h_086hima91
+FANZA/h_/5d-00,h_460mbma00278,MBMA-278,match,h_460mbma278
+FANZA/h_/5d-00,h_1472stvf00030,STVF-030,no_dvd,
+FANZA/h_/5d-00,h_068mxdlp00277,MXDLP-277,no_dvd,
+FANZA/h_/5d-00,h_1580och00312,OCH-312,no_dvd,
+FANZA/h_/5d-00,h_1386dinm00808,DINM-808,match,dinm808
+FANZA/h_/5d-00,h_460mbmh00029,MBMH-029,match,118mbmh029
+FANZA/h_/5d-00,h_1776vmmka00011,VMMKA-011,no_dvd,
+FANZA/h_/5d-00,h_1711docd00056,DOCD-056,match,h_1711docd056re
+FANZA/h_/5d-00,h_1783tkfc00078,TKFC-078,no_dvd,
+FANZA/h_/5d-00,h_1270ccvr00077,CCVR-077,no_dvd,
+FANZA/h_/5d-00,h_1776vtykj00012,VTYKJ-012,no_dvd,
+FANZA/h_/5d-00,h_067nash00455,NASH-455,match,nash455
+FANZA/h_/5d-00,h_1293mab00009,MAB-009,match,442mab009
+FANZA/h_/5d-00,h_086zeaa00080,ZEAA-080,match,h_086zeaa80
+FANZA/h_/5d-00,h_687jbjb00033,JBJB-033,match,h_687jbjb033
+FANZA/h_/5d-00,h_1566naga00237,NAGA-237,no_dvd,
+FANZA/h_/5d-00,h_086cherx00011,CHERX-011,match,h_086cherx11
+FANZA/h_/5d-00,h_1350kamef00046,KAMEF-046,no_dvd,
+FANZA/h_/5d-00,h_1328mamg00005,MAMG-005,no_dvd,
+FANZA/h_/5d-00,h_086iqqq00048,IQQQ-048,match,h_086iqqq48
+FANZA/h_/5d-00,h_1231ss00013,SS-013,no_dvd,
+FANZA/h_/5d-00,h_1540sdgn00031,SDGN-031,no_dvd,
+FANZA/h_/5d-00,h_254eihb00019,EIHB-019,match,h_254eihb019
+FANZA/h_/5d-00,h_1615beaf00140,BEAF-140,no_dvd,
+FANZA/h_/5d-00,h_1664hnbr00011,HNBR-011,match,h_1664hnbr011
+FANZA/h_/5d-00,h_1472hmdx00001,HMDX-001,match,h_1472hmdx001
+FANZA/h_/5d-00,h_1755brv00170,BRV-170,no_dvd,
+FANZA/h_/5d-00,h_1454hust00061,HUST-061,no_dvd,
+FANZA/h_/5d-00,h_1001oyaj00052,OYAJ-052,match,h_1001oyaj052
+FANZA/h_/5d-00,h_1060vsed00262,VSED-262,match,70vsed262
+FANZA/h_/5d-00,h_1569nkkvr00001,NKKVR-001,no_dvd,
+FANZA/h_/5d-00,h_491napk00038,NAPK-038,match,h_491napk038
+FANZA/h_/5d-00,h_1000spye00239,SPYE-239,match,h_1000spye239dod h_1000spye239
+FANZA/h_/5d-00,h_1515zooo00031,ZOOO-031,no_dvd,
+FANZA/h_/5d-00,h_1342nsm00305,NSM-305,no_dvd,
+FANZA/h_/5d-00,h_113rna00007,RNA-007,no_dvd,
+FANZA/h_/5d-00,h_1588plby00032,PLBY-032,no_dvd,
+FANZA/h_/5d-00,h_1773bzbm00003,BZBM-003,no_dvd,
+FANZA/h_/5d-00,h_1450osst00011,OSST-011,no_dvd,
+FANZA/h_/5d-00,h_1300mtes00083,MTES-083,match,h_1300mtes083
+FANZA/h_/5d-00,h_189pc00064,PC-064,match,36pc64
+FANZA/h_/5d-00,h_1248kiwvr00277,KIWVR-277,no_dvd,
+FANZA/h_/5d-00,h_047waew00005,WAEW-005,no_dvd,
+FANZA/h_/5d-00,h_1116cami00236,CAMI-236,no_dvd,
+FANZA/h_/5d-00,h_1221higk00001,HIGK-001,no_dvd,
+FANZA/h_/5d-00,h_1116caca00272,CACA-272,no_dvd,
+FANZA/h_/5d-00,h_173ryoj00023,RYOJ-023,no_dvd,
+FANZA/h_/5d-00,h_1711mtmd00014,MTMD-014,match,h_1711mtmd014
+FANZA/h_/5d-00,h_1744mfe00006,MFE-006,match,h_1603mfe06
+FANZA/h_/5d-00,h_086fuga00060,FUGA-060,no_dvd,
+FANZA/h_/5d-00,h_189tsm00059,TSM-059,match,36tsm59
+FANZA/h_/5d-00,h_1472insvx00009,INSVX-009,no_dvd,
+FANZA/h_/5d-00,h_254imota00008,IMOTA-008,match,h_254imota008
+FANZA/h_/5d-00,h_1651pasm00301,PASM-301,no_dvd,
+FANZA/h_/5d-00,h_1540kirm00012,KIRM-012,no_dvd,
+FANZA/h_/5d-00,h_086mesu00112,MESU-112,match,h_086mesu112
+FANZA/h_/5d-00,h_173tbb00098,TBB-098,match,h_173tbb98
+FANZA/h_/5d-00,h_1133tder00002,TDER-002,match,h_1133tder002
+FANZA/h_/5d-00,h_086abba00555,ABBA-555,match,h_086abba555
+FANZA/h_/5d-00,h_1472ggpvr00009,GGPVR-009,no_dvd,
+FANZA/h_/5d-00,h_1440fgan00173,FGAN-173,match,h_1440fgan173
+FANZA/h_/5d-00,h_491fnew00012,FNEW-012,match,h_491fnew012
+FANZA/h_/5d-00,h_1778msqd00005,MSQD-005,no_dvd,
+FANZA/h_/5d-00,h_1616stcv00135,STCV-135,no_dvd,
+FANZA/h_/5d-00,h_127ytr00164,YTR-164,match,h_127ytr164
+FANZA/h_/5d-00,h_1642nkmi00004,NKMI-004,no_dvd,
+FANZA/h_/5d-00,h_1784fto00064,FTO-064,no_dvd,
+FANZA/h_/5d-00,h_254mgdn00150,MGDN-150,match,h_254mgdn150
+FANZA/h_/5d-00,h_1651ya00202,YA-202,no_dvd,
+FANZA/h_/5d-00,h_1828extc00040,EXTC-040,no_dvd,
+FANZA/h_/5d-00,h_1133yako00083,YAKO-083,match,h_1133yako083
+FANZA/h_/5d-00,h_189tsk00001,TSK-001,no_dvd,
+FANZA/h_/5d-00,h_1809ftnl00002,FTNL-002,match,h_1809ftnl002
+FANZA/h_/5d-00,h_1638emth00091,EMTH-091,match,h_1638emth091
+FANZA/h_/5d-00,h_1614bf00044,BF-044,no_dvd,
+FANZA/h_/5d-00,h_1592nle00009,NLE-009,match,h_1592nle009
+FANZA/h_/5d-00,h_1472xox00002,XOX-002,no_dvd,
+FANZA/h_/5d-00,h_086jrze00316,JRZE-316,match,h_086jrze316
+FANZA/h_/5d-00,h_237nacx00152,NACX-152,match,h_237nacx152bod h_237nacx152
+FANZA/h_/5d-00,h_1561trk00002,TRK-002,match,h_1580trk002
+FANZA/h_/5d-00,h_1776stjkrf00002,STJKRF-002,no_dvd,
+FANZA/h_/5d-00,h_237nact00039,NACT-039,match,h_237nact039 h_237nact039bod
+FANZA/h_/5d-00,h_1350ginav00004,GINAV-004,no_dvd,
+FANZA/h_/5d-00,h_1726stf00001,STF-001,no_dvd,
+FANZA/h_/5d-00,h_1639wpsl00280,WPSL-280,no_dvd,
+FANZA/h_/5d-00,h_574iqpa00174,IQPA-174,no_dvd,
+FANZA/h_/5d-00,h_1664ghat00148,GHAT-148,match,h_1664ghat148
+FANZA/h_/5d-00,h_1350vov00131,VOV-131,no_dvd,
+FANZA/h_/5d-00,h_1133mqsm00004,MQSM-004,no_dvd,
+FANZA/h_/5d-00,h_067natr00653,NATR-653,match,7natr653 natr653
+FANZA/h_/5d-00,h_021nps00474,NPS-474,match,h_021nps474
+FANZA/h_/5d-00,h_113cb00112,CB-112,match,h_113cb112
+FANZA/h_/5d-00,h_1776vkjsk00004,VKJSK-004,no_dvd,
+FANZA/h_/5d-00,h_1133totk00020,TOTK-020,match,h_1133totk020
+FANZA/h_/5d-00,h_1607htubo00098,HTUBO-098,no_dvd,
+FANZA/h_/5d-00,h_1711jnk00008,JNK-008,no_dvd,
+FANZA/h_/5d-00,h_113kpp00067,KPP-067,match,h_113kpp067
+FANZA/h_/5d-00,h_086euud00082,EUUD-082,match,h_086euud82
+FANZA/h_/5d-00,h_1588mcdl00029,MCDL-029,no_dvd,
+FANZA/h_/5d-00,h_687shm00057,SHM-057,no_dvd,
+FANZA/h_/5d-00,h_1127gopj00528,GOPJ-528,no_dvd,
+FANZA/h_/5d-00,h_1133good00016,GOOD-016,match,h_1133good016
+FANZA/h_/5d-00,h_1711mgt00206,MGT-206,match,118mgt206
+FANZA/h_/5d-00,h_1780gurhd00010,GURHD-010,no_dvd,
+FANZA/h_/5d-00,h_113ps00121,PS-121,no_dvd,
+FANZA/h_/5d-00,h_1609spivr00025,SPIVR-025,no_dvd,
+FANZA/h_/5d-00,h_1713bsc00006,BSC-006,no_dvd,
+FANZA/h_/5d-00,h_1711nmnd00003,NMND-003,no_dvd,
+FANZA/h_/5d-00,h_173ghnu00067,GHNU-067,match,h_173ghnu67
+FANZA/h_/5d-00,h_1821laby00009,LABY-009,no_dvd,
+FANZA/h_/5d-00,h_086cherd00082,CHERD-082,no_dvd,
+FANZA/h_/5d-00,h_094ktra00269,KTRA-269,match,ktra269
+FANZA/h_/5d-00,h_1836fore00027,FORE-027,no_dvd,
+FANZA/h_/5d-00,h_1133mear00006,MEAR-006,match,h_1133mear006
+FANZA/h_/5d-00,h_1133pako00078,PAKO-078,match,h_1133pako078
+FANZA/h_/5d-00,h_173ghmt00078,GHMT-078,match,h_173ghmt78
+FANZA/h_/5d-00,h_1350einav00003,EINAV-003,no_dvd,
+FANZA/h_/5d-00,h_491tdmn00007,TDMN-007,match,h_491tdmn007
+FANZA/h_/5d-00,h_1741intx00005,INTX-005,no_dvd,
+FANZA/h_/5d-00,h_491nnnc00012,NNNC-012,match,h_491nnnc012
+FANZA/h_/5d-00,h_254kir00056,KIR-056,no_dvd,
+FANZA/h_/5d-00,h_1640tyvm00329,TYVM-329,no_dvd,
+FANZA/h_/5d-00,h_504sqer00375,SQER-375,no_dvd,
+FANZA/h_/5d-00,h_1780gdpdx00002,GDPDX-002,no_dvd,
+FANZA/h_/5d-00,h_1472erofv00383,EROFV-383,no_dvd,
+FANZA/h_/5d-00,h_1776vmcht00046,VMCHT-046,no_dvd,
+FANZA/h_/5d-00,h_1116casmani00052,CASMANI-052,no_dvd,
+FANZA/h_/5d-00,h_1116cafr00489,CAFR-489,no_dvd,
+FANZA/h_/5d-00,h_1776vtaxd00024,VTAXD-024,no_dvd,
+FANZA/h_/5d-00,h_1719smkcx00002,SMKCX-002,match,h_1472smkcx002
+FANZA/h_/5d-00,h_1240milh00004,MILH-004,no_dvd,
+FANZA/h_/5d-00,h_1293bbp00002,BBP-002,match,442bbp002
+FANZA/h_/5d-00,h_327mbp00102,MBP-102,match,h_327mbp102
+FANZA/h_/5d-00,h_1133amtr00029,AMTR-029,match,h_1133amtr029
+FANZA/h_/5d-00,h_1776vmgbj00004,VMGBJ-004,no_dvd,
+FANZA/h_/5d-00,h_086nuka00069,NUKA-069,match,h_086nuka69
+FANZA/h_/5d-00,h_068httm00052,HTTM-052,no_dvd,
+FANZA/h_/5d-00,h_1776vbykm00006,VBYKM-006,no_dvd,
+FANZA/h_/5d-00,h_1773ecbm00006,ECBM-006,no_dvd,
+FANZA/h_/5d-00,h_1133tnik00026,TNIK-026,match,h_1133tnik026
+FANZA/h_/5d-00,h_1386dpec00022,DPEC-022,mismatch,dinm634
+FANZA/h_/5d-00,h_113spo00020,SPO-020,match,h_113spo020
+FANZA/h_/5d-00,h_1422sems00041,SEMS-041,match,h_1422sems041
+FANZA/h_/5d-00,h_1639aicen00010,AICEN-010,mismatch,2cen010dod 2cen010
+FANZA/h_/5d-00,h_1472ergz00005,ERGZ-005,no_dvd,
+FANZA/h_/5d-00,h_283dipo00143,DIPO-143,match,h_283dipo143
+FANZA/h_/5d-00,h_1600ukh00016,UKH-016,no_dvd,
+FANZA/h_/5d-00,h_189ppn00012,PPN-012,match,36ppn12
+FANZA/h_/5d-00,h_1604pjam00009,PJAM-009,no_dvd,
+FANZA/h_/5d-00,h_1186etvtm00017,ETVTM-017,no_dvd,
+FANZA/h_/5d-00,h_086hone00273,HONE-273,match,h_086hone273
+FANZA/h_/5d-00,h_1721fkos00011,FKOS-011,no_dvd,
+FANZA/h_/5d-00,h_086xmom00107,XMOM-107,match,h_086xmom107
+FANZA/h_/5d-00,h_086hthd00231,HTHD-231,no_dvd,
+FANZA/h_/5d-00,h_173spsc00006,SPSC-006,match,h_173spsc06
+FANZA/h_/5d-00,h_1639aiecb00025,AIECB-025,mismatch,2ecb025dod 2ecb025
+FANZA/h_/5d-00,h_1826aof00001,AOF-001,no_dvd,
+FANZA/h_/5d-00,h_1711mfcd00002,MFCD-002,no_dvd,
+FANZA/h_/5d-00,h_1575sgkx00002,SGKX-002,match,h_1571sgkx002
+FANZA/h_/5d-00,h_173thp00078,THP-078,match,h_173thp78
+FANZA/h_/5d-00,h_021npen00010,NPEN-010,no_dvd,
+FANZA/h_/5d-00,h_1472uinav00033,UINAV-033,no_dvd,
+FANZA/h_/5d-00,h_1563mol00030,MOL-030,no_dvd,
+FANZA/h_/5d-00,h_491fjpk00002,FJPK-002,match,h_491fjpk002
+FANZA/h_/5d-00,h_1502remugf00025,REMUGF-025,mismatch,gkmugf025 mugf025
+FANZA/h_/5d-00,h_086kaad00058,KAAD-058,match,h_086kaad58
+FANZA/h_/5d-00,h_1133gogo00012,GOGO-012,match,h_1133gogo012
+FANZA/h_/5d-00,h_086yoch00032,YOCH-032,match,h_086yoch032
+FANZA/h_/5d-00,h_173gret00035,GRET-035,match,h_173gret35
+FANZA/h_/5d-00,h_1776vcpfu00003,VCPFU-003,no_dvd,
+FANZA/h_/5d-00,h_1836inmr00013,INMR-013,no_dvd,
+FANZA/h_/5d-00,h_019timd00022,TIMD-022,match,h_019timd022
+FANZA/h_/5d-00,h_1154imph00001,IMPH-001,no_dvd,
+FANZA/h_/5d-00,h_237hdka00224,HDKA-224,match,h_237hdka224bod h_237hdka224
+FANZA/h_/5d-00,h_1293vnm00001,VNM-001,match,442vnm001
+FANZA/h_/5d-00,h_1472erhav00036,ERHAV-036,no_dvd,
+FANZA/h_/5d-00,h_173thz00070,THZ-070,no_dvd,
+FANZA/h_/5d-00,h_1780gfrga00006,GFRGA-006,no_dvd,
+FANZA/h_/5d-00,h_1738mdbm00039,MDBM-039,no_dvd,
+FANZA/h_/5d-00,h_1612hmlg00002,HMLG-002,no_dvd,
+FANZA/h_/5d-00,h_172gghx00003,GGHX-003,match,h_172gghx003
+FANZA/h_/5d-00,h_1832msoc00004,MSOC-004,no_dvd,
+FANZA/h_/5d-00,h_1160mhar00006,MHAR-006,match,h_1160mhar06
+FANZA/h_/5d-00,h_1133sxma00010,SXMA-010,match,h_1133sxma010
+FANZA/h_/5d-00,h_1472erhv00016,ERHV-016,no_dvd,
+FANZA/h_/5d-00,h_1714grace00300,GRACE-300,no_dvd,
+FANZA/h_/5d-00,h_1711astr00010,ASTR-010,no_dvd,
+FANZA/h_/5d-00,h_1553ftvr00001,FTVR-001,no_dvd,
+FANZA/h_/5d-00,h_796much00141,MUCH-141,match,7much141 much141
+FANZA/h_/5d-00,h_173gigp00011,GIGP-011,match,h_173gigp11
+FANZA/h_/5d-00,h_1391pwdp00007,PWDP-007,match,h_1391pwdp07
+FANZA/h_/5d-00,h_839dayd00044,DAYD-044,no_dvd,
+FANZA/h_/5d-00,h_086fera00143,FERA-143,match,h_086fera143
+FANZA/h_/5d-00,h_1613bdda00010,BDDA-010,no_dvd,
+FANZA/h_/5d-00,h_909hbs00007,HBS-007,no_dvd,
+FANZA/h_/5d-00,h_1759artmf00010,ARTMF-010,no_dvd,
+FANZA/h_/5d-00,h_1597nhms00025,NHMS-025,no_dvd,
+FANZA/h_/5d-00,h_1580kamioch00014,KAMIOCH-014,no_dvd,
+FANZA/h_/5d-00,h_1472hmdhx00010,HMDHX-010,no_dvd,
+FANZA/h_/5d-00,h_1241savr00104,SAVR-104,no_dvd,
+FANZA/h_/5d-00,h_1601hfc00030,HFC-030,no_dvd,
+FANZA/h_/5d-00,h_1133gmjk00004,GMJK-004,match,h_1133gmjk004
+FANZA/h_/5d-00,h_706thnib00081,THNIB-081,match,n_1445thnib081 n_1445thni081
+FANZA/h_/5d-00,h_1825tssr00806,TSSR-806,no_dvd,
+FANZA/h_/5d-00,h_897flb00066,FLB-066,match,436flb066
+FANZA/h_/5d-00,h_1711mfcc00032,MFCC-032,no_dvd,
+FANZA/h_/5d-00,h_1791tc00011,TC-011,no_dvd,
+FANZA/h_/5d-00,h_1292mghr00007,MGHR-007,match,h_1292mghr007
+FANZA/h_/5d-00,h_1157opg00018,OPG-018,no_dvd,
+FANZA/h_/5d-00,h_1472instma00055,INSTMA-055,no_dvd,
+FANZA/h_/5d-00,h_1133gone00047,GONE-047,match,h_1133gone047
+FANZA/h_/5d-00,h_1743askf00002,ASKF-002,match,h_1603askf02
+FANZA/h_/5d-00,h_1767saka00008,SAKA-008,no_dvd,
+FANZA/h_/5d-00,h_1350kamx00002,KAMX-002,no_dvd,
+FANZA/h_/5d-00,h_1711dcx00155,DCX-155,no_dvd,
+FANZA/h_/5d-00,h_1776vpkti00021,VPKTI-021,no_dvd,
+FANZA/h_/5d-00,h_1290dovr00129,DOVR-129,no_dvd,
+FANZA/h_/5d-00,h_1736dms00008,DMS-008,no_dvd,
+FANZA/h_/5d-00,h_1743apk00006,APK-006,match,h_1603apk06
+FANZA/h_/5d-00,h_1651y00330,Y-330,no_dvd,
+FANZA/h_/5d-00,h_113puw00060,PUW-060,match,h_113puw060
+FANZA/h_/5d-00,h_580tmy00015,TMY-015,no_dvd,
+FANZA/h_/5d-00,h_173jmsz00098,JMSZ-098,no_dvd,
+FANZA/h_/5d-00,h_068mxsps00688,MXSPS-688,match,h_068mxsps688
+FANZA/h_/5d-00,h_1713ems00006,EMS-006,no_dvd,
+FANZA/h_/5d-00,h_1656infcv00014,INFCV-014,no_dvd,
+FANZA/h_/5d-00,h_456luns00057,LUNS-057,no_dvd,
+FANZA/h_/5d-00,h_1293tsf00001,TSF-001,match,442tsf001
+FANZA/h_/5d-00,h_1567nitg00001,NITG-001,match,h_1567nitg001
+FANZA/h_/5d-00,h_1515bggb00010,BGGB-010,no_dvd,
+FANZA/h_/5d-00,h_1796ssce00006,SSCE-006,no_dvd,
+FANZA/h_/5d-00,h_1657sd00002,SD-002,no_dvd,
+FANZA/h_/5d-00,h_1776vptpj00012,VPTPJ-012,no_dvd,
+FANZA/h_/5d-00,h_1711docz00005,DOCZ-005,no_dvd,
+FANZA/h_/5d-00,h_1711nmgt00021,NMGT-021,no_dvd,
+FANZA/h_/5d-00,h_1770lvsc00011,LVSC-011,no_dvd,
+FANZA/h_/5d-00,h_173mega00009,MEGA-009,match,h_173mega09
+FANZA/h_/5d-00,h_1721fkaw00004,FKAW-004,no_dvd,
+FANZA/h_/5d-00,h_1293mhr00001,MHR-001,match,h_1293mhr001
+FANZA/h_/5d-00,h_1133knwf00002,KNWF-002,match,h_491knwf002
+FANZA/h_/5d-00,h_491tenn00013,TENN-013,match,h_491tenn013
+FANZA/h_/5d-00,h_1780gptpj00023,GPTPJ-023,no_dvd,
+FANZA/h_/5d-00,h_1725jim00008,JIM-008,no_dvd,
+FANZA/h_/5d-00,h_1810fu00001,FU-001,no_dvd,
+FANZA/h_/5d-00,h_1736reigx00003,REIGX-003,no_dvd,
+FANZA/h_/5d-00,h_1237thtp00057,THTP-057,match,h_1237thtp079 h_1237pthtp057 h_1237thtp057
+FANZA/h_/5d-00,h_706sprbd00065,SPRBD-065,match,n_1498sprl065 n_1498sprbd065
+FANZA/h_/5d-00,h_1133inot00011,INOT-011,match,h_1133inot011
+FANZA/h_/5d-00,h_585mdtm00702,MDTM-702,match,7mdtm702 mdtm702
+FANZA/h_/5d-00,h_1462fcr00013,FCR-013,no_dvd,
+FANZA/h_/5d-00,h_1711dal00010,DAL-010,match,h_1711dal010
+FANZA/h_/5d-00,h_1133panc00005,PANC-005,match,h_1133panc005
+FANZA/h_/5d-00,h_1711jkez00005,JKEZ-005,match,h_1711jkez005
+FANZA/h_/5d-00,h_1133ghap00014,GHAP-014,match,h_1133ghap014
+FANZA/h_/5d-00,h_491gaid00020,GAID-020,no_dvd,
+FANZA/h_/5d-00,h_1797tstx00002,TSTX-002,match,h_1797tstx002
+FANZA/h_/5d-00,h_244supa00567,SUPA-567,match,supa567
+FANZA/h_/5d-00,h_1743nkz00006,NKZ-006,match,h_1603nkz06
+FANZA/h_/5d-00,h_491lock00002,LOCK-002,match,h_491lock002
+FANZA/h_/5d-00,h_021ptes00014,PTES-014,no_dvd,
+FANZA/h_/5d-00,h_1743ablk00002,ABLK-002,no_dvd,
+FANZA/h_/5d-00,h_1650embm00046,EMBM-046,match,h_1650embm046
+FANZA/h_/5d-00,h_1776vagcn00002,VAGCN-002,no_dvd,
+FANZA/h_/5d-00,h_1780gsumk00003,GSUMK-003,no_dvd,
+FANZA/h_/5d-00,h_1293glb00002,GLB-002,match,h_1293glb002
+FANZA/h_/5d-00,h_921hj00035,HJ-035,match,h_921hj035
+FANZA/h_/5d-00,h_1515sdbf00002,SDBF-002,no_dvd,
+FANZA/h_/5d-00,h_1651cus00011,CUS-011,no_dvd,
+FANZA/h_/5d-00,h_1155crvr00215,CRVR-215,no_dvd,
+FANZA/h_/5d-00,h_180rks00111,RKS-111,match,436rks111dod
+FANZA/h_/5d-00,h_491knsm00015,KNSM-015,match,h_491knsm015
+FANZA/h_/5d-00,h_237emot00016,EMOT-016,match,h_237emot016bod h_237emot016
+FANZA/h_/5d-00,h_1743akkk00009,AKKK-009,match,h_1603akkk09
+FANZA/h_/5d-00,h_173mnfc00013,MNFC-013,no_dvd,
+FANZA/h_/5d-00,h_113bbacos00028,BBACOS-028,match,h_113bbacos028
+FANZA/h_/5d-00,h_113ek00052,EK-052,match,h_113ek052
+FANZA/h_/5d-00,h_1780gtaxd00084,GTAXD-084,no_dvd,
+FANZA/h_/5d-00,h_173ghov00057,GHOV-057,no_dvd,
+FANZA/h_/5d-00,h_1133tfor00002,TFOR-002,match,h_1133tfor002
+FANZA/h_/5d-00,h_1655scdx00011,SCDX-011,no_dvd,
+FANZA/h_/5d-00,h_1651pgs00017,PGS-017,no_dvd,
+FANZA/h_/5d-00,h_1434kusu00006,KUSU-006,no_dvd,
+FANZA/h_/5d-00,h_1496bazx00271,BAZX-271,match,7bazx271 bazx271
+FANZA/h_/5d-00,h_1256tpvr00223,TPVR-223,no_dvd,
+FANZA/h_/5d-00,h_1293gsd00031,GSD-031,match,h_1293gsd031
+FANZA/h_/5d-00,h_113sy00220,SY-220,match,h_113sy220
+FANZA/h_/5d-00,h_1791after00010,AFTER-010,no_dvd,
+FANZA/h_/5d-00,h_1744fgls00001,FGLS-001,match,h_1603fgls01
+FANZA/h_/5d-00,h_897nmk00061,NMK-061,match,4368nmk061 436nmk061
+FANZA/h_/5d-00,h_1293lkg00001,LKG-001,match,h_1293lkg001
+FANZA/h_/5d-00,h_1581mete00021,METE-021,no_dvd,
+FANZA/h_/5d-00,h_113izm00026,IZM-026,match,h_113izm026
+FANZA/h_/5d-00,h_1145mivr00072,MIVR-072,no_dvd,
+FANZA/h_/5d-00,h_1817fm00004,FM-004,no_dvd,
+FANZA/h_/5d-00,h_1594spros00001,SPROS-001,match,h_1594spros00001bod
+FANZA/h_/5d-00,h_1780gsxfe00008,GSXFE-008,no_dvd,
+FANZA/h_/5d-00,h_491fneo00079,FNEO-079,match,h_491fneo079
+FANZA/h_/5d-00,h_1434pai00004,PAI-004,no_dvd,
+FANZA/h_/5d-00,h_1719imofx00002,IMOFX-002,no_dvd,
+FANZA/h_/5d-00,h_1502remugon00111,REMUGON-111,mismatch,gkmugo111 mugon111
+FANZA/h_/5d-00,h_1472erhbv00043,ERHBV-043,no_dvd,
+FANZA/h_/5d-00,h_1743alhs00003,ALHS-003,match,h_1603alhs03
+FANZA/h_/5d-00,h_1588vixn00016,VIXN-016,no_dvd,
+FANZA/h_/5d-00,h_1738vixbm00070,VIXBM-070,no_dvd,
+FANZA/h_/5d-00,h_1711mfco00009,MFCO-009,match,h_1711mfco009re
+FANZA/h_/5d-00,h_327kpg00205,KPG-205,no_dvd,
+FANZA/h_/5d-00,h_1776vfknp00010,VFKNP-010,no_dvd,
+FANZA/h_/5d-00,h_1711mgtd00042,MGTD-042,no_dvd,
+FANZA/h_/5d-00,h_1776vjrjb00005,VJRJB-005,no_dvd,
+FANZA/h_/5d-00,h_1422semm00083,SEMM-083,match,h_1422semm083
+FANZA/h_/5d-00,h_687macb00029,MACB-029,match,h_687macb029
+FANZA/h_/5d-00,h_1743aykm00001,AYKM-001,match,h_1603aykm01
+FANZA/h_/5d-00,h_1664nxgs00005,NXGS-005,match,h_1664nxgs005
+FANZA/h_/5d-00,h_1116cabe00108,CABE-108,no_dvd,
+FANZA/h_/5d-00,h_1293xbs00003,XBS-003,match,h_1293xbs003
+FANZA/h_/5d-00,h_237mara00062,MARA-062,match,h_237mara062bod h_237mara062
+FANZA/h_/5d-00,h_1593cubex00010,CUBEX-010,match,h_1593cubex010
+FANZA/h_/5d-00,h_458hsm00038,HSM-038,match,h_458hsm038
+FANZA/h_/5d-00,h_491fsbk00023,FSBK-023,match,h_491fsbk023
+FANZA/h_/5d-00,h_1736indsp00002,INDSP-002,no_dvd,
+FANZA/h_/5d-00,h_491mspk00015,MSPK-015,match,h_491mspk015
+FANZA/h_/5d-00,h_1741shsk00010,SHSK-010,no_dvd,
+FANZA/h_/5d-00,h_1165gmjin00001,GMJIN-001,no_dvd,
+FANZA/h_/5d-00,h_1133mcst00005,MCST-005,no_dvd,
+FANZA/h_/5d-00,h_1711mftz00006,MFTZ-006,match,h_1711mftz006
+FANZA/h_/5d-00,h_491tgym00004,TGYM-004,match,h_491tgym004
+FANZA/h_/5d-00,h_1526pm00013,PM-013,no_dvd,
+FANZA/h_/5d-00,h_254doki00022,DOKI-022,match,h_254doki022
+FANZA/h_/5d-00,h_086keed00074,KEED-074,match,h_086keed74
+FANZA/h_/5d-00,h_173dhry00013,DHRY-013,match,h_173dhry13
+FANZA/h_/5d-00,h_1350vovx00002,VOVX-002,no_dvd,
+FANZA/h_/5d-00,h_1511manivr00022,MANIVR-022,no_dvd,
+FANZA/h_/5d-00,h_1116capi00162,CAPI-162,no_dvd,
+FANZA/h_/5d-00,h_1345gnax00050,GNAX-050,match,7gnax050 gnax050
+FANZA/h_/5d-00,h_1472instna00006,INSTNA-006,no_dvd,
+FANZA/h_/5d-00,h_1776vspbj00005,VSPBJ-005,no_dvd,
+FANZA/h_/5d-00,h_254moko00035,MOKO-035,match,h_254moko035
+FANZA/h_/5d-00,h_1472bskv00006,BSKV-006,no_dvd,
+FANZA/h_/5d-00,h_1721fked00007,FKED-007,no_dvd,
+FANZA/h_/5d-00,h_1594sproz00001,SPROZ-001,no_dvd,
+FANZA/h_/5d-00,h_1763hrav00026,HRAV-026,no_dvd,
+FANZA/h_/5d-00,h_1133ubug00003,UBUG-003,match,h_1133ubug003
+FANZA/h_/5d-00,h_127yfbn00001,YFBN-001,no_dvd,
+FANZA/h_/5d-00,h_1799mera00003,MERA-003,no_dvd,
+FANZA/h_/5d-00,h_173ggtb00040,GGTB-040,match,h_173ggtb40
+FANZA/h_/5d-00,h_1738ombm00009,OMBM-009,no_dvd,
+FANZA/h_/5d-00,h_1616sccc00002,SCCC-002,match,1sccc002
+FANZA/h_/5d-00,h_1096bdsm00090,BDSM-090,match,h_1096bdsm090
+FANZA/h_/5d-00,h_1593pans00001,PANS-001,match,h_1593pans001
+FANZA/h_/5d-00,h_1711hmrk00041,HMRK-041,no_dvd,
+FANZA/h_/5d-00,h_086tenh00024,TENH-024,match,h_086tenh24
+FANZA/h_/5d-00,h_1780gkjsk00018,GKJSK-018,no_dvd,
+FANZA/h_/5d-00,h_1535grkg00018,GRKG-018,no_dvd,
+FANZA/h_/5d-00,h_189chu00001,CHU-001,match,368chu001 36chu01
+FANZA/h_/5d-00,h_1748adct00001,ADCT-001,no_dvd,
+FANZA/h_/5d-00,h_706thni00086,THNI-086,match,n_1445thnib086 n_1445thni086
+FANZA/h_/5d-00,h_1787bdst00060,BDST-060,no_dvd,
+FANZA/h_/5d-00,h_1711mfdz00004,MFDZ-004,match,h_1711mfdz004
+FANZA/h_/5d-00,h_1304tg00118,TG-118,no_dvd,
+FANZA/h_/5d-00,h_491fgen00011,FGEN-011,match,h_491fgen011
+FANZA/h_/5d-00,h_1771ciao00009,CIAO-009,no_dvd,
+FANZA/h_/5d-00,h_922mari00104,MARI-104,no_dvd,
+FANZA/h_/5d-00,h_1820adhn00028,ADHN-028,no_dvd,
+FANZA/h_/5d-00,h_1292ska00002,SKA-002,match,h_1292ska002
+FANZA/h_/5d-00,h_1133gmbm00002,GMBM-002,match,h_1133gmbm002
+FANZA/h_/5d-00,h_1751chc00004,CHC-004,match,h_1751chc004
+FANZA/h_/5d-00,h_327gos00007,GOS-007,match,h_327gos007
+FANZA/h_/5d-00,h_1711devr00008,DEVR-008,no_dvd,
+FANZA/h_/5d-00,h_1293zrk00001,ZRK-001,match,h_1293zrk001
+FANZA/h_/5d-00,h_1780gpkti00030,GPKTI-030,no_dvd,
+FANZA/h_/5d-00,h_1744mb00001,MB-001,match,h_1603mb01
+FANZA/h_/5d-00,h_1776vclsg00001,VCLSG-001,no_dvd,
+FANZA/h_/5d-00,h_1189ana00009,ANA-009,no_dvd,
+FANZA/h_/5d-00,h_189cha00022,CHA-022,no_dvd,
+FANZA/h_/5d-00,h_244saba00681,SABA-681,match,7saba681 saba681
+FANZA/h_/5d-00,h_1776vwfrn00004,VWFRN-004,no_dvd,
+FANZA/h_/5d-00,h_1762djnh00001,DJNH-001,no_dvd,
+FANZA/h_/5d-00,h_1391ptfp00004,PTFP-004,no_dvd,
+FANZA/h_/5d-00,h_496dogd00026,DOGD-026,no_dvd,
+FANZA/h_/5d-00,h_113sm00101,SM-101,match,h_113sm101
+FANZA/h_/5d-00,h_1462kwc00026,KWC-026,no_dvd,
+FANZA/h_/5d-00,h_1515zoooz00001,ZOOOZ-001,no_dvd,
+FANZA/h_/5d-00,h_1133jstk00017,JSTK-017,match,h_1133jstk017
+FANZA/h_/5d-00,h_1292gsr00036,GSR-036,match,442gsr036
+FANZA/h_/5d-00,h_1292rac00001,RAC-001,no_dvd,
+FANZA/h_/5d-00,h_237clot00022,CLOT-022,match,h_237clot022 h_237clot022bod
+FANZA/h_/5d-00,h_1126smsd00022,SMSD-022,match,h_1096smsd022
+FANZA/h_/5d-00,h_687snkh00017,SNKH-017,match,h_687snkh017
+FANZA/h_/5d-00,h_1791tm00004,TM-004,no_dvd,
+FANZA/h_/5d-00,h_1721fsoku00003,FSOKU-003,no_dvd,
+FANZA/h_/5d-00,h_496neko00001,NEKO-001,no_dvd,
+FANZA/h_/5d-00,h_172hmnf00073,HMNF-073,no_dvd,
+FANZA/h_/5d-00,h_1780gpstl00029,GPSTL-029,no_dvd,
+FANZA/h_/5d-00,h_1780gtobp00022,GTOBP-022,no_dvd,
+FANZA/h_/5d-00,h_1734fysd00017,FYSD-017,no_dvd,
+FANZA/h_/5d-00,h_1116caim00008,CAIM-008,no_dvd,
+FANZA/h_/5d-00,h_1754njpd00006,NJPD-006,no_dvd,
+FANZA/h_/5d-00,h_1780gomms00013,GOMMS-013,no_dvd,
+FANZA/h_/5d-00,h_086hhed00064,HHED-064,match,h_086hhed64
+FANZA/h_/5d-00,h_1450psst00049,PSST-049,no_dvd,
+FANZA/h_/5d-00,h_1711dcxd00007,DCXD-007,no_dvd,
+FANZA/h_/5d-00,h_1100hzgb00047,HZGB-047,match,h_1100hzgb047
+FANZA/h_/5d-00,h_1133mcso00007,MCSO-007,match,h_1133mcso007
+FANZA/h_/5d-00,h_1780gclsg00003,GCLSG-003,no_dvd,
+FANZA/h_/5d-00,h_1293gsm00001,GSM-001,match,442gsm001
+FANZA/h_/5d-00,h_1133rmsq00006,RMSQ-006,match,h_1133rmsq006
+FANZA/h_/5d-00,h_113spe00004,SPE-004,match,h_113spe004
+FANZA/h_/5d-00,h_113p00015,P-015,match,h_113p015
+FANZA/h_/5d-00,h_1557ply00001,PLY-001,match,h_1557ply001dod h_1557ply001
+FANZA/h_/5d-00,h_1639aicbd00021,AICBD-021,no_dvd,
+FANZA/h_/5d-00,h_1744xp00008,XP-008,match,h_1603xp08
+FANZA/h_/5d-00,h_173msz00011,MSZ-011,match,h_173msz11
+FANZA/h_/5d-00,h_491gama00007,GAMA-007,match,h_491gama007
+FANZA/h_/5d-00,h_1639aidje00013,AIDJE-013,mismatch,2dje013dod 2dje013
+FANZA/h_/5d-00,h_859ten00033,TEN-033,no_dvd,
+FANZA/h_/5d-00,h_086toen00075,TOEN-075,match,h_086toen75
+FANZA/h_/5d-00,h_1721flab00007,FLAB-007,no_dvd,
+FANZA/h_/5d-00,h_491next00003,NEXT-003,match,h_491next003
+FANZA/h_/5d-00,h_1711jnkd00015,JNKD-015,no_dvd,
+FANZA/h_/5d-00,h_113fp00041,FP-041,match,h_113fp041
+FANZA/h_/5d-00,h_1292cko00001,CKO-001,match,h_1292cko001
+FANZA/h_/5d-00,h_1738prbm00025,PRBM-025,no_dvd,
+FANZA/h_/5d-00,h_706prbyb00083,PRBYB-083,match,n_1334prbyb083 n_1334prby083
+FANZA/h_/5d-00,h_1116cafuku00011,CAFUKU-011,no_dvd,
+FANZA/h_/5d-00,h_1294lmb00001,LMB-001,match,h_1294lmb001
+FANZA/h_/5d-00,h_1292gsy00034,GSY-034,match,h_1292gsy034
+FANZA/h_/5d-00,h_1711nmdz00001,NMDZ-001,match,h_1711nmdz001
+FANZA/h_/5d-00,h_237ppbx00098,PPBX-098,no_dvd,
+FANZA/h_/5d-00,h_848fas00002,FAS-002,match,h_848fas002
+FANZA/h_/5d-00,h_1728htf00013,HTF-013,no_dvd,
+FANZA/h_/5d-00,h_706hahob00026,HAHOB-026,match,n_1425hahob026 n_1425haho026
+FANZA/h_/5d-00,h_1472nizx00017,NIZX-017,no_dvd,
+FANZA/h_/5d-00,h_1664pess00005,PESS-005,match,h_1664pess005
+FANZA/h_/5d-00,h_1812memo00007,MEMO-007,no_dvd,
+FANZA/h_/5d-00,h_1154impno00032,IMPNO-032,no_dvd,
+FANZA/h_/5d-00,h_1776vomms00001,VOMMS-001,no_dvd,
+FANZA/h_/5d-00,h_1749pkta00023,PKTA-023,no_dvd,
+FANZA/h_/5d-00,h_1539slr00021,SLR-021,no_dvd,
+FANZA/h_/5d-00,h_1719mazfx00006,MAZFX-006,no_dvd,
+FANZA/h_/5d-00,h_1805pmgg00005,PMGG-005,no_dvd,
+FANZA/h_/5d-00,h_1479ypp00001,YPP-001,no_dvd,
+FANZA/h_/5d-00,h_337atgo00089,ATGO-089,no_dvd,
+FANZA/h_/5d-00,h_1713jk00003,JK-003,no_dvd,
+FANZA/h_/5d-00,h_1734otss00002,OTSS-002,no_dvd,
+FANZA/h_/5d-00,h_1780gmmka00018,GMMKA-018,no_dvd,
+FANZA/h_/5d-00,h_1558csdx00019,CSDX-019,no_dvd,
+FANZA/h_/5d-00,h_1133honbh00007,HONBH-007,no_dvd,
+FANZA/h_/5d-00,h_1647damx00007,DAMX-007,no_dvd,
+FANZA/h_/5d-00,h_113id00037,ID-037,match,h_113id037
+FANZA/h_/5d-00,h_1514kbtv00058,KBTV-058,no_dvd,
+FANZA/h_/5d-00,h_955fsvr00036,FSVR-036,no_dvd,
+FANZA/h_/5d-00,h_491neos00004,NEOS-004,match,h_491neos004
+FANZA/h_/5d-00,h_848jewe00008,JEWE-008,match,h_848jewe008
+FANZA/h_/5d-00,h_1639aigod00074,AIGOD-074,mismatch,2go074dod 2go074
+FANZA/h_/5d-00,h_848sgt00059,SGT-059,match,h_848sgt059
+FANZA/h_/5d-00,h_1776stcpfu00001,STCPFU-001,no_dvd,
+FANZA/h_/5d-00,h_1780gidjs00125,GIDJS-125,no_dvd,
+FANZA/h_/5d-00,h_1731dar00004,DAR-004,match,h_1731dar004
+FANZA/h_/5d-00,h_1434kao00011,KAO-011,no_dvd,
+FANZA/h_/5d-00,h_1533hay00003,HAY-003,no_dvd,
+FANZA/h_/5d-00,h_1391pjcf00001,PJCF-001,no_dvd,
+FANZA/h_/5d-00,h_1359omt00025,OMT-025,no_dvd,
+FANZA/h_/5d-00,h_1774nprv00001,NPRV-001,no_dvd,
+FANZA/h_/5d-00,h_1711mgpd00001,MGPD-001,no_dvd,
+FANZA/h_/5d-00,h_173thpa00004,THPA-004,match,h_173thpa04
+FANZA/h_/5d-00,h_1285cbikmv00122,CBIKMV-122,no_dvd,
+FANZA/h_/5d-00,h_1472kkwz00002,KKWZ-002,match,h_1472kkwz002
+FANZA/h_/5d-00,h_1776vntlr00003,VNTLR-003,no_dvd,
+FANZA/h_/5d-00,h_327skne00009,SKNE-009,match,h_327skne009
+FANZA/h_/5d-00,h_1801garean00001,GAREAN-001,no_dvd,
+FANZA/h_/5d-00,h_1598ma00082,MA-082,no_dvd,
+FANZA/h_/5d-00,h_491fntr00005,FNTR-005,match,h_491fntr005
+FANZA/h_/5d-00,h_1323nikm00052,NIKM-052,match,nikm052
+FANZA/h_/5d-00,h_910vrvr00133,VRVR-133,no_dvd,
+FANZA/h_/5d-00,h_1711kds00004,KDS-004,no_dvd,
+FANZA/none/5d-00,divas00071,DIVAS-071,match,gkdiva071 divas071dod divas071
+FANZA/none/5d-00,vrkm00961,VRKM-961,no_dvd,
+FANZA/none/5d-00,doa00040,DOA-040,match,7doa040 doa040
+FANZA/none/5d-00,pxvr00203,PXVR-203,no_dvd,
+FANZA/none/5d-00,dass00964,DASS-964,match,dass964
+FANZA/none/5d-00,pkpl00050,PKPL-050,match,7pkpl050 pkpl050bod pkpl050
+FANZA/none/5d-00,meyd00934,MEYD-934,match,meyd934
+FANZA/none/5d-00,cemd00095,CEMD-095,no_dvd,
+FANZA/none/5d-00,urvrsp00582,URVRSP-582,no_dvd,
+FANZA/none/5d-00,eys00124,EYS-124,match,eys124
+FANZA/none/5d-00,mdvr00381,MDVR-381,no_dvd,
+FANZA/none/5d-00,erdm00101,ERDM-101,match,erdm101
+FANZA/none/5d-00,midv00234,MIDV-234,match,midv234 9midv234
+FANZA/none/5d-00,lzbs00073,LZBS-073,match,lzbs073
+FANZA/none/5d-00,hoiz00193,HOIZ-193,match,hoiz193
+FANZA/none/5d-00,ymlw00017,YMLW-017,no_dvd,
+FANZA/none/5d-00,umso00565,UMSO-565,no_dvd,
+FANZA/none/5d-00,hmn00123,HMN-123,match,hmn123
+FANZA/none/5d-00,cead00494,CEAD-494,no_dvd,
+FANZA/none/5d-00,sone00929,SONE-929,match,sone929 9sone929
+FANZA/none/5d-00,nash00934,NASH-934,match,nash934
+FANZA/none/5d-00,wwmm00005,WWMM-005,match,7wwmm005 wwmm005
+FANZA/none/5d-00,ipx00607,IPX-607,match,ipx607
+FANZA/none/5d-00,mdtm00824,MDTM-824,match,7mdtm824 mdtm824dod mdtm824
+FANZA/none/5d-00,soan00058,SOAN-058,match,pbsoan058 soan058
+FANZA/none/5d-00,huntb00685,HUNTB-685,match,77hunt685 huntb685
+FANZA/none/5d-00,ebwh00303,EBWH-303,match,ebwh303
+FANZA/none/5d-00,fkru00006,FKRU-006,match,pbfkru006 fkru006
+FANZA/none/5d-00,judx00001,JUDX-001,match,judx001
+FANZA/none/5d-00,gvh00725,GVH-725,match,gvh725bod gvh725
+FANZA/none/5d-00,blk00559,BLK-559,match,blk559
+FANZA/none/5d-00,juvr00270,JUVR-270,no_dvd,
+FANZA/none/5d-00,dvrt00063,DVRT-063,match,dvrt063
+FANZA/none/5d-00,waaa00139,WAAA-139,match,waaa139
+FANZA/none/5d-00,hikr00232,HIKR-232,match,7hikr232 hikr232
+FANZA/none/5d-00,aqhs00028,AQHS-028,no_dvd,
+FANZA/none/5d-00,aran00047,ARAN-047,match,7aran047 aran047
+FANZA/none/5d-00,aquco00006,AQUCO-006,no_dvd,
+FANZA/none/5d-00,kiwvr00700,KIWVR-700,no_dvd,
+FANZA/none/5d-00,komz00084,KOMZ-084,no_dvd,
+FANZA/none/5d-00,rexd00372,REXD-372,match,7rexd372 rexd372
+FANZA/none/5d-00,ktkc00129,KTKC-129,match,7ktkc129 ktkc129dod ktkc129
+FANZA/none/5d-00,sqte00449,SQTE-449,match,sqte449dod sqte449
+FANZA/none/5d-00,mizd00473,MIZD-473,match,mizd473
+FANZA/none/5d-00,ebod00879,EBOD-879,match,ebod879
+FANZA/none/5d-00,jur00842,JUR-842,match,jur842 jur842bod
+FANZA/none/5d-00,hkik00005,HKIK-005,match,hkik005dod hkik005
+FANZA/none/5d-00,pppe00108,PPPE-108,match,pppe108
+FANZA/none/5d-00,scop00814,SCOP-814,match,scop814dod scop814
+FANZA/none/5d-00,stapod00001,STAPOD-001,no_dvd,
+FANZA/none/5d-00,ktra00613,KTRA-613,match,7ktra613 ktra613
+FANZA/none/5d-00,miab00314,MIAB-314,match,miab314bod miab314
+FANZA/none/5d-00,tikb00112,TIKB-112,match,tikb112
+FANZA/none/5d-00,ipvr00166,IPVR-166,no_dvd,
+FANZA/none/5d-00,tysf00037,TYSF-037,match,tysf037
+FANZA/none/5d-00,cny00007,CNY-007,match,cny007
+FANZA/none/5d-00,hjmo00689,HJMO-689,match,hjmo689
+FANZA/none/5d-00,nsfs00363,NSFS-363,match,nsfs363
+FANZA/none/5d-00,club00918,CLUB-918,match,club918
+FANZA/none/5d-00,aldn00470,ALDN-470,match,aldn470
+FANZA/none/5d-00,myba00067,MYBA-067,match,7myba067 myba067
+FANZA/none/5d-00,hrd00260,HRD-260,match,hrd260
+FANZA/none/5d-00,hpow00009,HPOW-009,match,hpow009
+FANZA/none/5d-00,juq00966,JUQ-966,match,juq966
+FANZA/none/5d-00,gml00589,GML-589,no_dvd,
+FANZA/none/5d-00,rlmp00017,RLMP-017,match,rlmp017
+FANZA/none/5d-00,jums00132,JUMS-132,match,jums132
+FANZA/none/5d-00,dvmm00372,DVMM-372,no_dvd,
+FANZA/none/5d-00,venx00209,VENX-209,match,venx209dod venx209
+FANZA/none/5d-00,fffs00063,FFFS-063,match,fffs063
+FANZA/none/5d-00,dvaj00646,DVAJ-646,match,7dvaj646 dvaj646dod dvaj646bod dvaj646
+FANZA/none/5d-00,vema00253,VEMA-253,match,vema253bod vema253
+FANZA/none/5d-00,ymds00055,YMDS-055,no_dvd,
+FANZA/none/5d-00,dvdms00779,DVDMS-779,match,dvdms779
+FANZA/none/5d-00,mida00514,MIDA-514,match,mida514bod mida514
+FANZA/none/5d-00,ksjk00020,KSJK-020,match,ksjk020dod ksjk020
+FANZA/none/5d-00,jbd00288,JBD-288,match,jbd288
+FANZA/none/5d-00,hikb00007,HIKB-007,match,hikb007
+FANZA/none/5d-00,mukd00504,MUKD-504,match,mukd504
+FANZA/none/5d-00,msaj00017,MSAJ-017,match,msaj017
+FANZA/none/5d-00,mudr00325,MUDR-325,match,mudr325
+FANZA/none/5d-00,sqis00051,SQIS-051,match,sqis051sodod sqis051
+FANZA/none/5d-00,mvbd00178,MVBD-178,match,mvbd178
+FANZA/none/5d-00,mfyd00139,MFYD-139,no_dvd,
+FANZA/none/5d-00,bada00019,BADA-019,match,7bada019 bada019dod bada019
+FANZA/none/5d-00,oppw00096,OPPW-096,match,7oppw096 oppw096
+FANZA/none/5d-00,ipbz00021,IPBZ-021,no_dvd,
+FANZA/none/5d-00,miaa00704,MIAA-704,match,miaa704bod miaa704
+FANZA/none/5d-00,tyan00006,TYAN-006,match,tyan006dod tyan006
+FANZA/none/5d-00,atid00654,ATID-654,match,atid654
+FANZA/none/5d-00,pkpd00206,PKPD-206,match,7pkpd206 pkpd206dod pkpd206bod pkpd206
+FANZA/none/5d-00,flav00283,FLAV-283,match,flav283
+FANZA/none/5d-00,jdl00088,JDL-088,match,jdl088dod jdl088
+FANZA/none/5d-00,pfes00075,PFES-075,match,pfes075
+FANZA/none/5d-00,fpre00140,FPRE-140,match,fpre140
+FANZA/none/5d-00,cmc00260,CMC-260,match,7cmc260 cmc260
+FANZA/none/5d-00,mifd00570,MIFD-570,match,mifd570bod mifd570
+FANZA/none/5d-00,bnst00079,BNST-079,match,7bnst079 bnst079
+FANZA/none/5d-00,evis00578,EVIS-578,match,evis578
+FANZA/none/5d-00,dsd00889,DSD-889,match,dsd889dod dsd889
+FANZA/none/5d-00,cjod00468,CJOD-468,match,cjod468
+FANZA/none/5d-00,savr00203,SAVR-203,no_dvd,
+FANZA/none/5d-00,real00896,REAL-896,match,real896
+FANZA/none/5d-00,rmer00047,RMER-047,match,rmer047dod rmer047
+FANZA/none/5d-00,ktky00059,KTKY-059,match,7ktky059 ktky059dod ktky059
+FANZA/none/5d-00,pred00882,PRED-882,match,pred882
+FANZA/none/5d-00,dveh00064,DVEH-064,match,dveh064
+FANZA/none/5d-00,fem00018,FEM-018,match,fem018
+FANZA/none/5d-00,ipzz00628,IPZZ-628,match,ipzz628
+FANZA/none/5d-00,hsoda00107,HSODA-107,match,hsoda107
+FANZA/none/5d-00,kagp00306,KAGP-306,match,7kagp306 kagp306dod kagp306
+FANZA/none/5d-00,xvsr00830,XVSR-830,match,xvsr830bod xvsr830
+FANZA/none/5d-00,scpx00479,SCPX-479,match,scpx479
+FANZA/none/5d-00,avsa00250,AVSA-250,match,avsa250dod avsa250
+FANZA/none/5d-00,aqubl00011,AQUBL-011,no_dvd,
+FANZA/none/5d-00,baze00027,BAZE-027,no_dvd,
+FANZA/none/5d-00,ylwn00265,YLWN-265,match,ylwn265
+FANZA/none/5d-00,npjs00163,NPJS-163,match,npjs163
+FANZA/none/5d-00,zocm00010,ZOCM-010,match,7zocm010 zocm010
+FANZA/none/5d-00,befkb00005,BEFKB-005,no_dvd,
+FANZA/none/5d-00,bebl00041,BEBL-041,no_dvd,
+FANZA/none/5d-00,bban00468,BBAN-468,match,bban468
+FANZA/none/5d-00,ddk00222,DDK-222,no_dvd,
+FANZA/none/5d-00,wavr00144,WAVR-144,no_dvd,
+FANZA/none/5d-00,hdrt00604,HDRT-604,no_dvd,
+FANZA/none/5d-00,mkon00114,MKON-114,match,mkon114
+FANZA/none/5d-00,sora00563,SORA-563,match,sora563
+FANZA/none/5d-00,akib00025,AKIB-025,match,akib025
+FANZA/none/5d-00,tcd00338,TCD-338,no_dvd,
+FANZA/none/5d-00,cosvr00042,COSVR-042,no_dvd,
+FANZA/none/5d-00,bbtu00024,BBTU-024,match,7bbtu024 bbtu024dod bbtu024
+FANZA/none/5d-00,cogm00003,COGM-003,match,cogm003dod 7cogm003 cogm003
+FANZA/none/5d-00,asia00111,ASIA-111,match,gkasia111 asia111dod asia111
+FANZA/none/5d-00,saba00769,SABA-769,no_dvd,
+FANZA/none/5d-00,apaa00414,APAA-414,match,7apaa414 apaa414dod apaa414
+FANZA/none/5d-00,bhg00052,BHG-052,match,7bhg052 bhg052
+FANZA/none/5d-00,ajvr00289,AJVR-289,no_dvd,
+FANZA/none/5d-00,sivr00279,SIVR-279,no_dvd,
+FANZA/none/5d-00,ofes00019,OFES-019,match,ofes019
+FANZA/none/5d-00,ymdd00242,YMDD-242,no_dvd,
+FANZA/none/5d-00,dazd00260,DAZD-260,match,dazd260
+FANZA/none/5d-00,gnab00095,GNAB-095,match,118gnab095
+FANZA/none/5d-00,ssis00438,SSIS-438,match,ssis438bod ssis438
+FANZA/none/5d-00,aquma00017,AQUMA-017,no_dvd,
+FANZA/none/5d-00,nkd00277,NKD-277,match,7nkd277 nkd277dod nkd277
+FANZA/none/5d-00,pppd00998,PPPD-998,match,pppd998
+FANZA/none/5d-00,mism00328,MISM-328,match,mism328
+FANZA/none/5d-00,hows00010,HOWS-010,no_dvd,
+FANZA/none/5d-00,isd00147,ISD-147,match,isd147dod isd147
+FANZA/none/5d-00,jfb00494,JFB-494,match,jfb494
+FANZA/none/5d-00,mlmm00025,MLMM-025,no_dvd,
+FANZA/none/5d-00,prvr00058,PRVR-058,no_dvd,
+FANZA/none/5d-00,crnx00283,CRNX-283,no_dvd,
+FANZA/none/5d-00,nghj00014,NGHJ-014,match,nghj014
+FANZA/none/5d-00,tppn00241,TPPN-241,match,tppn241dod tppn241bod tppn241
+FANZA/none/5d-00,jyma00047,JYMA-047,match,jyma047
+FANZA/none/5d-00,ageom00025,AGEOM-025,match,ageom025dod ageom025
+FANZA/none/5d-00,vec00506,VEC-506,match,vec506dod vec506bod vec506
+FANZA/none/5d-00,jjda00040,JJDA-040,match,7jjda040 jjda040
+FANZA/none/5d-00,nkkvr00135,NKKVR-135,no_dvd,
+FANZA/none/5d-00,mdte00001,MDTE-001,match,mdte001dod mdte001
+FANZA/none/5d-00,dpmi00087,DPMI-087,match,dpmi087dod dpmi087
+FANZA/none/5d-00,gtj00110,GTJ-110,match,7gtj110 gtj110dod gtj110
+FANZA/none/5d-00,gigl00673,GIGL-673,match,7gigl673 gigl673
+FANZA/none/5d-00,jufe00580,JUFE-580,match,jufe580
+FANZA/none/5d-00,mdbk00301,MDBK-301,match,mdbk301dod mdbk301
+FANZA/none/5d-00,kam00177,KAM-177,match,kam177
+FANZA/none/5d-00,dpvr00031,DPVR-031,no_dvd,
+FANZA/none/5d-00,vrprd00077,VRPRD-077,no_dvd,
+FANZA/none/5d-00,mmmb00055,MMMB-055,match,mmmb055
+FANZA/none/5d-00,yrnkmtndvaj00656,YRNKMTNDVAJ-656,no_dvd,
+FANZA/none/5d-00,dgcemd00629,DGCEMD-629,no_dvd,
+FANZA/none/5d-00,mbyd00423,MBYD-423,match,mbyd423
+FANZA/none/5d-00,adn00698,ADN-698,match,adn698
+FANZA/none/5d-00,cesd00990,CESD-990,match,cesd990dod cesd990
+FANZA/none/5d-00,ngod00335,NGOD-335,no_dvd,
+FANZA/none/5d-00,muge00008,MUGE-008,match,muge008
+FANZA/none/5d-00,same00032,SAME-032,match,same032
+FANZA/none/5d-00,ksbj00291,KSBJ-291,match,ksbj291dod ksbj291bod ksbj291
+FANZA/none/5d-00,hhkl00135,HHKL-135,no_dvd,
+FANZA/none/5d-00,odv00517,ODV-517,match,odv517dod odv517bod odv517
+FANZA/none/5d-00,mkck00337,MKCK-337,match,mkck337
+FANZA/none/5d-00,chrv00222,CHRV-222,match,chrv222
+FANZA/none/5d-00,rki00697,RKI-697,match,rki697
+FANZA/none/5d-00,stol00080,STOL-080,match,stol080
+FANZA/none/5d-00,dasd00891,DASD-891,match,dasd891
+FANZA/none/5d-00,yrnknkjdvaj00633,YRNKNKJDVAJ-633,no_dvd,
+FANZA/none/5d-00,jjpp00196,JJPP-196,no_dvd,
+FANZA/none/5d-00,dsod00036,DSOD-036,match,dsod036
+FANZA/none/5d-00,nsps00982,NSPS-982,match,nsps982sodod nsps982bod nsps982
+FANZA/none/5d-00,nitr00507,NITR-507,match,7nitr507 nitr507
+FANZA/none/5d-00,kckc00043,KCKC-043,no_dvd,
+FANZA/none/5d-00,hkd00142,HKD-142,match,hkd142dod hkd142
+FANZA/none/5d-00,ktb00060,KTB-060,match,7ktb060 ktb060
+FANZA/none/5d-00,urkk00077,URKK-077,match,7urkk077 urkk077
+FANZA/none/5d-00,ofje00560,OFJE-560,match,ofje560 9ofje560
+FANZA/none/5d-00,slap00154,SLAP-154,match,slap154
+FANZA/none/5d-00,etqr00499,ETQR-499,no_dvd,
+FANZA/none/5d-00,sitw00035,SITW-035,match,sitw035dod 7sitw035 sitw035
+FANZA/none/5d-00,bacn00023,BACN-023,match,7bacn023 bacn023dod bacn023
+FANZA/none/5d-00,urec00004,UREC-004,match,urec004
+FANZA/none/5d-00,dkra00501,DKRA-501,no_dvd,
+FANZA/none/5d-00,funk00012,FUNK-012,match,funk012
+FANZA/none/5d-00,hhhvr00008,HHHVR-008,no_dvd,
+FANZA/none/5d-00,fway00007,FWAY-007,match,fway007 9fway007
+FANZA/none/5d-00,jube00014,JUBE-014,match,jube014
+FANZA/none/5d-00,tnoz00043,TNOZ-043,no_dvd,
+FANZA/none/5d-00,huntc00039,HUNTC-039,match,huntc039
+FANZA/none/5d-00,fjin00057,FJIN-057,match,7fjin057 fjin057
+FANZA/none/5d-00,bf00692,BF-692,match,bf692
+FANZA/none/5d-00,mdon00060,MDON-060,no_dvd,
+FANZA/none/5d-00,hale00004,HALE-004,match,7hale004 hale004
+FANZA/none/5d-00,jrw00027,JRW-027,match,jrw027dod jrw027
+FANZA/none/5d-00,apns00365,APNS-365,no_dvd,
+FANZA/none/5d-00,agmx00284,AGMX-284,match,agmx284
+FANZA/none/5d-00,ast00132,AST-132,match,ast132
+FANZA/none/5d-00,mrss00104,MRSS-104,match,mrss104dod 7mrss104 mrss104
+FANZA/none/5d-00,focs00033,FOCS-033,match,focs033dod focs033
+FANZA/none/5d-00,dber00162,DBER-162,match,dber162 7dber162
+FANZA/none/5d-00,kavr00482,KAVR-482,no_dvd,
+FANZA/none/5d-00,ekdv00664,EKDV-664,match,7ekdv664 ekdv664
+FANZA/none/5d-00,atya00012,ATYA-012,match,atya012
+FANZA/none/5d-00,nkkd00285,NKKD-285,match,nkkd285bod nkkd285
+FANZA/none/5d-00,ppbd00218,PPBD-218,match,ppbd218
+FANZA/none/5d-00,venz00034,VENZ-034,match,venz034 venz034bod
+FANZA/none/5d-00,mkmp00478,MKMP-478,match,7mkmp478 mkmp478dod mkmp478
+FANZA/none/5d-00,ymsr00066,YMSR-066,match,ymsr066
+FANZA/none/5d-00,aqmb00025,AQMB-025,no_dvd,
+FANZA/none/5d-00,nanx00307,NANX-307,match,7nanx307 nanx307
+FANZA/none/5d-00,cawd00729,CAWD-729,match,cawd729 9cawd729
+FANZA/none/5d-00,rezd00274,REZD-274,match,rezd274
+FANZA/none/5d-00,htm00094,HTM-094,no_dvd,
+FANZA/none/5d-00,nask00128,NASK-128,match,7nask128 nask128
+FANZA/none/5d-00,mvsd00551,MVSD-551,no_dvd,
+FANZA/none/5d-00,aiddb00046,AIDDB-046,mismatch,ddb046dod ddb046
+FANZA/none/5d-00,bkd00357,BKD-357,no_dvd,
+FANZA/none/5d-00,pkgp00013,PKGP-013,match,7pkgp013 pkgp013bod pkgp013
+FANZA/none/5d-00,hunbl00095,HUNBL-095,match,hunbl095
+FANZA/none/5d-00,sykh00177,SYKH-177,no_dvd,
+FANZA/none/5d-00,bazx00318,BAZX-318,match,7bazx318 bazx318
+FANZA/none/5d-00,jusd00930,JUSD-930,no_dvd,
+FANZA/none/5d-00,ebvr00113,EBVR-113,no_dvd,
+FANZA/none/5d-00,kwbd00480,KWBD-480,match,kwbd480
+FANZA/none/5d-00,madv00609,MADV-609,match,madv609
+FANZA/none/5d-00,mird00270,MIRD-270,match,mird270 9mird270
+FANZA/none/5d-00,mufr00005,MUFR-005,no_dvd,
+FANZA/none/5d-00,mucd00338,MUCD-338,match,mucd338
+FANZA/none/5d-00,bmw00230,BMW-230,match,bmw230
+FANZA/none/5d-00,bab00037,BAB-037,match,7bab037 bab037
+FANZA/none/5d-00,kcda00310,KCDA-310,match,kcda310
+FANZA/none/5d-00,fstu00011,FSTU-011,match,fstu011
+FANZA/none/5d-00,snos00129,SNOS-129,match,snos129 9snos129
+FANZA/none/5d-00,uzu00009,UZU-009,match,7uzu009 uzu009
+FANZA/none/5d-00,vagu00239,VAGU-239,match,vagu239dod vagu239bod vagu239
+FANZA/none/5d-00,npjb00093,NPJB-093,match,npjb093
+FANZA/none/5d-00,ppvr00014,PPVR-014,no_dvd,
+FANZA/none/5d-00,bony00056,BONY-056,match,bony056 7bony056 bony056dod
+FANZA/none/5d-00,mukc00022,MUKC-022,match,mukc022
+FANZA/none/5d-00,royd00209,ROYD-209,match,royd209
+FANZA/none/5d-00,blor00163,BLOR-163,match,7blor163 blor163
+FANZA/none/5d-00,hndb00275,HNDB-275,match,hndb275
+FANZA/none/5d-00,agr00045,AGR-045,match,agr045dod agr045
+FANZA/none/5d-00,jul00831,JUL-831,no_dvd,
+FANZA/none/5d-00,nanrn00004,NANRN-004,no_dvd,
+FANZA/none/5d-00,rbb00259,RBB-259,match,rbb259
+FANZA/none/5d-00,hoks00229,HOKS-229,match,hoks229
+FANZA/none/5d-00,jjbk00062,JJBK-062,match,jjbk062
+FANZA/none/5d-00,yuj00054,YUJ-054,match,yuj054
+FANZA/none/5d-00,aarm00181,AARM-181,match,aarm181dod aarm181
+FANZA/none/5d-00,dpjt00136,DPJT-136,match,gkdpjt136 dpjt136dod dpjt136
+FANZA/none/5d-00,rprj00001,RPRJ-001,match,rprj001
+FANZA/none/5d-00,omhd00017,OMHD-017,match,7omhd017 omhd017dod omhd017
+FANZA/none/5d-00,senk00025,SENK-025,match,senk025
+FANZA/none/5d-00,mopp00098,MOPP-098,match,7mopp098 mopp098
+FANZA/none/5d-00,mmpb00021,MMPB-021,match,mmpb021dod mmpb021
+FANZA/none/5d-00,kbms00154,KBMS-154,match,7kbms154 kbms154
+FANZA/none/5d-00,aqula00105,AQULA-105,no_dvd,
+FANZA/none/5d-00,homa00123,HOMA-123,match,7homa123 homa123
+FANZA/none/5d-00,hnvr00161,HNVR-161,no_dvd,
+FANZA/none/5d-00,pfas00015,PFAS-015,match,pfas015dod pfas015
+FANZA/none/5d-00,apak00328,APAK-328,match,apak328
+FANZA/none/5d-00,okax00893,OKAX-893,match,okax893dod okax893
+FANZA/none/5d-00,ktkl00135,KTKL-135,match,ktkl135dod ktkl135
+FANZA/none/5d-00,hjbb00206,HJBB-206,match,hjbb206
+FANZA/none/5d-00,gmem00089,GMEM-089,no_dvd,
+FANZA/none/5d-00,onin00089,ONIN-089,match,7onin089 onin089
+FANZA/none/5d-00,cpsn00005,CPSN-005,match,cpsn005dod cpsn005
+FANZA/none/5d-00,ddob00115,DDOB-115,match,ddob115dod ddob115
+FANZA/none/5d-00,cadv00885,CADV-885,match,cadv885
+FANZA/none/5d-00,enki00054,ENKI-054,match,7enki054 enki054dod enki054
+FANZA/none/5d-00,newm00006,NEWM-006,match,7newm006 newm006sodod newm006sobod newm006
+FANZA/none/5d-00,stcesd00098,STCESD-098,no_dvd,
+FANZA/none/5d-00,roe00040,ROE-040,match,roe040
+FANZA/none/5d-00,mmym00044,MMYM-044,match,7mmym044 mmym044
+FANZA/none/5d-00,emlb00088,EMLB-088,no_dvd,
+FANZA/none/5d-00,upsp00001,UPSP-001,match,upsp001
+FANZA/none/5d-00,tpns00030,TPNS-030,no_dvd,
+FANZA/none/5d-00,cma00116,CMA-116,match,7cma116 cma116
+FANZA/none/5d-00,pbd00504,PBD-504,match,pbd504
+FANZA/none/5d-00,bibivr00024,BIBIVR-024,no_dvd,
+FANZA/none/5d-00,usag00066,USAG-066,match,usag066
+FANZA/none/5d-00,mbf00058,MBF-058,no_dvd,
+FANZA/none/5d-00,nkwmr00008,NKWMR-008,no_dvd,
+FANZA/none/5d-00,nvh00075,NVH-075,match,nvh075 nvh075bod
+FANZA/none/5d-00,bkh00358,BKH-358,no_dvd,
+FANZA/none/5d-00,mdud00469,MDUD-469,match,mdud469
+FANZA/none/5d-00,luns00095,LUNS-095,match,luns095
+FANZA/none/5d-00,skmn00021,SKMN-021,no_dvd,
+FANZA/none/5d-00,nyb00020,NYB-020,match,nyb020
+FANZA/none/5d-00,soav00102,SOAV-102,match,7soav102 soav102
+FANZA/none/5d-00,igig00004,IGIG-004,match,igig004dod igig004
+FANZA/none/5d-00,mgmq00116,MGMQ-116,match,7mgmq116 mgmq116dod mgmq116
+FANZA/none/5d-00,much00158,MUCH-158,match,7much158 much158
+FANZA/none/5d-00,bijn00288,BIJN-288,match,bijn288
+FANZA/none/5d-00,xrle00012,XRLE-012,match,7xrle012 xrle012
+FANZA/none/5d-00,tnx00006,TNX-006,no_dvd,
+FANZA/none/5d-00,amoz00129,AMOZ-129,match,amoz129
+FANZA/none/5d-00,veo00052,VEO-052,match,veo052bod veo052
+FANZA/none/5d-00,emaf00628,EMAF-628,match,emaf628dod emaf628
+FANZA/none/5d-00,luke00046,LUKE-046,no_dvd,
+FANZA/none/5d-00,qrda00181,QRDA-181,match,7qrda181 qrda181dod qrda181
+FANZA/none/5d-00,zkwd00020,ZKWD-020,match,zkwd020dod zkwd020
+FANZA/none/5d-00,hunvr00140,HUNVR-140,no_dvd,
+FANZA/none/5d-00,kepa00016,KEPA-016,match,7kepa016 kepa016dod kepa016
+FANZA/none/5d-00,xvt00044,XVT-044,no_dvd,
+FANZA/none/5d-00,mght00399,MGHT-399,match,mght399
+FANZA/none/5d-00,goal00053,GOAL-053,no_dvd,
+FANZA/none/5d-00,gtjk00173,GTJK-173,mismatch,gtj173
+FANZA/none/5d-00,mimk00158,MIMK-158,match,mimk158bod mimk158
+FANZA/none/5d-00,ksat00094,KSAT-094,match,ksat094
+FANZA/none/5d-00,mkd00259,MKD-259,match,mkd259
+FANZA/none/5d-00,nnit00014,NNIT-014,match,nnit014
+FANZA/none/5d-00,gban00005,GBAN-005,no_dvd,
+FANZA/none/5d-00,rbk00075,RBK-075,match,rbk075
+FANZA/none/5d-00,arm00957,ARM-957,match,arm957dod arm957bod arm957
+FANZA/none/5d-00,rvg00205,RVG-205,match,rvg205
+FANZA/none/5d-00,digi00247,DIGI-247,no_dvd,
+FANZA/none/5d-00,smok00012,SMOK-012,match,7smok012 smok012
+FANZA/none/5d-00,gajk00011,GAJK-011,match,7gajk011 gajk011dod gajk011bod gajk011
+FANZA/none/5d-00,genm00078,GENM-078,match,7genm078 genm078dod genm078
+FANZA/none/5d-00,oksn00316,OKSN-316,match,oksn316dod oksn316
+FANZA/none/5d-00,mide00947,MIDE-947,match,mide947
+FANZA/none/5d-00,kymi00036,KYMI-036,match,7kymi036 kymi036dod kymi036
+FANZA/none/5d-00,lulu00423,LULU-423,match,lulu423
+FANZA/none/5d-00,ftid00014,FTID-014,no_dvd,
+FANZA/none/5d-00,crvr00336,CRVR-336,no_dvd,
+FANZA/none/5d-00,masm00001,MASM-001,no_dvd,
+FANZA/none/5d-00,ure00123,URE-123,match,ure123
+FANZA/none/5d-00,bobb00367,BOBB-367,match,bobb367dod bobb367
+FANZA/none/5d-00,mibb00054,MIBB-054,match,mibb054
+FANZA/none/5d-00,bqnc00003,BQNC-003,no_dvd,
+FANZA/none/5d-00,bst00030,BST-030,match,bst030dod bst030
+FANZA/none/5d-00,nkhb00018,NKHB-018,match,nkhb018dod nkhb018
+FANZA/none/5d-00,ddhh00032,DDHH-032,match,ddhh032dod ddhh032
+FANZA/none/5d-00,jknk00146,JKNK-146,match,gkjknk146 jknk146dod jknk146
+FANZA/none/5d-00,hery00147,HERY-147,match,hery147
+FANZA/none/5d-00,hhf00050,HHF-050,match,hhf050
+FANZA/none/5d-00,jdbt00004,JDBT-004,match,jdbt004
+FANZA/none/5d-00,suji00275,SUJI-275,no_dvd,
+FANZA/none/5d-00,efdm00144,EFDM-144,match,efdm144
+FANZA/none/5d-00,win00003,WIN-003,no_dvd,
+FANZA/none/5d-00,nkovr00008,NKOVR-008,no_dvd,
+FANZA/none/5d-00,babm00015,BABM-015,match,babm015dod babm015
+FANZA/none/5d-00,tanp00050,TANP-050,match,tanp050
+FANZA/none/5d-00,jmty00045,JMTY-045,match,jmty045
+FANZA/none/5d-00,btis00120,BTIS-120,match,7btis120 btis120
+FANZA/none/5d-00,prmj00250,PRMJ-250,match,prmj250
+FANZA/none/5d-00,kiwvro00002,KIWVRO-002,no_dvd,
+FANZA/none/5d-00,aiddt00249,AIDDT-249,mismatch,ddt249dod ddt249
+FANZA/none/5d-00,vhdx00011,VHDX-011,no_dvd,
+FANZA/none/5d-00,nnpj00577,NNPJ-577,match,nnpj577
+FANZA/none/5d-00,jue00016,JUE-016,match,7jue016 jue016dod jue016bod jue016
+FANZA/none/5d-00,cjob00119,CJOB-119,match,cjob119
+FANZA/none/5d-00,halef00001,HALEF-001,no_dvd,
+FANZA/none/5d-00,kibd00339,KIBD-339,match,kibd339
+FANZA/none/5d-00,achj00009,ACHJ-009,match,achj009
+FANZA/none/5d-00,dftr00271,DFTR-271,match,dftr271
+FANZA/none/5d-00,tcdf00017,TCDF-017,match,tcdf017
+FANZA/none/5d-00,ddt00673,DDT-673,match,ddt673
+FANZA/none/5d-00,prin00055,PRIN-055,match,prin055
+FANZA/none/5d-00,nima00044,NIMA-044,no_dvd,
+FANZA/none/5d-00,fcvr00050,FCVR-050,mismatch,fpre148
+FANZA/none/5d-00,dsvr00047,DSVR-047,no_dvd,
+FANZA/none/5d-00,ipok00003,IPOK-003,match,ipok003 9ipok003
+FANZA/none/5d-00,juju00332,JUJU-332,no_dvd,
+FANZA/none/5d-00,npjh00002,NPJH-002,no_dvd,
+FANZA/none/5d-00,veq00272,VEQ-272,match,veq272
+FANZA/none/5d-00,shkd00928,SHKD-928,match,shkd928
+FANZA/none/5d-00,mltn00003,MLTN-003,no_dvd,
+FANZA/none/5d-00,vod00021,VOD-021,no_dvd,
+FANZA/none/5d-00,prst00024,PRST-024,match,prst024
+FANZA/none/5d-00,sinn00042,SINN-042,no_dvd,
+FANZA/none/5d-00,hpet00020,HPET-020,match,hpet020
+FANZA/none/5d-00,tpin00036,TPIN-036,match,7tpin036 tpin036dod tpin036
+FANZA/none/5d-00,gmsp00009,GMSP-009,no_dvd,
+FANZA/none/5d-00,fwtr00001,FWTR-001,no_dvd,
+FANZA/none/5d-00,ymrk00039,YMRK-039,no_dvd,
+FANZA/none/5d-00,tanf00040,TANF-040,match,tanf040
+FANZA/none/5d-00,juny00106,JUNY-106,match,juny106
+FANZA/none/5d-00,avsw00076,AVSW-076,match,avsw076
+FANZA/none/5d-00,akid00114,AKID-114,match,akid114
+FANZA/none/5d-00,dgtcd00274,DGTCD-274,no_dvd,
+FANZA/none/5d-00,gqhb00014,GQHB-014,no_dvd,
+FANZA/none/5d-00,madm00176,MADM-176,match,7madm176 madm176dod madm176
+FANZA/none/5d-00,aqust00002,AQUST-002,no_dvd,
+FANZA/none/5d-00,onsg00042,ONSG-042,match,7onsg042 onsg042
+FANZA/none/5d-00,anx00156,ANX-156,match,7anx156 anx156
+FANZA/none/5d-00,ajvrbx00008,AJVRBX-008,no_dvd,
+FANZA/none/5d-00,embz00325,EMBZ-325,match,pbembz325 embz325
+FANZA/none/5d-00,bbss00080,BBSS-080,match,bbss080
+FANZA/none/5d-00,jqre00023,JQRE-023,mismatch,jusd257
+FANZA/none/5d-00,gylg00003,GYLG-003,match,gylg003dod gylg003
+FANZA/none/5d-00,bacj00189,BACJ-189,match,bacj189
+FANZA/none/5d-00,ntrh00015,NTRH-015,match,ntrh015
+FANZA/none/5d-00,juta00140,JUTA-140,match,7juta140 juta140dod juta140
+FANZA/none/5d-00,katu00134,KATU-134,match,katu134
+FANZA/none/5d-00,apgh00023,APGH-023,match,apgh023dod apgh023
+FANZA/none/5d-00,bagr00090,BAGR-090,match,bagr090
+FANZA/none/5d-00,aidvdps00324,AIDVDPS-324,mismatch,dvdps324
+FANZA/none/5d-00,yrnknkjsero00397,YRNKNKJSERO-397,no_dvd,
+FANZA/none/5d-00,lzdm00046,LZDM-046,match,7lzdm046 lzdm046
+FANZA/none/5d-00,npl00016,NPL-016,no_dvd,
+FANZA/none/5d-00,mtgd00001,MTGD-001,match,mtgd001
+FANZA/none/5d-00,jsop00024,JSOP-024,match,7jsop024 jsop024dod jsop024bod jsop024
+FANZA/none/5d-00,mngs00065,MNGS-065,match,mngs065 mngs065bod
+FANZA/none/5d-00,gma00017,GMA-017,match,7gma017 gma017dod gma017bod gma017
+FANZA/none/5d-00,brek00003,BREK-003,match,7brek003 brek003dod brek003bod brek003
+FANZA/none/5d-00,kagn00015,KAGN-015,match,7kagn015 kagn015dod kagn015
+FANZA/none/5d-00,cspl00001,CSPL-001,no_dvd,
+FANZA/none/5d-00,nykd00143,NYKD-143,match,nykd143
+FANZA/none/5d-00,moil00003,MOIL-003,match,moil003
+FANZA/none/5d-00,halt00005,HALT-005,match,7halt005 halt005
+FANZA/none/5d-00,hbla00007,HBLA-007,match,hbla007
+FANZA/none/5d-00,bgny00003,BGNY-003,match,bgny003
+FANZA/none/5d-00,atkd00386,ATKD-386,match,atkd386
+FANZA/none/5d-00,herk00010,HERK-010,match,herk010dod herk010
+FANZA/none/5d-00,cosx00069,COSX-069,no_dvd,
+FANZA/none/5d-00,abfk00004,ABFK-004,no_dvd,
+FANZA/none/5d-00,bda00197,BDA-197,match,bda197
+FANZA/none/5d-00,supa00601,SUPA-601,match,supa601sodod supa601
+FANZA/none/5d-00,naiad00007,NAIAD-007,match,naiad007
+FANZA/none/5d-00,bijc00020,BIJC-020,match,bijc020dod bijc020
+FANZA/none/5d-00,hntrz00004,HNTRZ-004,match,hntrz004
+FANZA/none/5d-00,oavr00013,OAVR-013,no_dvd,
+FANZA/none/5d-00,ktkn00010,KTKN-010,match,ktkn010
+FANZA/none/5d-00,davk00095,DAVK-095,match,davk095
+FANZA/none/5d-00,cmv00207,CMV-207,match,cmv207
+FANZA/none/5d-00,aukg00638,AUKG-638,no_dvd,
+FANZA/none/5d-00,jkna00028,JKNA-028,match,jkna028
+FANZA/none/5d-00,rpda00001,RPDA-001,no_dvd,
+FANZA/none/5d-00,ffm00013,FFM-013,no_dvd,
+FANZA/none/5d-00,fuks00003,FUKS-003,no_dvd,
+FANZA/none/5d-00,cehd00029,CEHD-029,match,cehd029dod cehd029
+FANZA/none/5d-00,yami00102,YAMI-102,match,yami102
+FANZA/none/5d-00,dbnk00012,DBNK-012,match,dbnk012
+FANZA/none/5d-00,ktsg00012,KTSG-012,match,7ktsg012 ktsg012
+FANZA/none/5d-00,pkpr00015,PKPR-015,match,7pkpr015 pkpr015bod pkpr015
+FANZA/none/5d-00,mnse00017,MNSE-017,no_dvd,
+FANZA/none/5d-00,mmus00063,MMUS-063,match,mmus063
+FANZA/none/5d-00,ovg00187,OVG-187,match,ovg187sodod ovg187
+FANZA/num/5d-00,47qx00033,QX-033,match,47qx00033dod
+FANZA/num/5d-00,1okl00012,OKL-012,match,1okl012
+FANZA/num/5d-00,1noskn00067,NOSKN-067,no_dvd,
+FANZA/num/5d-00,2ecb00170,ECB-170,match,2ecb170
+FANZA/num/5d-00,55tmavr00199,TMAVR-199,no_dvd,
+FANZA/num/5d-00,1wawa00039,WAWA-039,match,1wawa039
+FANZA/num/5d-00,59dht00674,DHT-674,no_dvd,
+FANZA/num/5d-00,1stcv00482,STCV-482,no_dvd,
+FANZA/num/5d-00,1akdl00221,AKDL-221,no_dvd,
+FANZA/num/5d-00,12tue00146,TUE-146,match,12tue146
+FANZA/num/5d-00,181dse00743,DSE-743,no_dvd,
+FANZA/num/5d-00,5561shmo00209,SHMO-209,match,n_650shmo209
+FANZA/num/5d-00,433gun00896,GUN-896,match,433gun896
+FANZA/num/5d-00,1start00548,START-548,match,1start548
+FANZA/num/5d-00,57jksr00530,JKSR-530,match,57jksr530
+FANZA/num/5d-00,406mmraa00351,MMRAA-351,no_dvd,
+FANZA/num/5d-00,1totte00214,TOTTE-214,no_dvd,
+FANZA/num/5d-00,1king00359,KING-359,no_dvd,
+FANZA/num/5d-00,1nyh00233,NYH-233,no_dvd,
+FANZA/num/5d-00,1sbp00445,SBP-445,no_dvd,
+FANZA/num/5d-00,5561edct00023,EDCT-023,no_dvd,
+FANZA/num/5d-00,5561rsps00021,RSPS-021,no_dvd,
+FANZA/num/5d-00,59hez00635,HEZ-635,no_dvd,
+FANZA/num/5d-00,57mcsr00445,MCSR-445,match,57mcsr445
+FANZA/num/5d-00,1nhdtc00074,NHDTC-074,match,1nhdtc074
+FANZA/num/5d-00,42er00126,ER-126,no_dvd,
+FANZA/num/5d-00,1hbad00673,HBAD-673,no_dvd,
+FANZA/num/5d-00,1fthtd00093,FTHTD-093,match,1fthtd093
+FANZA/num/5d-00,57sgsr00348,SGSR-348,match,57sgsr348
+FANZA/num/5d-00,48mdvhj00053,MDVHJ-053,match,48mdvhj053
+FANZA/num/5d-00,1stars00838,STARS-838,match,1stars838
+FANZA/num/5d-00,1ienf00436,IENF-436,match,1ienf436
+FANZA/num/5d-00,13gvh00225,GVH-225,match,gvh225
+FANZA/num/5d-00,55sait00028,SAIT-028,match,55sait028
+FANZA/num/5d-00,540yst00273,YST-273,match,540yst273
+FANZA/num/5d-00,118mbm00280,MBM-280,no_dvd,
+FANZA/num/5d-00,1ftht00225,FTHT-225,no_dvd,
+FANZA/num/5d-00,1fsdss00986,FSDSS-986,match,1fsdss986
+FANZA/num/5d-00,406maraa00275,MARAA-275,no_dvd,
+FANZA/num/5d-00,1nhdtb00593,NHDTB-593,match,1nhdtb593
+FANZA/num/5d-00,1mgnl00151,MGNL-151,no_dvd,
+FANZA/num/5d-00,47rt00016,RT-016,match,47rt00016dod
+FANZA/num/5d-00,5389prian00039,PRIAN-039,no_dvd,
+FANZA/num/5d-00,1kmhrs00053,KMHRS-053,match,1kmhrs053
+FANZA/num/5d-00,118gnab00048,GNAB-048,match,118gnab048
+FANZA/num/5d-00,1mfth00008,MFTH-008,no_dvd,
+FANZA/num/5d-00,24reksd00015,REKSD-015,no_dvd,
+FANZA/num/5d-00,433neo00905,NEO-905,match,433neo905
+FANZA/num/5d-00,1sdjs00209,SDJS-209,match,1sdjs209
+FANZA/num/5d-00,84vrkm00098,VRKM-098,no_dvd,
+FANZA/num/5d-00,1ienfh00067,IENFH-067,no_dvd,
+FANZA/num/5d-00,1sgki00090,SGKI-090,match,1sgki090
+FANZA/num/5d-00,5561maen00020,MAEN-020,match,n_650maen0020
+FANZA/num/5d-00,47kt00182,KT-182,no_dvd,
+FANZA/num/5d-00,1votan00002,VOTAN-002,no_dvd,
+FANZA/num/5d-00,1ksfn00004,KSFN-004,no_dvd,
+FANZA/num/5d-00,406mbraa00321,MBRAA-321,no_dvd,
+FANZA/num/5d-00,180artv00077,ARTV-077,no_dvd,
+FANZA/num/5d-00,1svdvd00916,SVDVD-916,no_dvd,
+FANZA/num/5d-00,5561lvid00024,LVID-024,match,n_650lvid0024
+FANZA/num/5d-00,36drop00069,DROP-069,match,h_1398drop069 h_139drop069bod h_139drop069
+FANZA/num/5d-00,180advsr00185,ADVSR-185,no_dvd,
+FANZA/num/5d-00,5433pagl00001,PAGL-001,match,n_863pagl001b n_863pagl001
+FANZA/num/5d-00,1hsdab00003,HSDAB-003,no_dvd,
+FANZA/num/5d-00,1fns00221,FNS-221,match,1fns221
+FANZA/num/5d-00,57itsx00004,ITSX-004,no_dvd,
+FANZA/num/5d-00,406mbrab00038,MBRAB-038,no_dvd,
+FANZA/num/5d-00,125umd00865,UMD-865,match,125umd865
+FANZA/num/5d-00,1okk00026,OKK-026,match,1okk026
+FANZA/num/5d-00,5533ftbd00064,FTBD-064,no_dvd,
+FANZA/num/5d-00,5642neob00031,NEOB-031,match,41neob0031
+FANZA/num/5d-00,1dldss00346,DLDSS-346,match,1dldss346
+FANZA/num/5d-00,1sdab00304,SDAB-304,match,1sdab304
+FANZA/num/5d-00,1shyn00186,SHYN-186,no_dvd,
+FANZA/num/5d-00,1silk00193,SILK-193,match,1silk193
+FANZA/num/5d-00,57bdsr00469,BDSR-469,match,57bdsr469
+FANZA/num/5d-00,1mgold00028,MGOLD-028,match,1mgold028
+FANZA/num/5d-00,1umt00006,UMT-006,no_dvd,
+FANZA/num/5d-00,18mght00280,MGHT-280,match,mght280
+FANZA/num/5d-00,52jd00009,JD-009,match,52jd00009bod
+FANZA/num/5d-00,1dandy00780,DANDY-780,match,1dandy780
+FANZA/num/5d-00,1ofsd00050,OFSD-050,match,1ofsd050
+FANZA/num/5d-00,1asex00008,ASEX-008,match,1asex008
+FANZA/num/5d-00,1silks00111,SILKS-111,no_dvd,
+FANZA/num/5d-00,1silkc00216,SILKC-216,no_dvd,
+FANZA/num/5d-00,36doks00557,DOKS-557,match,h_1398doks557 h_139doks557bod h_139doks557
+FANZA/num/5d-00,1shh00031,SHH-031,no_dvd,
+FANZA/num/5d-00,5561ftsh00011,FTSH-011,no_dvd,
+FANZA/num/5d-00,42sas00041,SAS-041,no_dvd,
+FANZA/num/5d-00,1joy00007,JOY-007,no_dvd,
+FANZA/num/5d-00,1svomn00160,SVOMN-160,match,1svomn160
+FANZA/num/5d-00,1mist00462,MIST-462,match,1mist462
+FANZA/num/5d-00,1sdnm00361,SDNM-361,match,1sdnm361
+FANZA/num/5d-00,5561ghtk00003,GHTK-003,match,n_650ghtk0003
+FANZA/num/5d-00,1okp00081,OKP-081,match,1okp081
+FANZA/num/5d-00,5561edgs00016,EDGS-016,no_dvd,
+FANZA/num/5d-00,57hust00904,HUST-904,no_dvd,
+FANZA/num/5d-00,1ftk00020,FTK-020,no_dvd,
+FANZA/num/5d-00,1oks00146,OKS-146,no_dvd,
+FANZA/num/5d-00,47kk00007,KK-007,match,47kk00007dod
+FANZA/num/5d-00,433rai00030,RAI-030,no_dvd,
+FANZA/num/5d-00,436gcp00001,GCP-001,no_dvd,
+FANZA/num/5d-00,86axdvd00347,AXDVD-347,no_dvd,
+FANZA/num/5d-00,1boko00021,BOKO-021,no_dvd,
+FANZA/num/5d-00,5642cjl00013,CJL-013,no_dvd,
+FANZA/num/5d-00,1drpt00091,DRPT-091,match,1drpt091
+FANZA/num/5d-00,42sp00375,SP-375,no_dvd,
+FANZA/num/5d-00,1kano00052,KANO-052,match,1kano052
+FANZA/num/5d-00,5561zkma00008,ZKMA-008,no_dvd,
+FANZA/num/5d-00,1iesp00734,IESP-734,match,1iesp734
+FANZA/num/5d-00,1sdde00677,SDDE-677,no_dvd,
+FANZA/num/5d-00,78hhh00357,HHH-357,match,h_1059hhh357
+FANZA/num/5d-00,1vobb00054,VOBB-054,no_dvd,
+FANZA/num/5d-00,1jera00016,JERA-016,match,1jera016
+FANZA/num/5d-00,12scr00261,SCR-261,match,12scr261
+FANZA/num/5d-00,24aimtd00027,AIMTD-027,no_dvd,
+FANZA/num/5d-00,24ped00012,PED-012,match,24ped012 24ped00012bod
+FANZA/num/5d-00,1svcao00010,SVCAO-010,match,1svcao010
+FANZA/num/5d-00,47sh00025,SH-025,match,47sh00025dod
+FANZA/num/5d-00,1sw00881,SW-881,match,1sw881
+FANZA/num/5d-00,1kire00052,KIRE-052,no_dvd,
+FANZA/num/5d-00,1rctd00723,RCTD-723,match,1rctd723
+FANZA/num/5d-00,2wkd00038,WKD-038,no_dvd,
+FANZA/num/5d-00,57bdst00056,BDST-056,mismatch,h_1757olm170b
+FANZA/num/5d-00,1zozo00110,ZOZO-110,no_dvd,
+FANZA/num/5d-00,1nhvr00221,NHVR-221,no_dvd,
+FANZA/num/5d-00,2regod00258,REGOD-258,no_dvd,
+FANZA/num/5d-00,1namh00071,NAMH-071,match,1namh071
+FANZA/num/5d-00,1piyo00172,PIYO-172,match,1piyo172
+FANZA/num/5d-00,100yen00138,YEN-138,no_dvd,
+FANZA/num/5d-00,100tv00562,TV-562,no_dvd,
+FANZA/num/5d-00,2ekbe00004,EKBE-004,match,2ekbe004
+FANZA/num/5d-00,1svvrt00001,SVVRT-001,match,1svvrt001
+FANZA/num/5d-00,1vaiav00004,VAIAV-004,match,1vaiav004
+FANZA/num/5d-00,1hawa00372,HAWA-372,match,1hawa372
+FANZA/num/5d-00,149aias00712,AIAS-712,no_dvd,
+FANZA/num/5d-00,24reufd00007,REUFD-007,mismatch,24ufd007dod 24ufd007
+FANZA/num/5d-00,36dsjh00015,DSJH-015,match,h_139dsjh015
+FANZA/num/5d-00,36dmow00217,DMOW-217,match,h_1398dmow217 h_139dmow217
+FANZA/num/5d-00,1paioh00002,PAIOH-002,match,1paioh002
+FANZA/num/5d-00,1vrsl00011,VRSL-011,no_dvd,
+FANZA/num/5d-00,47jf00284,JF-284,no_dvd,
+FANZA/num/5d-00,1tldc00038,TLDC-038,no_dvd,
+FANZA/num/5d-00,42vr00111,VR-111,no_dvd,
+FANZA/num/5d-00,162lbdd00008,LBDD-008,no_dvd,
+FANZA/num/5d-00,1fcdss00067,FCDSS-067,match,1fcdss067
+FANZA/num/5d-00,1koja00061,KOJA-061,no_dvd,
+FANZA/num/5d-00,5531id00009,ID-009,match,5531id009
+FANZA/num/5d-00,36dkwt00012,DKWT-012,match,h_1398dkwt012 h_139dkwt012bod h_139dkwt012
+FANZA/num/5d-00,24isrd00001,ISRD-001,match,24isrd001
+FANZA/num/5d-00,1sdam00131,SDAM-131,match,1sdam131
+FANZA/num/5d-00,2wzen00080,WZEN-080,match,2wzen080bod 2wzen080
+FANZA/num/5d-00,301fuka00001,FUKA-001,no_dvd,
+FANZA/num/5d-00,5050mbrba00136,MBRBA-136,no_dvd,
+FANZA/num/5d-00,5642hodv00139,HODV-139,match,41hodv00139
+FANZA/num/5d-00,1bkynb00028,BKYNB-028,match,1bkynb028
+FANZA/num/5d-00,5642reumc00024,REUMC-024,no_dvd,
+FANZA/num/5d-00,172xrw00965,XRW-965,match,xrw965
+FANZA/num/5d-00,5642bndv00320,BNDV-320,match,58bndv00320
+FANZA/num/5d-00,1silkbt00031,SILKBT-031,no_dvd,
+FANZA/num/5d-00,24aiqbd00019,AIQBD-019,mismatch,24qbd019dod 24qbd019
+FANZA/num/5d-00,24dtsl00132,DTSL-132,no_dvd,
+FANZA/num/5d-00,5642repjl00010,REPJL-010,no_dvd,
+FANZA/num/5d-00,1mtall00015,MTALL-015,match,1mtall015
+FANZA/num/5d-00,5642rectf00008,RECTF-008,no_dvd,
+FANZA/num/5d-00,1hnamh00025,HNAMH-025,no_dvd,
+FANZA/num/5d-00,42vo00121,VO-121,no_dvd,
+FANZA/num/5d-00,5561hsol00008,HSOL-008,no_dvd,
+FANZA/num/5d-00,12bur00608,BUR-608,match,12bur608
+FANZA/num/5d-00,1hsdam00028,HSDAM-028,no_dvd,
+FANZA/num/5d-00,5670primer00023,PRIMER-023,no_dvd,
+FANZA/num/5d-00,57smdy00081,SMDY-081,no_dvd,
+FANZA/num/5d-00,59ghz00040,GHZ-040,match,59ghz040
+FANZA/num/5d-00,1nph00255,NPH-255,no_dvd,
+FANZA/num/5d-00,24aivdd00008,AIVDD-008,no_dvd,
+FANZA/num/5d-00,1sdth00005,SDTH-005,match,1sdth005
+FANZA/num/5d-00,1moon00040,MOON-040,no_dvd,
+FANZA/num/5d-00,1vrnc00016,VRNC-016,no_dvd,
+FANZA/num/5d-00,84exvr00407,EXVR-407,no_dvd,
+FANZA/num/5d-00,1tenc00002,TENC-002,no_dvd,
+FANZA/num/5d-00,47ss00001,SS-001,match,47ss00001dod
+FANZA/num/5d-00,1stcvs00012,STCVS-012,no_dvd,
+FANZA/num/5d-00,1sdmm00108,SDMM-108,match,1sdmm108
+FANZA/num/5d-00,13dsvr00845,DSVR-845,no_dvd,
+FANZA/num/5d-00,1sbgvr00011,SBGVR-011,no_dvd,
+FANZA/num/5d-00,2wfr00032,WFR-032,match,2wfr032
+FANZA/num/5d-00,47ar00006,AR-006,match,47ar00006dod
+FANZA/num/5d-00,12imo00024,IMO-024,no_dvd,
+FANZA/num/5d-00,1mxt00028,MXT-028,match,1mxt028
+FANZA/num/5d-00,171lhtd00029,LHTD-029,no_dvd,
+FANZA/num/5d-00,2ekw00070,EKW-070,match,2ekw070
+FANZA/num/5d-00,1ftav00007,FTAV-007,match,1ftav007
+FANZA/num/5d-00,49mase00012,MASE-012,no_dvd,
+FANZA/num/5d-00,5561sgkt00002,SGKT-002,no_dvd,
+FANZA/num/5d-00,1wo00023,WO-023,match,1wo023
+FANZA/num/5d-00,1okb00185,OKB-185,match,1okb185
+FANZA/num/5d-00,1nsbb00016,NSBB-016,no_dvd,
+FANZA/num/5d-00,24vdd00202,VDD-202,match,24vdd202bod 24vdd202
+FANZA/num/5d-00,1ozk00002,OZK-002,no_dvd,
+FANZA/num/5d-00,47ff00021,FF-021,match,47ff00021dod
+FANZA/num/5d-00,1svfla00010,SVFLA-010,match,1svfla010
+FANZA/num/5d-00,1svsha00031,SVSHA-031,match,1svsha031
+FANZA/num/5d-00,1svgal00016,SVGAL-016,match,1svgal016
+FANZA/num/5d-00,1urkn00501,URKN-501,no_dvd,
+FANZA/num/5d-00,1gs00430,GS-430,match,1gs430
+FANZA/num/5d-00,1mft00018,MFT-018,no_dvd,
+FANZA/num/5d-00,47yl00027,YL-027,match,47yl00027dod
+FANZA/num/5d-00,1mmgh00295,MMGH-295,no_dvd,
+FANZA/num/5d-00,57husr00273,HUSR-273,match,57husr273
+FANZA/num/5d-00,1nhtj00001,NHTJ-001,match,1nhtj001
+FANZA/num/5d-00,1iesm00075,IESM-075,match,1iesm075
+FANZA/num/5d-00,84mkmp00388,MKMP-388,match,mkmp388
+FANZA/num/5d-00,1shn00066,SHN-066,no_dvd,
+FANZA/num/5d-00,24nhd00009,NHD-009,match,24nhd009bod 24nhd009
+FANZA/num/5d-00,1suwk00020,SUWK-020,match,1suwk020
+FANZA/num/5d-00,1fsvss00014,FSVSS-014,no_dvd,
+FANZA/num/5d-00,5561fgmt00024,FGMT-024,match,n_650fgmt0024
+FANZA/num/5d-00,1mfod00009,MFOD-009,match,1mfod009
+FANZA/num/5d-00,1sdmu00982,SDMU-982,match,1sdmu982
+FANZA/num/5d-00,36dhld00016,DHLD-016,no_dvd,
+FANZA/num/5d-00,46rgd00255,RGD-255,match,46rgd255dod 46rgd255
+FANZA/num/5d-00,1ikuna00012,IKUNA-012,no_dvd,
+FANZA/num/5d-00,1sdmua00002,SDMUA-002,match,1sdmua002
+FANZA/num/5d-00,57bdsx00025,BDSX-025,no_dvd,
+FANZA/num/5d-00,48rdvhj00128,RDVHJ-128,match,48rdvhj128
+FANZA/num/5d-00,24ainod00010,AINOD-010,no_dvd,
+FANZA/num/5d-00,5433sxar00016,SXAR-016,no_dvd,
+FANZA/num/5d-00,1mtata00004,MTATA-004,match,1mtata004
+FANZA/num/5d-00,118gzap00038,GZAP-038,match,118gzap038
+FANZA/num/5d-00,5561prbr00030,PRBR-030,match,n_650prbr0030
+FANZA/num/5d-00,1sdmf00034,SDMF-034,match,1sdmf034
+FANZA/num/5d-00,1seven00007,SEVEN-007,no_dvd,
+FANZA/num/5d-00,57mcsx00008,MCSX-008,no_dvd,
+FANZA/num/5d-00,5642rehysd00035,REHYSD-035,mismatch,41hysd00035
+FANZA/num/5d-00,1kkbt00004,KKBT-004,match,1kkbt004
+FANZA/num/5d-00,1aege00006,AEGE-006,match,1aege006
+FANZA/num/5d-00,540rekgd00014,REKGD-014,no_dvd,
+FANZA/num/5d-00,71gas00512,GAS-512,match,71gas512
+FANZA/num/5d-00,540resgr00001,RESGR-001,mismatch,540sgr01dod 540sgr01
+FANZA/num/5d-00,5433cbsv00017,CBSV-017,match,n_863cbsv017
+FANZA/num/5d-00,2rewsd00005,REWSD-005,no_dvd,
+FANZA/num/5d-00,1svbgr00004,SVBGR-004,match,1svbgr004
+FANZA/num/5d-00,1miha00055,MIHA-055,no_dvd,
+FANZA/num/5d-00,5642rezb00015,REZB-015,no_dvd,
+FANZA/num/5d-00,1silku00015,SILKU-015,no_dvd,
+FANZA/num/5d-00,5561adtn00005,ADTN-005,no_dvd,
+FANZA/num/5d-00,1mfo00058,MFO-058,no_dvd,
+FANZA/num/5d-00,5642howy00008,HOWY-008,match,41howy00008
+FANZA/num/5d-00,55davk00068,DAVK-068,no_dvd,
+FANZA/num/5d-00,24gtd00001,GTD-001,match,24gtd001bod 24gtd001
+FANZA/num/5d-00,5561yurd00042,YURD-042,no_dvd,
+FANZA/num/5d-00,1mogi00087,MOGI-087,match,1mogi087
+FANZA/num/5d-00,24frd00005,FRD-005,match,24frd005
+FANZA/num/5d-00,86avdvd00436,AVDVD-436,no_dvd,
+FANZA/num/5d-00,118kum00013,KUM-013,match,118kum013
+FANZA/num/5d-00,5561wdcd00002,WDCD-002,match,n_650wdcd0002
+FANZA/num/5d-00,5561hgmj00013,HGMJ-013,no_dvd,
+FANZA/num/5d-00,13rvg00140,RVG-140,match,rvg140
+FANZA/num/5d-00,12sis00127,SIS-127,match,12sis127
+FANZA/num/5d-00,2dfdm00044,DFDM-044,match,2dfdm044bod 2dfdm044
+FANZA/num/5d-00,1yari00005,YARI-005,match,1yari005
+FANZA/num/5d-00,1okx00016,OKX-016,no_dvd,
+FANZA/num/5d-00,2dfe00084,DFE-084,match,2dfe084bod 2dfe084
+FANZA/num/5d-00,1sply00011,SPLY-011,match,1sply011
+FANZA/num/5d-00,1lkb00151,LKB-151,no_dvd,
+FANZA/num/5d-00,1svmgm00011,SVMGM-011,match,1svmgm011
+FANZA/num/5d-00,436ga00340,GA-340,match,4368ga340 436ga340
+FANZA/num/5d-00,24dtvr00040,DTVR-040,no_dvd,
+FANZA/num/5d-00,1nnp00044,NNP-044,no_dvd,
+FANZA/num/5d-00,5561orst00436,ORST-436,no_dvd,
+FANZA/num/5d-00,24fod00001,FOD-001,match,24fod003 24fod001
+FANZA/num/5d-00,1setm00007,SETM-007,no_dvd,
+FANZA/num/5d-00,181dik00005,DIK-005,match,181dik005dod 181dik005
+FANZA/num/5d-00,55rbtm00001,RBTM-001,no_dvd,
+FANZA/num/5d-00,5561incs00021,INCS-021,match,n_650incs0021
+FANZA/num/5d-00,1namhvr00002,NAMHVR-002,no_dvd,
+FANZA/num/5d-00,5433btha00109,BTHA-109,no_dvd,
+FANZA/num/5d-00,540rewnd00079,REWND-079,mismatch,540wnd079dod
+FANZA/num/5d-00,5050mbrbn00067,MBRBN-067,no_dvd,
+FANZA/num/5d-00,24remtd00023,REMTD-023,no_dvd,
+FANZA/num/5d-00,2aifxd00022,AIFXD-022,no_dvd,
+FANZA/num/5d-00,1scbb00028,SCBB-028,no_dvd,
+FANZA/num/5d-00,24fkbd00008,FKBD-008,no_dvd,
+FANZA/num/5d-00,1oky00007,OKY-007,match,1oky007
+FANZA/num/5d-00,1hame00020,HAME-020,no_dvd,
+FANZA/num/5d-00,5561htma00005,HTMA-005,match,n_650htma0005
+FANZA/num/5d-00,1okyh00077,OKYH-077,no_dvd,
+FANZA/num/5d-00,1ftkd00032,FTKD-032,match,1ftkd032
+FANZA/num/5d-00,5561flvr00004,FLVR-004,match,n_650flvr0004
+FANZA/num/5d-00,24revdd00049,REVDD-049,no_dvd,
+FANZA/num/5d-00,118mgt00136,MGT-136,no_dvd,
+FANZA/num/5d-00,1sdfk00045,SDFK-045,no_dvd,
+FANZA/num/5d-00,2emsk00013,EMSK-013,match,2emsk013
+FANZA/num/5d-00,24bld00008,BLD-008,match,24bld008bod 24bld008
+FANZA/num/5d-00,504faib00004,FAIB-004,no_dvd,
+FANZA/num/5d-00,433rop00019,ROP-019,no_dvd,
+FANZA/num/5d-00,5642rehjc00017,REHJC-017,no_dvd,
+FANZA/num/5d-00,5389nnssa00019,NNSSA-019,no_dvd,
+FANZA/num/5d-00,2rewss00004,REWSS-004,mismatch,2wss004dod 2wss004
+FANZA/num/5d-00,1sdhs00040,SDHS-040,no_dvd,
+FANZA/num/5d-00,5601bfaz00033,BFAZ-033,no_dvd,
+FANZA/num/5d-00,84okax00702,OKAX-702,match,7okax702 okax702
+FANZA/num/5d-00,1msfh00066,MSFH-066,no_dvd,
+FANZA/num/5d-00,24aighd00004,AIGHD-004,no_dvd,
+FANZA/num/5d-00,2ekai00023,EKAI-023,match,2ekai023bod 2ekai023
+FANZA/num/5d-00,2ckw00001,CKW-001,match,2ckw001bod 2ckw001
+FANZA/num/5d-00,540repol00001,REPOL-001,mismatch,540pol01dod 540pol01
+FANZA/num/5d-00,55fays00002,FAYS-002,no_dvd,
+FANZA/num/5d-00,57itsr00141,ITSR-141,no_dvd,
+FANZA/num/5d-00,301aims00027,AIMS-027,no_dvd,
+FANZA/num/5d-00,5561vntg00039,VNTG-039,no_dvd,
+FANZA/num/5d-00,1dandan00010,DANDAN-010,no_dvd,
+FANZA/num/5d-00,5642wremsv00007,WREMSV-007,no_dvd,
+FANZA/num/5d-00,504rbib00001,RBIB-001,no_dvd,
+FANZA/num/5d-00,5561holy00015,HOLY-015,match,n_650holy0015
+FANZA/num/5d-00,57jksx00011,JKSX-011,no_dvd,
+FANZA/num/5d-00,42as00156,AS-156,no_dvd,
+FANZA/num/5d-00,1jkp00075,JKP-075,no_dvd,
+FANZA/num/5d-00,1kuse00027,KUSE-027,no_dvd,
+FANZA/num/5d-00,1mtvr00054,MTVR-054,no_dvd,
+FANZA/num/5d-00,57eiki00102,EIKI-102,no_dvd,
+FANZA/num/5d-00,5561brth00029,BRTH-029,match,n_650brth0029
+FANZA/num/5d-00,1tupp00010,TUPP-010,no_dvd,
+FANZA/num/5d-00,1okc00015,OKC-015,mismatch,1okcd015
+FANZA/num/5d-00,1inbb00001,INBB-001,no_dvd,
+FANZA/num/5d-00,1murikuri00008,MURIKURI-008,match,1murikuri008
+FANZA/num/5d-00,57mdbm00030,MDBM-030,no_dvd,
+FANZA/num/5d-00,24cad00032,CAD-032,match,24cad032
+FANZA/num/5d-00,2egkd00002,EGKD-002,match,2egkd002
+FANZA/num/5d-00,1aiav00006,AIAV-006,match,1aiav006 1aiav005
+FANZA/num/5d-00,5642rebjk00006,REBJK-006,no_dvd,
+FANZA/num/5d-00,2recwm00035,RECWM-035,mismatch,2cwm035dod 2cwm035
+FANZA/num/5d-00,36dksb00109,DKSB-109,match,h_1398dksb109 h_139dksb109
+FANZA/num/5d-00,5642bnk00034,BNK-034,no_dvd,
+FANZA/num/5d-00,2wpvr00227,WPVR-227,no_dvd,
+FANZA/num/5d-00,1ang00009,ANG-009,match,1ang009
+FANZA/num/5d-00,406mbraz00045,MBRAZ-045,no_dvd,
+FANZA/num/5d-00,1nttr00061,NTTR-061,no_dvd,
+FANZA/num/5d-00,12lol00211,LOL-211,match,12lol211
+FANZA/num/5d-00,18mond00223,MOND-223,match,mond223
+FANZA/num/5d-00,1grchi00009,GRCHI-009,no_dvd,
+FANZA/num/5d-00,42vrpn00008,VRPN-008,no_dvd,
+FANZA/num/5d-00,5141mbrbm00044,MBRBM-044,no_dvd,
+FANZA/num/5d-00,36djcy00007,DJCY-007,match,h_139djcy007
+FANZA/num/5d-00,1scnn00013,SCNN-013,no_dvd,
+FANZA/num/5d-00,42ark00007,ARK-007,no_dvd,
+FANZA/num/5d-00,1mtabs00004,MTABS-004,no_dvd,
+FANZA/num/5d-00,406ksgkh00003,KSGKH-003,no_dvd,
+FANZA/num/5d-00,1senn00054,SENN-054,no_dvd,
+FANZA/num/5d-00,172real00755,REAL-755,match,7real755 real755
+FANZA/num/5d-00,1danuhd00008,DANUHD-008,no_dvd,
+FANZA/num/5d-00,1ikhr00009,IKHR-009,no_dvd,
+FANZA/num/5d-00,24retod00001,RETOD-001,no_dvd,
+FANZA/num/5d-00,86aedvd00049,AEDVD-049,no_dvd,
+FANZA/num/5d-00,436bubb00117,BUBB-117,match,h_690bubb117
+FANZA/num/5d-00,5561sgor00006,SGOR-006,match,n_650sgor0006
+FANZA/num/5d-00,111mh00067,MH-067,no_dvd,
+FANZA/num/5d-00,1okw00007,OKW-007,no_dvd,
+FANZA/num/5d-00,1grmo00310,GRMO-310,no_dvd,
+FANZA/num/5d-00,47vf00130,VF-130,match,47vf00130dod 47vdf013
+FANZA/num/5d-00,57sgsx00002,SGSX-002,no_dvd,
+FANZA/num/5d-00,5642wrepmc00018,WREPMC-018,no_dvd,
+FANZA/num/5d-00,5642repjf00020,REPJF-020,no_dvd,
+FANZA/num/5d-00,540rehse00002,REHSE-002,mismatch,540hse02dod 540hse02
+FANZA/num/5d-00,5561somx00001,SOMX-001,no_dvd,
+FANZA/num/5d-00,5561glba00019,GLBA-019,no_dvd,
+FANZA/num/5d-00,48odvhj00075,ODVHJ-075,match,48odvhj075
+FANZA/num/5d-00,1lbj00030,LBJ-030,no_dvd,
+FANZA/num/5d-00,13yvg00025,YVG-025,match,yvg025
+FANZA/num/5d-00,1bqbb00012,BQBB-012,no_dvd,
+FANZA/num/5d-00,71gass00032,GASS-032,no_dvd,
+FANZA/num/5d-00,5433pbt00001,PBT-001,no_dvd,
+FANZA/num/5d-00,5561ctup00023,CTUP-023,no_dvd,
+FANZA/num/5d-00,24skwd00004,SKWD-004,match,24skwd004
+FANZA/num/5d-00,143nem00057,NEM-057,match,7nem057 nem057sodod nem057sobod nem057
+FANZA/num/5d-00,24recxd00011,RECXD-011,no_dvd,
+FANZA/num/5d-00,1hypn00041,HYPN-041,no_dvd,
+FANZA/num/5d-00,5561yuai00011,YUAI-011,match,n_650yuai011
+FANZA/num/5d-00,48mdvij00014,MDVIJ-014,no_dvd,
+FANZA/num/5d-00,12mix00037,MIX-037,match,12mix037
+FANZA/num/5d-00,301trdds00004,TRDDS-004,no_dvd,
+FANZA/num/5d-00,5433bsja00001,BSJA-001,no_dvd,
+FANZA/num/5d-00,1svers00003,SVERS-003,no_dvd,
+FANZA/num/5d-00,1svoks00164,SVOKS-164,no_dvd,
+FANZA/num/5d-00,1mikr00008,MIKR-008,no_dvd,
+FANZA/num/5d-00,47az00007,AZ-007,match,47az00007dod
+FANZA/num/5d-00,84averv00011,AVERV-011,no_dvd,
+FANZA/num/5d-00,5561ogsn00014,OGSN-014,no_dvd,
+FANZA/num/5d-00,13ovg00177,OVG-177,match,ovg177
+FANZA/num/5d-00,5561kseg00019,KSEG-019,match,n_650kseg0019
+FANZA/num/5d-00,5561zskg00007,ZSKG-007,match,n_650zskg0007
+FANZA/num/5d-00,24qbd00098,QBD-098,match,24qbd098bod 24qbd098
+FANZA/num/5d-00,2rebtd00020,REBTD-020,no_dvd,
+FANZA/num/5d-00,5050marr00003,MARR-003,no_dvd,
+FANZA/num/5d-00,5561flsg00001,FLSG-001,match,n_650flsg0001
+FANZA/num/5d-00,57spar00004,SPAR-004,match,57spar004
+FANZA/num/5d-00,1stzy00019,STZY-019,no_dvd,
+FANZA/num/5d-00,30msa00017,MSA-017,no_dvd,
+FANZA/num/5d-00,406mmraz00341,MMRAZ-341,no_dvd,
+FANZA/num/5d-00,406amhaa00003,AMHAA-003,no_dvd,
+FANZA/num/5d-00,1dandya00040,DANDYA-040,match,1dandya040
+FANZA/num/5d-00,5578lb00063,LB-063,no_dvd,
+FANZA/num/5d-00,24nad00006,NAD-006,match,24nad006 24nad00006bod 24nad005 24nad00005bod
+FANZA/num/5d-00,36dorr00010,DORR-010,match,h_1398dorr010 h_139dorr010
+FANZA/num/5d-00,24reaad00001,REAAD-001,mismatch,24aad001dod 24aad001
+FANZA/num/5d-00,24cmd00033,CMD-033,match,24cmd00033bod
+FANZA/num/5d-00,1ienfa00403,IENFA-403,no_dvd,
+FANZA/num/5d-00,57prbm00003,PRBM-003,no_dvd,
+FANZA/num/5d-00,540remks00004,REMKS-004,mismatch,540mks04
+FANZA/num/5d-00,2redfe00010,REDFE-010,mismatch,2dfe010dod 2dfe010
+FANZA/num/5d-00,24nld00029,NLD-029,match,24nld029bod 24nld029
+FANZA/num/5d-00,118sim00111,SIM-111,no_dvd,
+FANZA/num/5d-00,5761ogy00006,OGY-006,no_dvd,
+FANZA/num/5d-00,36dotm00013,DOTM-013,match,h_1398dotm013 h_139dotm013
+FANZA/num/5d-00,5642recmc00009,RECMC-009,no_dvd,
+FANZA/num/5d-00,84mmnt00007,MMNT-007,match,7mmnt007 mmnt007
+FANZA/num/5d-00,24ufd00080,UFD-080,match,24ufd080bod 24ufd080
+FANZA/num/5d-00,5561ftzm00011,FTZM-011,no_dvd,
+FANZA/num/5d-00,42qa00114,QA-114,no_dvd,
+FANZA/num/5d-00,12fagl00007,FAGL-007,no_dvd,
+FANZA/num/5d-00,1nhtn00001,NHTN-001,match,1nhtn001
+FANZA/num/5d-00,12nfg00001,NFG-001,no_dvd,
+FANZA/num/5d-00,5561mosj00017,MOSJ-017,match,n_650mosj0017
+FANZA/num/5d-00,42va00118,VA-118,no_dvd,
+FANZA/num/5d-00,18spbx00012,SPBX-012,match,spbx012
+FANZA/num/5d-00,5664mbrbi00009,MBRBI-009,no_dvd,
+FANZA/num/5d-00,1sdz00024,SDZ-024,no_dvd,
+FANZA/num/5d-00,1hqn00001,HQN-001,no_dvd,
+FANZA/num/5d-00,1fgbb00001,FGBB-001,no_dvd,
+FANZA/num/5d-00,1svhot00006,SVHOT-006,match,1svhot006
+FANZA/num/5d-00,1ienfe00901,IENFE-901,no_dvd,
+FANZA/num/5d-00,5141jfic00021,JFIC-021,no_dvd,
+FANZA/num/5d-00,181dib00007,DIB-007,no_dvd,
+FANZA/num/5d-00,2wsa00002,WSA-002,match,2wsa002bod 2wsa002
+FANZA/num/5d-00,49cadv00799,CADV-799,match,7cadv799 cadv799dod cadv799
+FANZA/num/5d-00,57husx00011,HUSX-011,no_dvd,
+FANZA/num/5d-00,1mln00001,MLN-001,no_dvd,
+FANZA/num/5d-00,57dtbm00001,DTBM-001,no_dvd,
+FANZA/num/5d-00,1oftr00005,OFTR-005,no_dvd,
+FANZA/num/5d-00,1okg00002,OKG-002,match,1okg002
+FANZA/num/5d-00,1mistsc00002,MISTSC-002,no_dvd,
+FANZA/num/5d-00,1favr00004,FAVR-004,no_dvd,
+FANZA/num/5d-00,5642refmp00010,REFMP-010,no_dvd,
+FANZA/num/5d-00,46hdv00072,HDV-072,match,46hdv072dod
+FANZA/num/5d-00,24hdrd00002,HDRD-002,match,24hdrd002
+FANZA/num/5d-00,118goal00037,GOAL-037,match,118goal037
+FANZA/num/5d-00,1skth00006,SKTH-006,no_dvd,
+FANZA/num/5d-00,118fch00073,FCH-073,no_dvd,
+FANZA/num/5d-00,5561saca00022,SACA-022,match,n_650saca0022
+FANZA/num/5d-00,30msc00007,MSC-007,no_dvd,
+FANZA/num/5d-00,1sccc00003,SCCC-003,no_dvd,
+FANZA/num/5d-00,55fatm00001,FATM-001,no_dvd,
+FANZA/num/5d-00,1ftdss00001,FTDSS-001,no_dvd,
+FANZA/num/5d-00,1somsmm00002,SOMSMM-002,no_dvd,
+FANZA/num/5d-00,48rdvij00001,RDVIJ-001,match,48rdvij001
+FANZA/num/5d-00,5561szkk00017,SZKK-017,no_dvd,
+FANZA/num/5d-00,47rn00008,RN-008,match,47rn00008dod
+FANZA/num/5d-00,181dyk00007,DYK-007,match,402dyk007rdod
+FANZA/num/5d-00,1sods00021,SODS-021,match,1sods021
+FANZA/num/5d-00,2refxd00010,REFXD-010,no_dvd,
+FANZA/num/5d-00,47eg00006,EG-006,no_dvd,
+FANZA/num/5d-00,2reecb00032,REECB-032,mismatch,2ecb032dod 2ecb032
+FANZA/num/5d-00,49madv00502,MADV-502,match,7madv502 madv502
+FANZA/num/5d-00,5642smk00001,SMK-001,no_dvd,
+FANZA/num/5d-00,2rewdi00006,REWDI-006,mismatch,2wdi006dod 2wdi006
+FANZA/num/5d-00,406mmrab00062,MMRAB-062,no_dvd,
+FANZA/num/5d-00,2fkbw00008,FKBW-008,no_dvd,
+FANZA/num/5d-00,540ysad00048,YSAD-048,match,540ysad48
+FANZA/num/5d-00,24reqbd00038,REQBD-038,mismatch,24qbd038dod 24qbd038
+FANZA/num/5d-00,1ozz00002,OZZ-002,no_dvd,
+FANZA/num/5d-00,57mcst00401,MCST-401,no_dvd,
+FANZA/num/5d-00,1pft00001,PFT-001,match,1pft001
+FANZA/num/5d-00,42ser00029,SER-029,no_dvd,
+FANZA/num/5d-00,5561cota00005,COTA-005,no_dvd,
+FANZA/num/5d-00,118mbmp00001,MBMP-001,match,118mbmp001
+FANZA/num/5d-00,42sma00020,SMA-020,no_dvd,
+FANZA/num/5d-00,1sxlf00001,SXLF-001,no_dvd,
+FANZA/num/5d-00,1tldsp00001,TLDSP-001,no_dvd,
+FANZA/num/5d-00,55csct00013,CSCT-013,match,55csct013
+FANZA/num/5d-00,118mfcc00008,MFCC-008,no_dvd,
+FANZA/num/5d-00,5561doki00022,DOKI-022,no_dvd,
+FANZA/num/5d-00,1ftbld00003,FTBLD-003,no_dvd,
+FANZA/num/5d-00,5642aidv00003,AIDV-003,match,41aidv0003
+FANZA/num/5d-00,5642rewsv00002,REWSV-002,no_dvd,
+FANZA/num/5d-00,5642rebsv00022,REBSV-022,no_dvd,
+FANZA/num/5d-00,48gavhj00033,GAVHJ-033,match,48gavhj033
+FANZA/num/5d-00,24reexd00008,REEXD-008,mismatch,24ex008dod 24ex008
+FANZA/num/5d-00,1svfti00002,SVFTI-002,match,1svfti002
+FANZA/num/5d-00,1emoi00044,EMOI-044,no_dvd,
+FANZA/num/5d-00,5578grd00105,GRD-105,no_dvd,
+FANZA/num/5d-00,540rehid00001,REHID-001,no_dvd,
+FANZA/num/5d-00,1jimmy00004,JIMMY-004,match,1jimmy004
+FANZA/num/5d-00,47mp00052,MP-052,match,47mp00052dod
+FANZA/num/5d-00,5642rektk00006,REKTK-006,no_dvd,
+FANZA/num/5d-00,1svlez00001,SVLEZ-001,match,1svlez001
+FANZA/num/5d-00,1nhdl00002,NHDL-002,no_dvd,
+FANZA/num/5d-00,1onna00030,ONNA-030,no_dvd,
+FANZA/num/5d-00,118aeg00011,AEG-011,match,118aeg011
+FANZA/num/5d-00,540fukoya00004,FUKOYA-004,no_dvd,
+FANZA/num/5d-00,5642revsv00007,REVSV-007,no_dvd,
+FANZA/num/5d-00,2wfbvr00006,WFBVR-006,no_dvd,
+FANZA/num/5d-00,42vrpd00003,VRPD-003,match,42vrpd003
+FANZA/num/5d-00,2hkw00009,HKW-009,match,2hkw009
+FANZA/num/5d-00,2redje00004,REDJE-004,mismatch,2dje004dod 2dje004
+FANZA/num/5d-00,47bf00101,BF-101,match,47bf00101dod
+FANZA/num/5d-00,1svnnp00005,SVNNP-005,match,1svnnp005
+FANZA/num/5d-00,1lax00002,LAX-002,no_dvd,
+FANZA/num/5d-00,5670prdm00007,PRDM-007,no_dvd,
+FANZA/num/5d-00,1avop00601,AVOP-601,no_dvd,
+FANZA/num/5d-00,24dkd00009,DKD-009,match,24dkd009 24dkd00009bod
+FANZA/num/5d-00,36dsmy00001,DSMY-001,no_dvd,
+FANZA/num/5d-00,1snsde00056,SNSDE-056,no_dvd,
+FANZA/num/5d-00,5642rewmp00001,REWMP-001,no_dvd,
+FANZA/num/5d-00,1kmbb00011,KMBB-011,no_dvd,
+FANZA/num/5d-00,1penny00007,PENNY-007,no_dvd,
+FANZA/num/5d-00,12gai00005,GAI-005,no_dvd,
+FANZA/num/5d-00,172brtm00019,BRTM-019,match,7brtm019 brtm019
+FANZA/num/5d-00,3bony00002,BONY-002,no_dvd,
+FANZA/num/5d-00,1yaria00037,YARIA-037,no_dvd,
+FANZA/num/5d-00,1undg00010,UNDG-010,no_dvd,
+FANZA/num/5d-00,1itza00006,ITZA-006,no_dvd,
+FANZA/num/5d-00,84hyas00125,HYAS-125,match,hyas125
+FANZA/num/5d-00,24relsd00001,RELSD-001,no_dvd,
+FANZA/num/5d-00,2ducf00001,DUCF-001,match,2ducf001
+FANZA/num/5d-00,1momy00001,MOMY-001,match,1momy001
+FANZA/num/5d-00,24reghd00005,REGHD-005,no_dvd,
+FANZA/num/5d-00,5642cjv00001,CJV-001,no_dvd,
+FANZA/num/5d-00,84umso00370,UMSO-370,no_dvd,
+FANZA/num/5d-00,406mbrbu00001,MBRBU-001,no_dvd,
+FANZA/num/5d-00,42da00114,DA-114,no_dvd,
+FANZA/num/5d-00,5642resgs00003,RESGS-003,no_dvd,
+FANZA/num/5d-00,57hgbm00001,HGBM-001,no_dvd,
+FANZA/num/5d-00,406mmrbq00003,MMRBQ-003,no_dvd,
+FANZA/num/5d-00,1vnbb00006,VNBB-006,no_dvd,
+FANZA/num/5d-00,5561icbe00010,ICBE-010,no_dvd,
+FANZA/num/5d-00,18ntrd00089,NTRD-089,match,ntrd089
+FANZA/num/5d-00,1mgbb00001,MGBB-001,no_dvd,
+FANZA/num/5d-00,483zbbb00101,ZBBB-101,no_dvd,
+FANZA/num/5d-00,540rerkhd00001,RERKHD-001,no_dvd,
+FANZA/num/5d-00,118ggen00011,GGEN-011,no_dvd,
