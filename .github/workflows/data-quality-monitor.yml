@@ -5,6 +5,7 @@ on:
       - 'scripts/data_quality/**'
       - 'scripts/ingest_fanza/**'
       - 'scripts/ingest_mgs/**'
+      - 'scripts/fanza_backfill_metadata/**'
       - '.github/workflows/data-quality-monitor.yml'
       - '.github/workflows/fanza-ingest-daily.yml'
   push:

@@ -12,7 +12,8 @@ cleanup() {
 trap cleanup EXIT
 
 docker network create "$name" >/dev/null
-docker run -d --name "$name-db" --network "$name" --network-alias db --tmpfs /var/lib/postgresql/data \
+docker run -d --name "$name-db" --network "$name" --network-alias db \
+  --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_USER=dq -e POSTGRES_PASSWORD=dq_test -e POSTGRES_DB=dq_test postgres:17 >/dev/null
 # 初期化中の一時サーバーは TCP を受けないので、TCP で待つ
 for i in $(seq 60); do
