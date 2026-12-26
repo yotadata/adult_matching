@@ -23,10 +23,14 @@ export function toCode(cid) {
   return p && `${p.letters.toUpperCase()}-${p.number.padStart(3, '0')}`;
 }
 
-/** DVD 通販の商品 ID を、英字と番号に分ける。tk（特典版）と数字などの接頭辞は除く */
-export function dvdKey(cid) {
-  const m = /^(?:[hn]_\d+|\d+)?(?:tk)?([a-z]+?)0*(\d+)(?:tk|so|dod)?$/.exec(cid);
-  return m && `${m[1].toUpperCase()}-${m[2].padStart(3, '0')}`;
+/** DVD 通販の商品 ID を、比べられる形にする。特典版（tk）、DOD・BOD 版、再発（re）などの印と接頭辞は除く */
+export function dvdKeys(cid) {
+  const m = /^(?:[hn]_\d+|\d+)?([a-z]+?)0*(\d+)(?:tk|so|re|r|dod|bod)*$/.exec(cid);
+  if (!m) return [];
+  const [, letters, number] = m;
+  // 先頭の tk は特典版の印のことも、英字部の一部（TKBN など）のこともあるので、両方を候補にする
+  const names = letters.startsWith('tk') && letters.length > 2 ? [letters, letters.slice(2)] : [letters];
+  return names.map((l) => `${l.toUpperCase()}-${number.padStart(3, '0')}`);
 }
 
 export const normalizeTitle = (t) =>

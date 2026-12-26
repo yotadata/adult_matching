@@ -1,7 +1,7 @@
 // 標本（JSON 1 行 = {source, external_id, title}）を、DMM 公式 API の DVD 通販の商品 ID と照合して CSV を出す。
 // 題名は商品 ID に依存せず検索できるので、変換規則とは独立した確認になる。鍵は出力しない
 import { readFileSync } from 'node:fs';
-import { dvdKey, normalizeTitle, ruleKey, toCode } from './rules.mjs';
+import { dvdKeys, normalizeTitle, ruleKey, toCode } from './rules.mjs';
 
 const { FANZA_API_ID: api_id, FANZA_API_AFFILIATE_ID: affiliate_id } = process.env;
 const samples = readFileSync(0, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
@@ -31,7 +31,7 @@ for (const { source, external_id, title } of samples) {
   if (items) {
     const want = normalizeTitle(title);
     ids = items.filter((i) => normalizeTitle(i.title) === want).map((i) => i.content_id);
-    verdict = ids.length === 0 ? 'no_dvd' : ids.some((id) => dvdKey(id) === code) ? 'match' : 'mismatch';
+    verdict = ids.length === 0 ? 'no_dvd' : ids.some((id) => dvdKeys(id).includes(code)) ? 'match' : 'mismatch';
   }
   console.log([ruleKey(source, external_id), external_id, code, verdict, ids.join(' ')].join(','));
 }

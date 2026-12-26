@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dvdKey, normalizeTitle, ruleKey, toCode } from './rules.mjs';
+import { dvdKeys, normalizeTitle, ruleKey, toCode } from './rules.mjs';
 
 test('配信 ID から品番を作る', () => {
   assert.equal(toCode('snos00408'), 'SNOS-408');
@@ -12,9 +12,11 @@ test('配信 ID から品番を作る', () => {
 });
 
 test('DVD の商品 ID を比べられる形にする', () => {
-  for (const cid of ['snos408', 'tksnos408', '9snos408']) assert.equal(dvdKey(cid), 'SNOS-408');
-  assert.equal(dvdKey('h_139doks697'), 'DOKS-697');
-  assert.equal(dvdKey('n_650shmo209'), 'SHMO-209');
+  for (const cid of ['snos408', 'tksnos408', '9snos408', 'snos408bod', 'snos408re']) assert.ok(dvdKeys(cid).includes('SNOS-408'), cid);
+  assert.ok(dvdKeys('h_139doks697').includes('DOKS-697'));
+  assert.ok(dvdKeys('n_650shmo209').includes('SHMO-209'));
+  assert.ok(dvdKeys('h_254tkbn024').includes('TKBN-024'));
+  assert.ok(!dvdKeys('gtj173').includes('GTJK-173'));
 });
 
 test('題名の表記の違いを吸収する', () => {
