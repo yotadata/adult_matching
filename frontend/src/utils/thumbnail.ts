@@ -106,3 +106,36 @@ export function watchThumbnail(
     img.onerror = null;
   };
 }
+
+/**
+ * DMM のパッケージ画像（pl.jpg / ps.jpg）に対応するサンプル画像1枚目の URL。それ以外の画像は null。
+ */
+export function sampleImageFor(url: string): string | null {
+  const match = url.match(/^(https:\/\/pics\.dmm\.co\.jp\/digital\/video\/([^/]+)\/)\2p[ls]\.jpg$/);
+  return match ? `${match[1]}${match[2]}jp-1.jpg` : null;
+}
+
+/**
+ * 表示した画像が縦長のパッケージなら、サンプル画像が横長で読めたときだけ onFound に渡す。
+ * サンプルが無い作品は縦長か正方形の NOW PRINTING が返るので、横長かどうかで除外できる。
+ * 横長の枠で使う前提。戻り値は監視の解除。
+ */
+export function watchLandscapeSample(
+  url: string,
+  width: number,
+  height: number,
+  onFound: (sampleUrl: string) => void,
+  createImage: () => ProbeImage = () => new window.Image(),
+): () => void {
+  const sample = sampleImageFor(url);
+  // ほぼ正方形の画像は差し替えない
+  if (!sample || !width || height <= width * 1.1) return () => {};
+  const img = createImage();
+  img.onload = () => {
+    if (img.naturalWidth > img.naturalHeight) onFound(sample);
+  };
+  img.src = sample;
+  return () => {
+    img.onload = null;
+  };
+}
