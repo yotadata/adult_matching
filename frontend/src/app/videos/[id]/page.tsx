@@ -9,7 +9,7 @@ import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
-import { showsProductCode, titleWithCode } from '@/lib/productCode';
+import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -34,6 +34,7 @@ type VideoDetail = {
   series: string | null;
   maker: string | null;
   label: string | null;
+  maker_code: string | null;
   delisted_at: string | null;
 };
 
@@ -46,7 +47,7 @@ type VideoDetailWithRelations = VideoDetail & {
 const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | null> => {
   const { data, error } = await supabase
     .from('videos')
-    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, delisted_at, video_performers(performers(id, name)), video_tags(tags(id, name))')
+    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, maker_code, delisted_at, video_performers(performers(id, name)), video_tags(tags(id, name))')
     .eq('id', id)
     .maybeSingle();
 
@@ -73,8 +74,9 @@ export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
   const { id } = await params;
-  const [video, code] = await Promise.all([getVideo(id), getProductCode(id)]);
+  const [video, stored] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
+  const code = productCodeFor(video, stored);
 
   const title = `${titleWithCode(video.title, code)} | ${SITE_NAME}`;
   const summary = video.description
@@ -108,8 +110,9 @@ export default async function VideoPage(
   const { id } = await params;
   // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
   const relatedPromise = getRelatedVideos(supabase, id);
-  const [video, code] = await Promise.all([getVideo(id), getProductCode(id)]);
+  const [video, stored] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) notFound();
+  const code = productCodeFor(video, stored);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
   const tags = video.video_tags.flatMap(r => r.tags ? [r.tags] : []);

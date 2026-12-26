@@ -6,7 +6,7 @@ create table videos (
   id uuid primary key, external_id text, title text not null, description text,
   thumbnail_url text, image_urls text[], sample_video_url text, source text not null,
   product_url text, affiliate_url text, price numeric, product_released_at timestamptz,
-  director text, series text, maker text, label text
+  director text, series text, maker text, label text, maker_code text
 );
 create table tags (id uuid primary key default gen_random_uuid(), name text unique not null);
 create table performers (id uuid primary key default gen_random_uuid(), name text not null);
