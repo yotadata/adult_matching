@@ -197,7 +197,7 @@ await test('プライバシーポリシー: 未ログインで開け、登録と
 });
 
 await test('6a 画面内遷移: page_view は 1 回で、page_type は遷移先', async () => {
-  await page.click('a[href="/swipe"]:has-text("好みの動画を探す")');
+  await page.locator('a[href="/swipe"]').filter({ visible: true }).first().click();
   await page.waitForURL('**/swipe');
   await settle();
   const pv = one(since(), 'page_view');
