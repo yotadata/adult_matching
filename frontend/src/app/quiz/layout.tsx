@@ -5,7 +5,7 @@ import QuizHeader from './QuizHeader';
 const QUIZ_OG_IMAGE_URL = 'https://www.seihekilab.com/quiz/og/henai16-index.png';
 
 export const metadata: Metadata = {
-  title: '偏愛16診断 | 性癖ラボ',
+  title: { absolute: '偏愛16診断 | 性癖ラボ' },
   description: '8つの質問に答えるだけ。あなたの性癖パーソナリティタイプを診断します。',
   openGraph: {
     title: '偏愛16診断',
@@ -36,7 +36,7 @@ export default function QuizLayout({ children }: { children: React.ReactNode }) 
       <div className="flex-1">{children}</div>
       <footer className="flex flex-col items-center py-8 gap-3" style={{ borderTop: '1px solid rgba(180,150,80,0.2)' }}>
         <Image src="/seiheki_lab_header.png" alt="性癖ラボ" width={160} height={44} className="object-contain opacity-50" />
-        <p className="text-[11px] font-bold" style={{ color: 'rgba(180,150,80,0.4)' }}>© 性癖ラボ</p>
+        <p className="text-[11px] font-bold" style={{ color: 'rgba(212,186,120,0.85)' }}>© 性癖ラボ</p>
       </footer>
     </div>
   );

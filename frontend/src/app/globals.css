@@ -50,3 +50,12 @@ body {
 .animate-level-up {
   animation: level-up 2.8s ease-in-out forwards;
 }
+
+/* LP ヒーローの浮遊チップ */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-float { animation: lp-float 4s ease-in-out infinite; }
+}
+@keyframes lp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}

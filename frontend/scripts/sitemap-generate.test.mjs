@@ -16,6 +16,8 @@ test('shards, XML escaping, and count guards',()=>{
  assert.throws(()=>build({...groups,videos:[]},null,'v'),/Empty/);
  assert.throws(()=>build(groups,{counts:{videos:20000}},'v'),/decrease/);
  assert.throws(()=>build({...groups,tags:groups.static},null,'v'),/duplicate/);
+ assert.doesNotThrow(()=>build(groups,{counts:{performers:100}},'v',['performers']));
+ assert.throws(()=>build(groups,{counts:{performers:100,videos:20000}},'v',['performers']),/decrease: videos/);
 });
 test('pointer is last and failed shard preserves previous pointer',async()=>{
  const s=build(groups,null,'version');let order=[];

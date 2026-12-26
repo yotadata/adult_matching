@@ -12,9 +12,6 @@ import { setAnalyticsAuth, setAnalyticsOperator } from '@/lib/analytics';
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isHome = pathname === '/';
-  const nonHomeGradient = '#0d1117';
-  const homeGradient = 'linear-gradient(135deg, #1a0d2e 0%, #160d25 33%, #2a1020 66%, #1e0d1a 100%)';
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [authInitialized, setAuthInitialized] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
@@ -84,11 +81,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <DecisionCountProvider>
-      <div className="min-h-screen w-full" style={{ background: isHome ? homeGradient : nonHomeGradient }}>
+      <div className="min-h-screen w-full" style={{ background: '#0d1117' }}>
         <AffiliateTracker />
         <BrowseTabBar />
         <GlobalModals />
-        <div className="pt-[75px] sm:pt-[43px]">
+        <div className="pt-10 pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pt-[43px] sm:pb-0">
           {children}
         </div>
       </div>

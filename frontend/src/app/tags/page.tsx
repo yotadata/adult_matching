@@ -1,13 +1,14 @@
 import { Metadata } from 'next';
 import BrowseSubTabs from '@/components/BrowseSubTabs';
 import Link from 'next/link';
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { supabase } from '@/lib/supabase';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
 
 export const metadata: Metadata = {
-  title: `AV動画 ジャンル一覧 | ${SITE_NAME}`,
+  title: { absolute: `AV動画 ジャンル一覧 | ${SITE_NAME}` },
   description: `アダルト動画のジャンル・カテゴリ一覧。中出し・巨乳・人妻・素人など275ジャンルの作品を${SITE_NAME}でまとめてチェックできます。`,
   alternates: { canonical: `${SITE_URL}/tags` },
   openGraph: {
@@ -39,7 +40,9 @@ function tagSize(count: number, max: number): string {
 
 export default async function TagsPage() {
   const tags = await getTagsWithCount();
-  const maxCount = tags[0]?.video_count ?? 1;
+  const genres = tags.filter((t) => !SPEC_TAG_NAMES.has(t.name));
+  const specs = tags.filter((t) => SPEC_TAG_NAMES.has(t.name));
+  const maxCount = genres[0]?.video_count ?? 1;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -58,7 +61,7 @@ export default async function TagsPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
         <BrowseSubTabs active="tags" className="mb-4" />
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e]">ジャンル一覧</span>
@@ -71,11 +74,16 @@ export default async function TagsPage() {
 
         <div className="bg-[#161b22] rounded-2xl border border-[#30363d] p-5 mb-8">
           <div className="flex flex-wrap gap-2">
-            {tags.map((tag) => (
+            {tags.length === 0 && (
+              <p className="w-full py-4 text-center text-sm text-[#8b949e]">
+                表示できるジャンルがありません。時間をおいて再読み込みしてください。
+              </p>
+            )}
+            {[...genres, ...specs].map((tag) => (
               <Link
                 key={tag.id}
                 href={`/tags/${tag.id}`}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-900/20 hover:bg-violet-900/40 border border-violet-700/30 hover:border-violet-600/60 text-violet-300 hover:text-violet-200 transition-colors ${tagSize(tag.video_count, maxCount)}`}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-900/20 hover:bg-violet-900/40 border border-violet-700/30 hover:border-violet-600/60 text-violet-300 hover:text-violet-200 transition-colors ${SPEC_TAG_NAMES.has(tag.name) ? 'text-xs' : tagSize(tag.video_count, maxCount)}`}
               >
                 {tag.name}
                 {tag.video_count > 0 && (

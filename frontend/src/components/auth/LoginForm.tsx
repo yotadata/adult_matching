@@ -106,7 +106,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onClose }) => {
         {isLoading ? 'ログイン中...' : 'ログイン'}
       </button>
 
-      <p className="text-xs text-[#656d76] text-center">
+      <p className="text-xs text-[#8b949e] text-center">
         <a href="/privacy" target="_blank" rel="noopener" className="text-[#8b949e] underline mx-1">
           プライバシーポリシー
         </a>

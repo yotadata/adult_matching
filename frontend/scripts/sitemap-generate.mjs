@@ -60,14 +60,14 @@ async function collect(client) {
   }
   return groups;
 }
-export function build(groups, previous, version) {
+export function build(groups, previous, version, allowDecrease = []) {
   const counts={}, shards=[], files=new Map();
   const seen = new Set();
   for (const kind of KEYS) {
     const rows = groups[kind];
     if (!Array.isArray(rows)) throw Error('Missing group: '+kind);
     if (['static','videos','tags','performers'].includes(kind) && !rows.length) throw Error('Empty required group: '+kind);
-    if (previous?.counts?.[kind] > 0 && rows.length < previous.counts[kind]*0.8) throw Error('Unexpected count decrease: '+kind);
+    if (!allowDecrease.includes(kind) && previous?.counts?.[kind] > 0 && rows.length < previous.counts[kind]*0.8) throw Error('Unexpected count decrease: '+kind);
     counts[kind]=rows.length;
     for (const row of rows) {
       if (!row.url.startsWith(SITE+'/') || seen.has(row.url)) throw Error('Invalid/duplicate URL: '+kind);
@@ -128,7 +128,9 @@ async function main() {
   } else previous=JSON.parse(await prior.data.text());
   if (previous && process.env.SITEMAP_SEED_ONLY==='true') { console.log('Existing sitemap snapshot: '+previous.version); return; }
   const groups=await collect(client);
-  const snapshot=build(groups,previous,Date.now()+'-'+randomUUID());
+  // 意図して件数を減らしたときだけ、手動実行で種類を指定する
+  const allowDecrease=(process.env.SITEMAP_ALLOW_DECREASE??'').split(',').map(s=>s.trim()).filter(Boolean);
+  const snapshot=build(groups,previous,Date.now()+'-'+randomUUID(),allowDecrease);
   await publish(store,snapshot);
   console.log(JSON.stringify({event:'sitemap_published',...snapshot.manifest,shards:snapshot.manifest.shards.length}));
   try { await prune(store,new Set([snapshot.manifest.version,previous?.version])); } catch(e) { console.warn('Sitemap retention cleanup failed',e.message); }

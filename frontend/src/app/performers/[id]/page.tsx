@@ -36,14 +36,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { id } = await params;
   const page = parsePage((await searchParams).page);
   const performer = await getPerformer(id);
-  if (!performer || page === null || page > lastPageOf(performer.total)) return { title: `女優が見つかりません | ${SITE_NAME}` };
+  if (!performer || page === null || page > lastPageOf(performer.total)) return { title: { absolute: `女優が見つかりません | ${SITE_NAME}` } };
 
   const title = `${performer.name} の出演AV動画一覧${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
   const description = `${performer.name}の出演アダルト動画一覧。最新作から人気作まで、${SITE_NAME}で${performer.name}の作品をまとめてチェックできます。`;
   const canonicalUrl = `${SITE_URL}${pageHref(`/performers/${id}`, page)}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
@@ -117,7 +117,7 @@ export default async function PerformerPage({ params, searchParams }: Props) {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e]">{performer.name}</span>

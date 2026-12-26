@@ -61,7 +61,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { id } = await params;
   const video = await getVideo(id);
-  if (!video) return { title: `動画が見つかりません | ${SITE_NAME}` };
+  if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
 
   const title = `${video.title} | ${SITE_NAME}`;
   const description = video.description
@@ -71,7 +71,7 @@ export async function generateMetadata(
   const image = video.thumbnail_url ?? `${SITE_URL}/opengraph-image.png`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     // 配信終了の作品は検索結果に出さない。ページ内のリンクは辿れるようにする
     ...(video.delisted_at && { robots: { index: false, follow: true } }),
@@ -118,23 +118,25 @@ export default async function VideoPage(
     sampleVideoUrl: video.sample_video_url,
   });
 
-  const jsonLd = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: video.title,
-      description: video.description ?? undefined,
-      image: video.thumbnail_url ?? undefined,
-      url: canonicalUrl,
-      ...(!delisted && video.price != null && {
-        offers: {
-          '@type': 'Offer',
-          price: video.price,
-          priceCurrency: 'JPY',
-          url: affiliateUrl ?? canonicalUrl,
-        },
-      }),
+  // Product は offers / review / aggregateRating のいずれかが必須。
+  // レビュー情報は持っていないため、価格がない作品と配信終了作品では Product 自体を出さない。
+  const productJsonLd = !delisted && video.price != null ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: video.title,
+    description: video.description ?? undefined,
+    image: video.thumbnail_url ?? undefined,
+    url: canonicalUrl,
+    offers: {
+      '@type': 'Offer',
+      price: video.price,
+      priceCurrency: 'JPY',
+      url: affiliateUrl ?? canonicalUrl,
     },
+  } : null;
+
+  const jsonLd = [
+    ...(productJsonLd ? [productJsonLd] : []),
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -154,7 +156,7 @@ export default async function VideoPage(
 
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-28 text-[#c9d1d9]">
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e] line-clamp-1">{video.title}</span>

@@ -31,12 +31,12 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
   return (
     <div className="relative flex flex-col w-full h-full">
       {/* ラッパー（グレーの次カードを下に少しだけ覗かせる） */}
-      <div className="relative mx-0 mt-2 mb-[112px]">
+      <div className="relative mx-0 mt-2 mb-[96px] min-h-0 overflow-y-auto">
         {/* 次カードのチラ見せ（背面） */}
-        <div className="absolute inset-x-4 -bottom-3 h-6 rounded-2xl bg-gray-200/90 shadow-md z-0 pointer-events-none" />
+        <div className="absolute inset-x-4 -bottom-3 h-6 rounded-2xl bg-[#21262d] shadow-md z-0 pointer-events-none" />
 
         {/* メインカード（白背景・角丸・影） */}
-        <div className="relative z-10 bg-white rounded-2xl overflow-hidden shadow-xl">
+        <div className="relative z-10 bg-[#161b22] border border-[#30363d] rounded-2xl overflow-hidden shadow-xl">
           {/* 動画表示エリア（4:3） */}
           <div className="w-full p-3">
             <SamplePlayer
@@ -56,17 +56,17 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
           </div>
 
         {/* テキスト情報エリア */}
-          <div className="px-4 pb-4 text-gray-800">
+          <div className="px-4 pb-4 text-[#e6edf3]">
             <h2 className="text-base sm:text-xl font-extrabold tracking-tight">{cardData.title}</h2>
-          <VideoPageLink videoId={String(cardData.id)} placement="swipe_card" className="mt-1 self-start text-violet-600" />
+          <VideoPageLink videoId={String(cardData.id)} placement="swipe_card" className="mt-1 self-start text-violet-300" />
         {cardData.product_released_at && (
           <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 mt-2">
-            <div className="flex w-24 flex-shrink-0 items-center text-sm text-gray-500">
+            <div className="flex w-24 flex-shrink-0 items-center text-sm text-[#8b949e]">
               <Calendar className="mr-1 h-4 w-4" />
               <span>発売日:</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-blue-500/70 px-2 py-1 text-[11px] font-bold text-white">
+              <span className="rounded-full bg-[#21262d] border border-[#30363d] px-2 py-1 text-[11px] font-bold text-[#c9d1d9]">
                 {new Date(cardData.product_released_at).toLocaleDateString('ja-JP')}
               </span>
             </div>
@@ -85,7 +85,7 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
                     window.open(shareUrl, '_blank', 'noopener,noreferrer');
                   } catch {}
                 }}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-white text-black border border-gray-300 shadow-sm hover:bg-gray-50"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-[#21262d] text-[#c9d1d9] border border-[#30363d] hover:bg-[#30363d]"
                 aria-label="Xで共有"
                 title="Xで共有"
               >
@@ -96,23 +96,23 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
         )}
         {cardData.performers && cardData.performers.length > 0 && (
           <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 mt-2">
-            <div className="flex w-24 flex-shrink-0 items-center text-sm text-gray-500">
+            <div className="flex w-24 flex-shrink-0 items-center text-sm text-[#8b949e]">
               <User className="mr-1 h-4 w-4" />
               <span>出演:</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <EntityLinks items={cardData.performers} kind="performers" placement="swipe_card" className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white" />
+              <EntityLinks items={cardData.performers} kind="performers" placement="swipe_card" className="rounded-full bg-[#21262d] border border-[#30363d] px-2 py-1 text-[11px] font-bold text-[#c9d1d9]" />
             </div>
           </div>
         )}
         {Array.isArray(cardData.tags) && cardData.tags.length > 0 && (
           <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 mt-2">
-            <div className="flex w-24 flex-shrink-0 items-center text-sm text-gray-500">
+            <div className="flex w-24 flex-shrink-0 items-center text-sm text-[#8b949e]">
               <Tag className="mr-1 h-4 w-4" />
               <span>タグ:</span>
             </div>
             <div className="flex flex-wrap gap-2 my-2">
-              <EntityLinks items={cardData.tags} kind="tags" placement="swipe_card" className="bg-purple-600/60 text-white text-[11px] font-bold px-2 py-1 rounded-full" />
+              <EntityLinks items={cardData.tags} kind="tags" placement="swipe_card" className="rounded-full bg-[#21262d] border border-[#30363d] px-2 py-1 text-[11px] font-bold text-[#c9d1d9]" />
             </div>
           </div>
         )}
@@ -121,13 +121,13 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
       </div>
 
       {/* フッター（透明）: 3つの色ボタン＋白アイコン */}
-      <div className="fixed left-0 right-0 bottom-0 z-50 pb-[calc(8px+env(safe-area-inset-bottom,0px))]">
+      <div className="fixed left-0 right-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-50">
         <div className="mx-auto max-w-md w-full flex items-center justify-center gap-6 py-3">
           {/* スキップ (ChevronsLeft, #6C757D) */}
           <button
             onClick={onSkip}
             ref={skipButtonRef}
-            className="w-20 h-20 rounded-full bg-[#6C757D] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
+            className="w-16 h-16 rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
             aria-label="スキップ"
             title="スキップ"
           >
@@ -137,7 +137,7 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
           <button
             onClick={() => { try { window.dispatchEvent(new Event('open-liked-drawer')); } catch {} }}
             ref={likedListButtonRef}
-            className="w-[60px] h-[60px] rounded-full bg-[#BEBEBE] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
+            className="w-12 h-12 rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
             aria-label="気になるリスト"
             title="気になるリスト"
           >
@@ -147,7 +147,7 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
           <button
             onClick={onLike}
             ref={likeButtonRef}
-            className="w-20 h-20 rounded-full bg-[#FF6B81] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
+            className="w-16 h-16 rounded-full bg-[#FF6B81] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center"
             aria-label="気になる"
             title="気になる"
           >

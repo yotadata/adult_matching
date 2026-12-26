@@ -20,7 +20,7 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
 
   if (!src) {
     return (
-      <span className={`${fill ? 'absolute inset-0' : ''} flex items-center justify-center text-[#656d76] text-xs`}>
+      <span className={`${fill ? 'absolute inset-0' : ''} flex items-center justify-center text-[#8b949e] text-xs`}>
         No image
       </span>
     );

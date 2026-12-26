@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import VideoEntities from '@/components/VideoEntities';
 import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect } from 'react';
@@ -283,7 +284,7 @@ export default function VideoListSection({
         )}
 
         {videos.length === 0 ? (
-          <p className="text-center text-[#656d76] py-20">まだ作品がありません。</p>
+          <p className="text-center text-[#8b949e] py-20">まだ作品がありません。</p>
         ) : isFlat ? (
           <div className="[column-count:2] sm:[column-count:3] [column-gap:12px]">
             {videos.map((video, i) => (
@@ -326,7 +327,7 @@ export default function VideoListSection({
             })}
             {(sectionMap.get(null) ?? []).length > 0 && (
               <div>
-                <h2 className="text-sm font-bold text-[#484f58] uppercase tracking-wider mb-4 pb-2 border-b border-[#21262d]">
+                <h2 className="text-sm font-bold text-[#8b949e] uppercase tracking-wider mb-4 pb-2 border-b border-[#21262d]">
                   未分類
                 </h2>
                 <div className="[column-count:2] sm:[column-count:3] [column-gap:12px]">
@@ -377,7 +378,7 @@ export default function VideoListSection({
           </button>
           <button
             onClick={() => setEditMode(false)}
-            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#656d76] hover:text-[#e6edf3] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3] transition-colors"
           >
             <X size={14} />
           </button>
@@ -402,7 +403,7 @@ export default function VideoListSection({
                     >
                       {/* セクションヘッダー */}
                       <div className="flex items-center gap-2 px-3 py-2 border-b border-[#21262d]">
-                        <div {...provided.dragHandleProps} className="text-[#484f58] hover:text-[#8b949e] cursor-grab shrink-0">
+                        <div {...provided.dragHandleProps} className="text-[#8b949e] hover:text-[#8b949e] cursor-grab shrink-0">
                           <GripVertical size={14} />
                         </div>
                         <input
@@ -417,12 +418,12 @@ export default function VideoListSection({
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold transition-colors ${
                             section.display_mode === 'ranked'
                               ? 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
-                              : 'border-[#30363d] bg-[#0d1117] text-[#656d76] hover:border-[#8b949e] hover:text-[#8b949e]'
+                              : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:border-[#8b949e] hover:text-[#8b949e]'
                           }`}
                         >
                           {section.display_mode === 'ranked' ? <><Trophy size={9} />ランク</> : <><List size={9} />プレーン</>}
                         </button>
-                        <button onClick={() => deleteSection(section.id)} className="text-[#484f58] hover:text-red-400 transition-colors shrink-0">
+                        <button onClick={() => deleteSection(section.id)} className="text-[#8b949e] hover:text-red-400 transition-colors shrink-0">
                           <X size={12} />
                         </button>
                       </div>
@@ -447,7 +448,7 @@ export default function VideoListSection({
                             ))}
                             {provided.placeholder}
                             {sectionVideos.length === 0 && !snapshot.isDraggingOver && (
-                              <p className="col-span-4 sm:col-span-6 text-[10px] text-[#484f58] py-2 text-center">ここにドラッグして追加</p>
+                              <p className="col-span-4 sm:col-span-6 text-[10px] text-[#8b949e] py-2 text-center">ここにドラッグして追加</p>
                             )}
                           </div>
                         )}
@@ -485,7 +486,7 @@ export default function VideoListSection({
       {/* 未分類 */}
       <div className="rounded-xl border border-[#21262d] bg-[#0d1117]">
         <div className="px-3 py-2 border-b border-[#21262d]">
-          <span className="text-xs font-bold text-[#484f58]">未分類</span>
+          <span className="text-xs font-bold text-[#8b949e]">未分類</span>
         </div>
         <Droppable droppableId="uncategorized" type="VIDEO" direction="horizontal">
           {(provided, snapshot) => (
@@ -501,7 +502,7 @@ export default function VideoListSection({
               ))}
               {provided.placeholder}
               {uncategorized.length === 0 && !snapshot.isDraggingOver && (
-                <p className="col-span-4 sm:col-span-6 text-[10px] text-[#484f58] py-2 text-center">未分類の作品はありません</p>
+                <p className="col-span-4 sm:col-span-6 text-[10px] text-[#8b949e] py-2 text-center">未分類の作品はありません</p>
               )}
             </div>
           )}
@@ -527,13 +528,15 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
               : 'border-[#30363d] hover:border-[#8b949e]'
           }`}
         >
-          {thumb ? (
-            <FallbackImg primary={thumb} fallback={fallback} className="w-full aspect-video object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
-              <span className="text-[#484f58] text-[9px]">No Image</span>
-            </div>
-          )}
+          <WorkCardThumb>
+            {thumb ? (
+              <FallbackImg primary={thumb} fallback={fallback} className={WORK_CARD_IMAGE} loading="lazy" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-[#8b949e] text-[9px]">No Image</span>
+              </div>
+            )}
+          </WorkCardThumb>
           {isRanked && (
             <div className="absolute top-0.5 left-0.5 min-w-[16px] h-[16px] px-0.5 rounded bg-black/70 flex items-center justify-center">
               <span className="text-[9px] font-black text-violet-300">#{index + 1}</span>
@@ -561,13 +564,15 @@ function NormalCard({ video, affiliateUrl, delisted, rank, onPlay }: {
   const cardContent = (
     <>
       <div className="relative">
-        {thumb ? (
-          <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
-        ) : (
-          <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
-            <span className="text-[#484f58] text-xs">No Image</span>
-          </div>
-        )}
+        <WorkCardThumb>
+          {thumb ? (
+            <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className={`${WORK_CARD_IMAGE} group-hover:opacity-90 transition-opacity`} loading="lazy" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-[#8b949e] text-xs">No Image</span>
+            </div>
+          )}
+        </WorkCardThumb>
         {rank !== null && (
           <div className="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1.5 rounded-md bg-black/70 backdrop-blur flex items-center justify-center">
             <span className="text-[11px] font-black text-violet-300">#{rank}</span>

@@ -8,7 +8,7 @@ const SITE_NAME = '性癖ラボ';
 const PAGE_SIZE = 60;
 
 export const metadata: Metadata = {
-  title: `AV女優一覧 | ${SITE_NAME}`,
+  title: { absolute: `AV女優一覧 | ${SITE_NAME}` },
   description: `7,000人以上のAV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`,
   alternates: { canonical: `${SITE_URL}/performers` },
   openGraph: {
@@ -103,7 +103,7 @@ export default async function PerformersPage({
       <div className="max-w-5xl mx-auto px-4 py-6">
         <BrowseSubTabs active="performers" className="mb-4" />
         {/* パンくず */}
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e]">AV女優一覧</span>
@@ -182,7 +182,7 @@ export default async function PerformersPage({
                 ← 前へ
               </Link>
             )}
-            <span className="text-sm text-[#656d76]">{page} / {totalPages}</span>
+            <span className="text-sm text-[#8b949e]">{page} / {totalPages}</span>
             {page < totalPages && (
               <Link
                 href={listHref({ page: page + 1, row: activeRow, q })}

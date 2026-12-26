@@ -342,7 +342,7 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
                               </a>
                             ) : null}
                             <div>
-                              <p className="text-[10px] text-[#484f58] mb-2">いいねリストを URL で共有</p>
+                              <p className="text-[10px] text-[#8b949e] mb-2">いいねリストを URL で共有</p>
                               {publicToken ? (
                                 <div className="space-y-1.5">
                                   <div className="flex items-center gap-2 p-2 rounded-lg bg-[#161b22] border border-[#30363d] text-xs text-[#8b949e] truncate">
@@ -372,7 +372,7 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
                               <ShieldOff size={11} className="text-[#8b949e]" />
                               <p className="text-[11px] text-[#8b949e] font-semibold uppercase tracking-wider">除外タグ</p>
                             </div>
-                            <p className="text-[10px] text-[#484f58]">設定したタグの動画はフィードに表示されません</p>
+                            <p className="text-[10px] text-[#8b949e]">設定したタグの動画はフィードに表示されません</p>
                             {excludedTags.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
                                 {excludedTags.map((tag) => (
@@ -385,7 +385,7 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
                             )}
                             <div ref={tagSearchRef} className="relative">
                               <div className="flex items-center gap-2 rounded-lg bg-[#161b22] border border-[#30363d] px-3 py-2 focus-within:border-violet-500/50">
-                                <Search size={12} className="text-[#484f58] shrink-0" />
+                                <Search size={12} className="text-[#8b949e] shrink-0" />
                                 <input
                                   type="text"
                                   value={tagSearchQuery}
@@ -405,10 +405,10 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
                                           type="button"
                                           onClick={() => !already && handleAddExcludedTag(tag)}
                                           disabled={already}
-                                          className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left transition ${already ? 'text-[#484f58] cursor-default' : 'text-[#e6edf3] hover:bg-white/5'}`}
+                                          className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left transition ${already ? 'text-[#8b949e] cursor-default' : 'text-[#e6edf3] hover:bg-white/5'}`}
                                         >
                                           <span>{tag.name}</span>
-                                          {already ? <span className="text-[#484f58]">追加済み</span> : <Plus size={12} className="text-violet-400" />}
+                                          {already ? <span className="text-[#8b949e]">追加済み</span> : <Plus size={12} className="text-violet-400" />}
                                         </button>
                                       </li>
                                     );
@@ -556,8 +556,8 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
                                   </button>
                                 )}
                                 <div className="flex items-center gap-1.5 justify-center">
-                                  <Trash2 size={11} className="text-[#484f58]" />
-                                  <span className="text-[10px] text-[#484f58]">
+                                  <Trash2 size={11} className="text-[#8b949e]" />
+                                  <span className="text-[10px] text-[#8b949e]">
                                     アカウント削除はお問い合わせください
                                   </span>
                                 </div>

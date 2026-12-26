@@ -161,8 +161,13 @@ function BrowseTabBarInner() {
 
   useEffect(() => {
     const handler = () => setIsDrawerOpen(true);
+    const openAccount = () => setIsAccountOpen(true);
     window.addEventListener('open-liked-drawer', handler);
-    return () => window.removeEventListener('open-liked-drawer', handler);
+    window.addEventListener('open-account-drawer', openAccount);
+    return () => {
+      window.removeEventListener('open-liked-drawer', handler);
+      window.removeEventListener('open-account-drawer', openAccount);
+    };
   }, []);
 
   useEffect(() => {
@@ -222,12 +227,12 @@ function BrowseTabBarInner() {
       {levelUpLevel && <LevelUpOverlay level={levelUpLevel} likeCount={likeCount ?? 0} onDone={() => setLevelUpLevel(null)} onOpenList={() => setIsDrawerOpen(true)} />}
 
       <div className="fixed top-0 left-0 right-0 z-40 bg-[#0d1117]/95 backdrop-blur flex flex-col">
-        {/* PC: 1行 / SP: 2行 */}
+        {/* PC はメニューを左に並べ、スマホは下部タブに出す */}
         <div className="grid grid-cols-3 items-center px-3 h-10">
           {/* 左: ロゴ＋PC用ナビ */}
           <div className="flex items-center gap-1">
-            <Link href="/swipe" className="flex-shrink-0 mr-1">
-              <Image src="/seiheki_lab.png" alt="性癖ラボ" width={72} height={22} className="h-5 w-auto" />
+            <Link href="/" className="flex-shrink-0 mr-2">
+              <Image src="/seiheki_lab_dark.png" alt="性癖ラボ" width={100} height={22} priority className="h-[18px] w-auto" />
             </Link>
             {/* PCのみ表示 */}
             <div className="hidden sm:flex items-center gap-1">
@@ -245,7 +250,7 @@ function BrowseTabBarInner() {
 
           {/* 中央: レベル表示 */}
           <div className="flex items-center justify-center">
-            {lv && (
+            {isSwipe && lv && (
               <div className="flex items-center gap-1 px-2 py-0.5 rounded-full border bg-[#0d1117]/80" style={{ borderColor: lv.borderColor }}>
                 <lv.Icon size={12} className={lv.iconColor} strokeWidth={2} />
                 <span className={`text-[10px] font-extrabold bg-gradient-to-r ${lv.color} bg-clip-text text-transparent whitespace-nowrap`}>{lv.label}</span>
@@ -277,29 +282,28 @@ function BrowseTabBarInner() {
           </div>
         </div>
 
-        {/* SPのみ: 2行目ナビ */}
-        <div className="flex sm:hidden items-center gap-1 px-3 pb-1">
-          <Link href="/swipe" className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <Layers size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">スワイプ</span>
-          </Link>
-          <Link href="/explore" className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isGrid ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <LayoutGrid size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">さがす</span>
-          </Link>
-          <Link href={myPageUrl} className={`flex flex-col items-center gap-0.5 px-3 py-0.5 rounded-md transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-            <ListVideo size={15} />
-            <span className="text-[9px] font-bold whitespace-nowrap">リスト</span>
-          </Link>
-        </div>
-
         {/* 光るゲージバー */}
-        <div className="relative h-[3px] w-full bg-[#30363d]">
+        <div className={`relative h-[3px] w-full bg-[#30363d] ${isSwipe ? '' : 'hidden'}`}>
           {lv && (
             <div className={`absolute inset-y-0 left-0 bg-gradient-to-r ${lv.color} transition-all duration-700 ease-out`} style={{ width: `${progress}%`, boxShadow: '0 0 10px 2px rgba(167,139,250,0.6)' }} />
           )}
         </div>
       </div>
+
+      <nav aria-label="メインメニュー" className="sm:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#30363d] bg-[#0d1117]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+        <Link href="/swipe" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <Layers size={19} />
+          <span className="text-[10px] font-bold">スワイプ</span>
+        </Link>
+        <Link href="/explore" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isGrid ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <LayoutGrid size={19} />
+          <span className="text-[10px] font-bold">さがす</span>
+        </Link>
+        <Link href={myPageUrl} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <ListVideo size={19} />
+          <span className="text-[10px] font-bold">リスト</span>
+        </Link>
+      </nav>
 
       <LikedVideosDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
       <AccountManagementDrawer isOpen={isAccountOpen} onClose={() => setIsAccountOpen(false)} />

@@ -1,5 +1,7 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE, WORK_CARD_TITLE } from '@/components/WorkCard';
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import VideoEntities from '@/components/VideoEntities';
 import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
@@ -67,7 +69,7 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
 
   if (lists.length === 0) {
     return (
-      <div ref={ref} className="absolute right-0 bottom-full mb-1 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 p-3 text-xs text-[#656d76]">
+      <div ref={ref} className="absolute right-0 bottom-full mb-1 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 p-3 text-xs text-[#8b949e]">
         リストがありません
       </div>
     );
@@ -75,7 +77,7 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
 
   return (
     <div ref={ref} className="absolute right-0 bottom-full mb-1 w-48 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 overflow-hidden">
-      <p className="text-[10px] text-[#656d76] px-3 pt-2 pb-1 font-semibold">リストに追加</p>
+      <p className="text-[10px] text-[#8b949e] px-3 pt-2 pb-1 font-semibold">リストに追加</p>
       {lists.map((list) => {
         const added = addedIds.has(list.id);
         const loading = loadingId === list.id;
@@ -86,7 +88,7 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
             className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors ${added ? 'text-green-400' : 'text-[#e6edf3] hover:bg-white/5'}`}
           >
             <span className="truncate">{list.list_type === 'liked' ? 'お気に入りリスト' : (list.title ?? '無題')}</span>
-            {loading ? <Loader2 size={12} className="animate-spin shrink-0" /> : added ? <Check size={12} className="shrink-0" /> : <Plus size={12} className="shrink-0 text-[#656d76]" />}
+            {loading ? <Loader2 size={12} className="animate-spin shrink-0" /> : added ? <Check size={12} className="shrink-0" /> : <Plus size={12} className="shrink-0 text-[#8b949e]" />}
           </button>
         );
       })}
@@ -121,19 +123,19 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        {thumb ? (
-          <FallbackImg
-            primary={thumb}
-            fallback={thumbFallback}
-            alt={video.title ?? ''}
-            className={`w-full h-auto ${addedToList ? 'opacity-60' : ''}`}
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full aspect-[3/4] bg-[#21262d]" />
-        )}
+        <WorkCardThumb>
+          {thumb && (
+            <FallbackImg
+              primary={thumb}
+              fallback={thumbFallback}
+              alt={video.title ?? ''}
+              className={`${WORK_CARD_IMAGE} ${addedToList ? 'opacity-60' : ''}`}
+              loading="lazy"
+            />
+          )}
+        </WorkCardThumb>
         <div className="p-1.5">
-          <p className="text-[10px] text-[#8b949e] line-clamp-2 leading-snug">{video.title}</p>
+          <p className={WORK_CARD_TITLE}>{video.title}</p>
         </div>
       </div>
 
@@ -297,8 +299,8 @@ function ExplorePageInner() {
 
   // 人気タグ取得（video_tagsの件数順）
   useEffect(() => {
-    supabase.rpc('get_popular_tags', { p_limit: 20 }).then(({ data }) => {
-      if (data) setPopularTags(data as Tag[]);
+    supabase.rpc('get_popular_tags', { p_limit: 40 }).then(({ data }) => {
+      if (data) setPopularTags((data as Tag[]).filter((t) => !SPEC_TAG_NAMES.has(t.name)).slice(0, 20));
       else {
         // fallback
         supabase.from('tags').select('id, name').limit(20).then(({ data: d }) => setPopularTags((d as Tag[]) ?? []));
@@ -429,7 +431,7 @@ function ExplorePageInner() {
       {/* フィルターバー */}
       <div className="sticky top-[43px] z-30 bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">
         <div className="flex items-center gap-2 bg-[#161b22] border border-[#30363d] rounded-lg px-3 py-2 focus-within:border-violet-500/50">
-          <Search size={14} className="text-[#656d76] shrink-0" />
+          <Search size={14} className="text-[#8b949e] shrink-0" />
           <input
             type="text"
             value={query}
@@ -437,7 +439,7 @@ function ExplorePageInner() {
             placeholder="タイトル・品番・メーカー・シリーズで検索（スペース区切りで複数語）"
             className="flex-1 bg-transparent text-sm text-[#e6edf3] placeholder-[#484f58] outline-none"
           />
-          {query && <button onClick={() => setQuery('')} className="text-[#656d76] hover:text-white"><X size={14} /></button>}
+          {query && <button onClick={() => setQuery('')} className="text-[#8b949e] hover:text-white"><X size={14} /></button>}
         </div>
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
           <button
@@ -501,7 +503,7 @@ function ExplorePageInner() {
       {/* グリッド（5列） */}
       <div className="px-2 pt-3">
         {videos.length === 0 && !loading && !searchError ? (
-          <p className="text-center text-[#656d76] py-20 text-sm">見つかりませんでした</p>
+          <p className="text-center text-[#8b949e] py-20 text-sm">見つかりませんでした</p>
         ) : (
           <div className="flex gap-2">
             {Array.from({ length: colCount }, (_, ci) => (
