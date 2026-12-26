@@ -14,18 +14,23 @@ cat <<'SQL'
 do $$
 declare
   new_rows bigint := (select count(*) from stg);
-  old_rows bigint := (select count(*) from public.video_product_codes);
+  old_rows bigint := (select count(*) from public.video_product_codes where kind = 'candidate');
 begin
   if new_rows = 0 or new_rows < old_rows * 0.9 then
     raise exception '件数が少なすぎます（現在 % 件、新しい % 件）', old_rows, new_rows;
   end if;
 end $$;
-delete from public.video_product_codes c where not exists (select 1 from stg s where s.video_id = c.video_id);
+-- 公式に確認した行は、照合結果から外れても消さない
+delete from public.video_product_codes c where c.kind = 'candidate' and not exists (select 1 from stg s where s.video_id = c.video_id);
 insert into public.video_product_codes as c
 select s.* from stg s where exists (select 1 from public.videos v where v.id = s.video_id)
 on conflict (video_id) do update set
   code = excluded.code, source_external_id = excluded.source_external_id, rule = excluded.rule,
-  rules_version = excluded.rules_version, dvd_content_id = excluded.dvd_content_id, verified_at = excluded.verified_at
+  rules_version = excluded.rules_version, dvd_content_id = excluded.dvd_content_id, verified_at = excluded.verified_at,
+  -- 照合した値が変わったら、公式の確認はやり直す
+  kind = case when c.code = excluded.code then c.kind else 'candidate' end,
+  official_source_url = case when c.code = excluded.code then c.official_source_url end,
+  official_confirmed_at = case when c.code = excluded.code then c.official_confirmed_at end
 where (c.code, c.source_external_id, c.rule, c.rules_version, c.dvd_content_id)
   is distinct from (excluded.code, excluded.source_external_id, excluded.rule, excluded.rules_version, excluded.dvd_content_id);
 select count(*) as rows_after from public.video_product_codes;

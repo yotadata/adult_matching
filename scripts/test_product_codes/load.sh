@@ -23,6 +23,7 @@ until docker exec pc-load-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1
 db() { docker exec -i pc-load-db psql -q -t -A -U postgres -v ON_ERROR_STOP=1; }
 db < scripts/test_related_videos/fixtures.sql >/dev/null
 db < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
+db < supabase/migrations/20261231110000_add_product_code_kind.sql >/dev/null
 # 照合できなくなった行（作品 B）は、反映で消える
 echo "insert into video_product_codes values ('$B','XYZ-001','xyz00001','r','v1','xyz1')" | db
 load() { bash scripts/load_product_codes/load_sql.sh "$1" | db >/dev/null; }
@@ -35,4 +36,13 @@ load "$TMP/rows.tsv"
 : > "$TMP/empty.tsv"
 if load "$TMP/empty.tsv" 2>/dev/null; then echo "空の入力が通った"; exit 1; fi
 [ "$(rows)" = "$first" ] || { echo "空の入力で変わった"; exit 1; }
+# 公式に確認した行は、同じ値の再投入で保たれ、値が変わると候補に戻る。照合結果になくても消えない
+official="set kind = 'official', official_source_url = 'https://example.invalid/', official_confirmed_at = now()"
+echo "update video_product_codes $official; insert into video_product_codes values ('$B','XYZ-001','xyz00001','r','v1','xyz1'); update video_product_codes $official where video_id = '$B'" | db
+kinds() { echo "select string_agg(code || ' ' || kind, ',' order by code) from video_product_codes" | db; }
+load "$TMP/rows.tsv"
+[ "$(kinds)" = "SNOS-408 official,XYZ-001 official" ] || { echo "公式の行が保たれない: $(kinds)"; exit 1; }
+sed 's/SNOS-408/SNOS-409/' "$TMP/rows.tsv" > "$TMP/changed.tsv"
+load "$TMP/changed.tsv"
+[ "$(kinds)" = "SNOS-409 candidate,XYZ-001 official" ] || { echo "値の変更で候補に戻らない: $(kinds)"; exit 1; }
 echo "load ok"
