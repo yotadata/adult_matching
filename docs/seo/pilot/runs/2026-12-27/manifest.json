@@ -1,14 +1,33 @@
 {
+  "logic_version": 2,
   "as_of": "2026-12-27",
+  "search_console": {
+    "start": "2026-12-20",
+    "end": "2026-12-24",
+    "scope": "クリック順の上位 1,000 ページのうち、作品ページで表示 10 回以上の行",
+    "input_rows": 227,
+    "matched": 227,
+    "unmatched": 0,
+    "maker": {
+      "eligible": 510,
+      "eligible_with_impressions": 102
+    },
+    "series": {
+      "eligible": 476,
+      "eligible_with_impressions": 23
+    }
+  },
   "inputs": {
-    "meta.json": "a0939df1867a49e95278ff4c3fb79713856b7c055a0b1212f94667e319793031",
-    "config.json": "afd11d0f3efede2916540711fbd7bc8c13365a14247a1cf477d9a0c5b90a3137",
+    "meta.json": "7e168dea41ff4d02ee910f37a3c4ccd72bd2a793248d7d3022589fd49faefad8",
+    "config.json": "6cab7733dc501505825a464f5f1a9c7de10792bc2cea4d3443ece1b1df93757c",
     "publication_review.csv": "030a80b6b985fa45fd89318d8472c0e9d13749d6cf324a3cd93c305b70f86fce",
     "metrics.csv": "64a983cb6559d8b0aaf078cbd19f5bda3d1dd3fc6e48039f3325ad8f0f8b6ac6",
-    "impressions.csv": "8b585539a3ab0086de290eebf32ad14922386245544c9a5fb3b166e8db5e5cdc"
+    "impressions.csv": "8b585539a3ab0086de290eebf32ad14922386245544c9a5fb3b166e8db5e5cdc",
+    "matches.csv": "1bda751b980fcd956b3ca625c99d1355c7f251ffd72ffcc920d1371f706bed8e"
   },
   "outputs": {
-    "ranking.csv": "baed4e7bc707ba98bdc19321e22986d27f1ca0127cf50dc9970dedf28dc6c78f",
-    "selected.csv": "fd93faf8cd704a7a338f1b9a3747390ca6fb407373fee0444650a3de4132e7d5"
+    "ranking.csv": "c36af873755f4f8740d33dea21131815d07af2794df01b772b735e614fc1c4dc",
+    "selected.csv": "651308f66d6758c5f5e8f22913dd162513eee46099fe89ae466b7a517dcb50ef",
+    "review_queue.csv": "cf900274dcbc6c936b43f682a0601d8bb8cf046200e664d69e7ab0a9efd8529d"
   }
 }

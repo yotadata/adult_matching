@@ -15,3 +15,11 @@ first="$(extract)"
 [ "$first" = "$(extract)" ] || { echo "抽出が毎回違う"; exit 1; }
 echo "$first" | grep -q '^maker,makera,,Maker A,,30,30,210,30,0,30,30,1$' || { echo "抽出が違う"; echo "$first"; exit 1; }
 echo "extract ok"
+# 作品 ID の対応: 先頭 9 桁はハイフンをまたぐ。2 件以上に当たる入力は数が出る
+db -c "insert into videos (id) values ('11111111-2000-4000-8000-000000000001'), ('11111111-2000-4000-8000-000000000002'), ('11111111-3000-4000-8000-000000000001')" >/dev/null
+matches="$(db -v imp="111111112:5 111111113:6 222222222:7" < $DIR/matches.sql)"
+[ "$matches" = "input,impressions,matched,video_id
+111111112,5,2,11111111-2000-4000-8000-000000000001
+111111113,6,1,11111111-3000-4000-8000-000000000001
+222222222,7,0," ] || { echo "対応の数が違う"; echo "$matches"; exit 1; }
+echo "match ok"

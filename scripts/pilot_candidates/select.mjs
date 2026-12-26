@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+// 選定の計算を変えたら上げる。保存済みの結果は、同じ版の計算で作り直せる
+export const LOGIC_VERSION = 2;
 const CRITERIA = ['c1_no_minor', 'c2_no_illegal', 'c3_real_name', 'c4_theme_allowed'];
 const METRICS = ['impressions', 'recent_works', 'performers', 'sample_ratio'];
 
@@ -52,7 +54,7 @@ export function readReviews(rows, asOf) {
   return map;
 }
 
-function reasons(r, e, generic) {
+function reasons(r, e, makerWorks) {
   const n = Object.fromEntries(['works', 'recent_works', 'impressions', 'performers', 'listable_works', 'sample_works', 'makers_with_name'].map((k) => [k, num(r[k])]));
   if (Object.values(n).includes(null)) return ['missing_value'];
   const out = [];
@@ -62,21 +64,26 @@ function reasons(r, e, generic) {
   if (n.sample_works * 100 < n.works * e.min_sample_pct) out.push('sample');
   if ([...r.key].length < e.min_name_length) out.push('name_length');
   if (r.kind === 'series' && n.makers_with_name !== 1) out.push('shared_series_name');
-  if (r.kind === 'series' && generic.test(r.key)) out.push('generic_name');
+  // メーカーの作品のほとんどを占めるシリーズは、メーカーのページと中身が重なる
+  if (r.kind === 'series') {
+    const total = makerWorks.get(r.maker_key);
+    if (!total) out.push('missing_value');
+    else if (n.works * 100 >= total * e.max_series_share_of_maker_pct) out.push('duplicates_maker');
+  }
   return out;
 }
 
 export function select(metrics, config, reviews) {
-  const generic = new RegExp(config.eligibility.series_generic_pattern, 'u');
+  const makerWorks = new Map(metrics.filter((r) => r.kind === 'maker').map((r) => [r.key, num(r.works)]));
   const weightKeys = Object.keys(config.weights).sort();
   if (weightKeys.join() !== [...METRICS].sort().join()) throw new Error('weights の項目が違う');
   if (METRICS.some((m) => !Number.isInteger(config.weights[m]) || config.weights[m] < 0)) throw new Error('weights は 0 以上の整数');
   if (new Set(metrics.map(id)).size !== metrics.length) throw new Error('指標の行が重複');
 
-  const ranking = [], selected = [];
+  const ranking = [], selected = [], queue = [];
   for (const kind of Object.keys(config.limits).sort()) {
     const rows = metrics.filter((r) => r.kind === kind).map((r) => {
-      const why = reasons(r, config.eligibility, generic);
+      const why = reasons(r, config.eligibility, makerWorks);
       const works = num(r.works);
       return {
         ...r,
@@ -101,12 +108,25 @@ export function select(metrics, config, reviews) {
     eligible.forEach((r, i) => { r.rank = i + 1; });
     const rest = rows.filter((r) => r.eligible === 'no').sort((a, b) => cmp(a.key, b.key) || cmp(a.maker_key, b.maker_key));
     ranking.push(...eligible, ...rest);
-    selected.push(...eligible.filter((r) => r.publication === 'approved').slice(0, config.limits[kind]));
+    const approved = eligible.filter((r) => r.publication === 'approved').slice(0, config.limits[kind]);
+    selected.push(...approved);
+    // 枠が埋まるまでに必要な分だけ、順位の上から確認する。却下があれば、次の実行で次の順位が入る
+    queue.push(...eligible.filter((r) => r.publication === 'unreviewed').slice(0, config.limits[kind] - approved.length));
   }
-  return { ranking, selected };
+  return { ranking, selected, queue };
 }
 
-export const COLUMNS = ['kind', 'rank', 'score', 'publication', 'eligible', 'ineligible_reasons', 'name', 'maker_name', 'key', 'maker_key',
+// 作品ページの表示回数の入力が、実際の作品 1 件ずつに対応することを確かめる
+export function checkMatches(rows) {
+  const bad = rows.filter((r) => Number(r.matched) > 1).map((r) => r.input);
+  if (bad.length) throw new Error(`作品 ID が 2 件以上に対応する: ${bad.join(' ')}`);
+  if (new Set(rows.map((r) => r.input)).size !== rows.length) throw new Error('表示回数の入力が重複');
+  const ids = rows.filter((r) => r.matched === '1').map((r) => r.video_id);
+  if (new Set(ids).size !== ids.length) throw new Error('同じ作品の表示回数が 2 行ある');
+  return { input_rows: rows.length, matched: ids.length, unmatched: rows.length - ids.length };
+}
+
+export const COLUMNS = ['kind', 'rank', 'score', 'search_data', 'publication', 'eligible', 'ineligible_reasons', 'name', 'maker_name', 'key', 'maker_key',
   'works', 'recent_works', 'impressions', 'impression_pages', 'performers', 'listable_works', 'sample_works', 'sample_ratio', 'makers_with_name',
   ...METRICS.map((m) => `points_${m}`)];
 
@@ -115,14 +135,30 @@ export function run(dir) {
   const meta = JSON.parse(read('meta.json'));
   const config = JSON.parse(read('config.json'));
   const reviews = readReviews(parseCsv(read('publication_review.csv')), meta.as_of);
-  const { ranking, selected } = select(parseCsv(read('metrics.csv')), config, reviews);
-  const fill = (rows) => rows.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, r[c] ?? ''])));
-  const outputs = { 'ranking.csv': toCsv(COLUMNS, fill(ranking)), 'selected.csv': toCsv(COLUMNS, fill(selected)) };
+  const gsc = meta.search_console;
+  if (!gsc?.start || !gsc?.end || !gsc?.scope) throw new Error('Search Console の取得範囲が meta.json にない');
+  const matches = checkMatches(parseCsv(read('matches.csv')));
+  const result = select(parseCsv(read('metrics.csv')), config, reviews);
+  // 検索の値は一部の範囲だけなので、結果の全行に期間を書く
+  const fill = (rows) => rows.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, c === 'search_data' ? `partial ${gsc.start}..${gsc.end}` : r[c] ?? ''])));
+  const outputs = {
+    'ranking.csv': toCsv(COLUMNS, fill(result.ranking)),
+    'selected.csv': toCsv(COLUMNS, fill(result.selected)),
+    'review_queue.csv': toCsv(['kind', 'key', 'maker_key', 'status', ...CRITERIA, 'confirmed_by', 'confirmed_at', 'note'],
+      result.queue.map((r) => ({ kind: r.kind, key: r.key, maker_key: r.maker_key, status: '', ...Object.fromEntries(CRITERIA.map((c) => [c, ''])), confirmed_by: '', confirmed_at: '', note: `${r.rank} ${r.name} ${r.maker_name}`.trim() }))),
+  };
+  const count = (kind, f) => result.ranking.filter((r) => r.kind === kind && f(r)).length;
+  const coverage = Object.fromEntries(['maker', 'series'].map((kind) => [kind, {
+    eligible: count(kind, (r) => r.eligible === 'yes'),
+    eligible_with_impressions: count(kind, (r) => r.eligible === 'yes' && Number(r.impressions) > 0),
+  }]));
   const sha = (text) => createHash('sha256').update(text).digest('hex');
   outputs['manifest.json'] = JSON.stringify({
+    logic_version: LOGIC_VERSION,
     as_of: meta.as_of,
-    inputs: Object.fromEntries(['meta.json', 'config.json', 'publication_review.csv', 'metrics.csv', 'impressions.csv'].map((f) => [f, sha(read(f))])),
-    outputs: { 'ranking.csv': sha(outputs['ranking.csv']), 'selected.csv': sha(outputs['selected.csv']) },
+    search_console: { ...gsc, ...matches, ...coverage },
+    inputs: Object.fromEntries(['meta.json', 'config.json', 'publication_review.csv', 'metrics.csv', 'impressions.csv', 'matches.csv'].map((f) => [f, sha(read(f))])),
+    outputs: Object.fromEntries(Object.entries(outputs).map(([f, text]) => [f, sha(text)])),
   }, null, 2) + '\n';
   return outputs;
 }
@@ -130,5 +166,6 @@ export function run(dir) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dir = process.argv[2];
   for (const [name, text] of Object.entries(run(dir))) writeFileSync(`${dir}/${name}`, text);
-  for (const name of ['ranking.csv', 'selected.csv']) console.log(name, parseCsv(readFileSync(`${dir}/${name}`, 'utf8')).length);
+  console.log(readFileSync(`${dir}/manifest.json`, 'utf8'));
+  for (const name of ['ranking.csv', 'selected.csv', 'review_queue.csv']) console.log(name, parseCsv(readFileSync(`${dir}/${name}`, 'utf8')).length);
 }
