@@ -21,9 +21,9 @@ const jsonLd = {
 
 // 作成例。実在のユーザーのリストや作品画像は使わない
 const EXAMPLES = [
-  { title: '雨の日にじっくり観たい10本', tags: ['ドラマ', 'しっとり'], count: 10, tones: ['#3b2a6b', '#2b2450', '#4a2a5c'] },
-  { title: '笑顔がいい女優まとめ', tags: ['女優', '明るい'], count: 8, tones: ['#5a2a48', '#3f2342', '#4d2c5e'] },
-  { title: 'はじめての人にすすめる5本', tags: ['入門', '定番'], count: 5, tones: ['#233a5e', '#2b2d5c', '#1f4152'] },
+  { title: '何度も観返した人妻もの10選', tags: ['人妻', 'ドラマ'], count: 10, tones: ['#3b2a6b', '#2b2450', '#4a2a5c'] },
+  { title: '推し女優のベスト作品まとめ', tags: ['女優', 'ベスト'], count: 8, tones: ['#5a2a48', '#3f2342', '#4d2c5e'] },
+  { title: '美乳好きに刺さる5本', tags: ['美乳', '定番'], count: 5, tones: ['#233a5e', '#2b2d5c', '#1f4152'] },
 ];
 
 const STEPS = [
