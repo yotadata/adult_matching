@@ -9,6 +9,7 @@ import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
+import { getCatalogLinks } from '@/lib/catalog';
 import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -110,8 +111,9 @@ export default async function VideoPage(
   const { id } = await params;
   // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
   const relatedPromise = getRelatedVideos(supabase, id);
-  const [video, stored] = await Promise.all([getVideo(id), getProductCode(id)]);
+  const [video, stored, catalogLinks] = await Promise.all([getVideo(id), getProductCode(id), getCatalogLinks(id)]);
   if (!video) notFound();
+  const metaLinks: Record<string, string | undefined> = { メーカー: catalogLinks.maker, シリーズ: catalogLinks.series };
   const code = productCodeFor(video, stored);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
@@ -241,7 +243,11 @@ export default async function VideoPage(
                 )}
               </div>
             )}
-            {meta.map(([label, value]) => <div key={label}>{label}: {value}</div>)}
+            {meta.map(([label, value]) => (
+              <div key={label}>
+                {label}: {metaLinks[label] ? <Link href={metaLinks[label]} prefetch={false} className="underline hover:text-violet-400">{value}</Link> : value}
+              </div>
+            ))}
           </div>
 
           {/* ジャンル */}
