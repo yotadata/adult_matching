@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { fetchDelistedIds } from '@/lib/delisted';
 import CopyLinkButton from './CopyLinkButton';
 import ListEditMode from './ListEditMode';
 import ListStats from './ListStats';
@@ -156,6 +157,7 @@ export default async function PublicListPage(
   const name = data.display_name;
   const pageUrl = `${SITE_URL}/list/${token}`;
   const filteredTags = filterTags(data.tags);
+  const delistedIds = await fetchDelistedIds(supabase, data.videos.map((v) => v.id));
   const sections = data.sections ?? [];
 
   return (
@@ -277,11 +279,12 @@ export default async function PublicListPage(
           ownerUserId={data.user_id}
           listId={data.list_id}
           videos={data.videos}
+          delistedIds={[...delistedIds]}
           sections={sections}
           affiliateUrls={Object.fromEntries(
             data.videos.map(v => [
               v.id,
-              toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
+              delistedIds.has(v.id) ? '' : toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
             ])
           )}
           listType={data.list_type}

@@ -33,6 +33,7 @@ type VideoDetail = {
   series: string | null;
   maker: string | null;
   label: string | null;
+  delisted_at: string | null;
 };
 
 type VideoDetailWithRelations = VideoDetail & {
@@ -44,7 +45,7 @@ type VideoDetailWithRelations = VideoDetail & {
 const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | null> => {
   const { data, error } = await supabase
     .from('videos')
-    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, video_performers(performers(id, name)), video_tags(tags(id, name))')
+    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, delisted_at, video_performers(performers(id, name)), video_tags(tags(id, name))')
     .eq('id', id)
     .maybeSingle();
 
@@ -72,6 +73,8 @@ export async function generateMetadata(
   return {
     title: { absolute: title },
     description,
+    // 配信終了の作品は検索結果に出さない。ページ内のリンクは辿れるようにする
+    ...(video.delisted_at && { robots: { index: false, follow: true } }),
     alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
@@ -98,7 +101,8 @@ export default async function VideoPage(
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
   const tags = video.video_tags.flatMap(r => r.tags ? [r.tags] : []);
 
-  const affiliateUrl = video.affiliate_url ?? video.product_url ?? null;
+  const delisted = video.delisted_at != null;
+  const affiliateUrl = delisted ? null : video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
   // 「----」のような空欄の代わりの値は出さない
   const meta = ([
@@ -106,7 +110,7 @@ export default async function VideoPage(
     ['レーベル', video.label],
     ['シリーズ', video.series],
     ['監督', video.director],
-    ['価格', video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
+    ['価格', !delisted && video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
   ] as const).filter(([, value]) => value && !/^[-ー－\s]+$/.test(value));
   const preview = resolvePreview({
     source: video.source,
@@ -115,8 +119,8 @@ export default async function VideoPage(
   });
 
   // Product は offers / review / aggregateRating のいずれかが必須。
-  // レビュー情報は持っていないため、価格がない作品では Product 自体を出さない。
-  const productJsonLd = video.price != null ? {
+  // レビュー情報は持っていないため、価格がない作品と配信終了作品では Product 自体を出さない。
+  const productJsonLd = !delisted && video.price != null ? {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: video.title,
@@ -159,14 +163,21 @@ export default async function VideoPage(
         </nav>
 
         {/* 動画プレーヤー */}
-        <VideoPreview
-          key={video.id}
-          preview={preview}
-          title={video.title}
-          source={video.source}
-          thumbnailUrl={video.thumbnail_url}
-          imageUrls={video.image_urls}
-        />
+        {delisted ? (
+          <div role="status" className="mb-6 rounded-lg border border-amber-400/40 bg-amber-100/10 px-4 py-6 text-center">
+            <p className="text-base font-bold text-amber-400">この作品は配信終了しました</p>
+            <p className="mt-1 text-sm text-[#8b949e]">サンプルの再生と購入はできません。下の関連作品や出演者のページをご覧ください。</p>
+          </div>
+        ) : (
+          <VideoPreview
+            key={video.id}
+            preview={preview}
+            title={video.title}
+            source={video.source}
+            thumbnailUrl={video.thumbnail_url}
+            imageUrls={video.image_urls}
+          />
+        )}
 
         {/* サンプルを見た勢いのまま押せるように、間に何も挟まない */}
         <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
