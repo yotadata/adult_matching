@@ -5,8 +5,8 @@ import { Toaster } from 'react-hot-toast';
 import Script from 'next/script'; // ★ 追加
 
 export const metadata: Metadata = {
-  title: { default: "性癖ラボ | AIがあなたの好みを学ぶアダルト動画サービス", template: "%s | 性癖ラボ" },
-  description: "スワイプするほどAIがあなたの性癖を学習し、好みにぴったりのアダルト動画を提案します。無料・登録不要で今すぐ利用できます。",
+  title: { default: "性癖ラボ | お気に入りのAV作品・女優をリストで紹介", template: "%s | 性癖ラボ" },
+  description: "好きな作品や女優をリストにまとめて公開・シェア。スワイプで好みに合う作品も見つかります。",
   metadataBase: new URL('https://www.seihekilab.com'),
   icons: {
     icon: [
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
     apple: ['/apple-icon.png'],
   },
   openGraph: {
-    title: "性癖ラボ | AIがあなたの好みを学ぶアダルト動画サービス",
-    description: "スワイプするほどAIがあなたの性癖を学習し、好みにぴったりのアダルト動画を提案します。",
+    title: "性癖ラボ | お気に入りのAV作品・女優をリストで紹介",
+    description: "好きな作品や女優をリストにまとめて公開・シェア。スワイプで好みに合う作品も見つかります。",
     url: 'https://www.seihekilab.com',
     siteName: '性癖ラボ',
     locale: 'ja_JP',
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: "性癖ラボ | AIがあなたの好みを学ぶアダルト動画サービス",
-    description: "スワイプするほどAIがあなたの性癖を学習し、好みにぴったりのアダルト動画を提案します。",
+    title: "性癖ラボ | お気に入りのAV作品・女優をリストで紹介",
+    description: "好きな作品や女優をリストにまとめて公開・シェア。スワイプで好みに合う作品も見つかります。",
     images: ['/twitter-image.png'],
   },
   verification: {

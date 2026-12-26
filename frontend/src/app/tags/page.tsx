@@ -58,7 +58,7 @@ export default async function TagsPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
         <BrowseSubTabs active="tags" className="mb-4" />
-        <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
+        <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
           <span className="text-[#8b949e]">ジャンル一覧</span>
@@ -71,6 +71,11 @@ export default async function TagsPage() {
 
         <div className="bg-[#161b22] rounded-2xl border border-[#30363d] p-5 mb-8">
           <div className="flex flex-wrap gap-2">
+            {tags.length === 0 && (
+              <p className="w-full py-4 text-center text-sm text-[#8b949e]">
+                表示できるジャンルがありません。時間をおいて再読み込みしてください。
+              </p>
+            )}
             {tags.map((tag) => (
               <Link
                 key={tag.id}

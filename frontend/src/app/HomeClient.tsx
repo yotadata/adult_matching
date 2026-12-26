@@ -1,9 +1,11 @@
 'use client';
 
-import { ListChecks, Share2, BadgeJapaneseYen, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import Footer from '@/components/Footer';
+import LpHero from '@/components/LpHero';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -18,48 +20,33 @@ const jsonLd = {
   },
 };
 
-const FEATURES = [
-  {
-    icon: ListChecks,
-    title: 'リストにまとめる',
-    body: '好きな作品・女優を自分だけのリストに整理できます。テーマ別に何本でも作れます。',
-    color: 'from-purple-500/20 to-violet-500/20',
-    iconColor: 'text-purple-400',
-  },
-  {
-    icon: Share2,
-    title: '公開してシェアする',
-    body: 'リストはURLひとつで公開・シェア可能。自分のこだわりを誰でも見られる形で残せます。',
-    color: 'from-pink-500/20 to-rose-500/20',
-    iconColor: 'text-pink-400',
-  },
-  {
-    icon: BadgeJapaneseYen,
-    title: '収益化できる',
-    body: 'リスト経由で作品が購入されるとアフィリエイト報酬が発生します。紹介が収益につながります。',
-    color: 'from-emerald-500/20 to-teal-500/20',
-    iconColor: 'text-emerald-400',
-  },
+const STEPS = [
+  { title: '作品や女優を選ぶ', body: '気になったものをリストに追加します。テーマ別に何本でも作れます。' },
+  { title: 'タイトルをつけて公開', body: 'こだわりが伝わる名前と、ひとことを添えます。' },
+  { title: 'URLをシェア', body: 'URLひとつで、誰にでも見てもらえます。' },
 ];
 
-function CreateListButton({ eventName, className, style }: { eventName: string; className: string; style: React.CSSProperties }) {
+function CreateListButton({ eventName }: { eventName: string }) {
   const router = useRouter();
 
   const handleClick = async () => {
     trackEvent(eventName);
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const username = user.user_metadata?.username as string | undefined;
-      if (username) {
-        router.push(`/u/${username}`);
-      }
-    } else {
+    if (!user) {
       window.dispatchEvent(new CustomEvent('open-register-modal'));
+      return;
     }
+    const username = user.user_metadata?.username as string | undefined;
+    // ユーザー名が未設定の人は、設定画面を開く
+    if (username) router.push(`/u/${username}`);
+    else window.dispatchEvent(new Event('open-account-drawer'));
   };
 
   return (
-    <button onClick={handleClick} className={className} style={style}>
+    <button
+      onClick={handleClick}
+      className="inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-9 py-4 text-base font-black text-white transition-colors hover:bg-violet-500"
+    >
       リストを作る（無料）
       <ChevronRight size={18} />
     </button>
@@ -70,74 +57,44 @@ export default function HomeClient() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <main className="w-full min-h-screen text-white" style={{ background: 'linear-gradient(135deg, #1a0d2e 0%, #160d25 33%, #2a1020 66%, #1e0d1a 100%)' }}>
+      <main className="min-h-screen w-full text-[#e6edf3]">
 
         {/* ヒーロー */}
-        <section className="relative overflow-hidden px-4 pt-20 pb-16 text-center">
-          <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(124,58,237,0.25) 0%, transparent 70%)' }} />
-          <div className="relative max-w-2xl mx-auto">
-            <p className="inline-block text-xs font-bold tracking-[0.3em] uppercase text-purple-400 bg-purple-400/10 border border-purple-400/20 rounded-full px-4 py-1 mb-6">
-              AV キュレーション
-            </p>
-            <h1 className="text-4xl sm:text-6xl font-black leading-tight mb-6">
-              好きな作品・女優を<br />
-              <span style={{ background: 'linear-gradient(90deg, #a78bfa, #f472b6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                リストにして紹介
-              </span>
-              しよう
-            </h1>
-            <p className="text-base sm:text-lg text-white/70 leading-relaxed mb-10">
-              お気に入りをまとめて、公開して、シェアできる。<br className="hidden sm:block" />
-              あなたのこだわりを形にする場所。
-            </p>
-            <CreateListButton
-              eventName="home_hero_cta_click"
-              className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full font-black text-white text-base hover:opacity-90 transition-opacity"
-              style={{ background: 'linear-gradient(90deg, #7c3aed, #ec4899)', boxShadow: '0 4px 24px rgba(124,58,237,0.4)' }}
-            />
-            <p className="mt-4 text-xs text-white/40">無料・18歳以上対象</p>
-          </div>
-        </section>
+        <LpHero>
+          <CreateListButton eventName="home_hero_cta_click" />
+        </LpHero>
 
-        {/* 3つの特徴 */}
+        {/* 作り方 */}
         <section className="px-4 pb-16">
-          <div className="max-w-2xl mx-auto">
-            <h2 className="text-xl sm:text-2xl font-black text-center mb-8">
-              性癖ラボで<span className="text-purple-400">できること</span>
-            </h2>
-            <div className="grid sm:grid-cols-3 gap-4">
-              {FEATURES.map((f) => {
-                const Icon = f.icon;
-                return (
-                  <div key={f.title} className={`rounded-2xl border border-white/10 bg-gradient-to-br ${f.color} p-5 backdrop-blur-sm`}>
-                    <div className={`inline-flex p-2 rounded-xl bg-white/10 mb-3 ${f.iconColor}`}>
-                      <Icon size={20} />
-                    </div>
-                    <p className="font-bold text-white text-[15px] mb-1">{f.title}</p>
-                    <p className="text-sm text-white/60 leading-relaxed">{f.body}</p>
+          <div className="mx-auto max-w-2xl">
+            <h2 className="mb-6 text-center text-xl font-black sm:text-2xl">3ステップで公開</h2>
+            <ol className="space-y-3">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="flex gap-4 rounded-2xl border border-[#30363d] bg-[#161b22] p-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-black text-white">{i + 1}</span>
+                  <div>
+                    <p className="text-[15px] font-bold">{step.title}</p>
+                    <p className="text-sm leading-relaxed text-[#8b949e]">{step.body}</p>
                   </div>
-                );
-              })}
-            </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* フッター CTA */}
-        <section className="px-4 pb-20">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-2xl sm:text-3xl font-black mb-4">
-              あなたのこだわり、<br />リストにしてみませんか？
-            </h2>
-            <p className="text-white/60 text-sm mb-8">無料・今すぐ作成できます</p>
-            <CreateListButton
-              eventName="home_footer_cta_click"
-              className="inline-flex items-center gap-2 px-10 py-4 rounded-full font-black text-white text-base hover:opacity-90 transition-opacity"
-              style={{ background: 'linear-gradient(90deg, #7c3aed, #ec4899)', boxShadow: '0 4px 32px rgba(124,58,237,0.5)' }}
-            />
+        {/* 締めのCTA */}
+        <section className="px-4 pb-4 text-center">
+          <div className="mx-auto max-w-2xl rounded-2xl border border-violet-700/40 bg-violet-900/20 px-5 py-8">
+            <h2 className="mb-6 text-xl font-black">あなたのこだわりを、<br />リストにしてみませんか？</h2>
+            <CreateListButton eventName="home_footer_cta_click" />
+            <p className="mt-4 text-[11px] text-[#8b949e]">
+              アフィリエイトIDをお持ちなら、紹介を収益につなげることもできます。
+            </p>
           </div>
         </section>
 
       </main>
+      <Footer />
     </>
   );
 }

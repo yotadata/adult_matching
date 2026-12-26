@@ -43,7 +43,7 @@ export default function VideoListing({
                 {v.title}
               </p>
               {v.product_released_at && (
-                <p className="text-xs text-[#656d76] mt-0.5">
+                <p className="text-xs text-[#8b949e] mt-0.5">
                   {new Date(v.product_released_at).toLocaleDateString('ja-JP')}
                 </p>
               )}
@@ -63,7 +63,7 @@ export default function VideoListing({
           )}
           {numbers.map((n, i) => (
             <span key={n} className="flex items-center gap-2">
-              {i > 0 && n - numbers[i - 1] > 1 && <span className="text-[#656d76]">…</span>}
+              {i > 0 && n - numbers[i - 1] > 1 && <span className="text-[#8b949e]">…</span>}
               {n === page ? (
                 <span aria-current="page" className="min-w-9 rounded-md bg-violet-600 px-3 py-1.5 text-center font-bold text-white">
                   {n}
