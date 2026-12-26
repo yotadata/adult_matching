@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { isNowPrinting, resolveThumbnail } from '@/utils/thumbnail';
+import { isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
 import { reportMediaError } from '@/lib/mediaError';
 
 interface Props {
@@ -15,8 +15,10 @@ interface Props {
   sizes?: string;
 }
 
-function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: string | null }) {
+function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: ThumbnailFallback }) {
   const [src, setSrc] = useState(primary);
+  const chain = thumbnailChain(primary, fallback);
+  const next = src ? chain[chain.indexOf(src) + 1] : undefined;
 
   if (!src) {
     return (
@@ -35,11 +37,11 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
       sizes={sizes}
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;
-        if (fallback && src !== fallback && isNowPrinting(naturalWidth, naturalHeight)) setSrc(fallback);
+        if (next && isNowPrinting(naturalWidth, naturalHeight)) setSrc(next);
       }}
       onError={() => {
-        if (fallback && src !== fallback) {
-          setSrc(fallback);
+        if (next) {
+          setSrc(next);
           return;
         }
         reportMediaError('image', src, source);
