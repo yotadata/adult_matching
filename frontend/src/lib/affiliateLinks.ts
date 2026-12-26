@@ -3,7 +3,7 @@
 export const MEASUREMENT_VERSION = '1';
 
 export type PageType =
-  | 'home' | 'grid' | 'swipe' | 'video' | 'performer' | 'tag' | 'ranking' | 'search' | 'list' | 'user_list' | 'quiz' | 'other';
+  | 'home' | 'grid' | 'swipe' | 'video' | 'performer' | 'tag' | 'maker' | 'series' | 'ranking' | 'search' | 'list' | 'user_list' | 'quiz' | 'other';
 
 export type StoreLink = {
   provider: 'fanza' | 'mgs';
@@ -44,6 +44,8 @@ export function pageTypeFromPath(pathname: string): PageType {
   if (pathname.startsWith('/videos/')) return 'video';
   if (pathname.startsWith('/performers/')) return 'performer';
   if (pathname === '/tags' || pathname.startsWith('/tags/')) return 'tag';
+  if (pathname === '/makers' || pathname.startsWith('/makers/')) return 'maker';
+  if (pathname === '/series' || pathname.startsWith('/series/')) return 'series';
   if (pathname === '/explore') return 'search';
   if (pathname.startsWith('/list/')) return 'list';
   if (pathname.startsWith('/u/')) return 'user_list';
@@ -52,9 +54,11 @@ export function pageTypeFromPath(pathname: string): PageType {
 }
 
 /** サイト内の作品・出演者・ジャンルのページへのリンクなら種別を返す。ID は返さない（GA4 に送らないため）。 */
-export function itemTypeFromPath(pathname: string): 'video' | 'performer' | 'tag' | null {
+export function itemTypeFromPath(pathname: string): 'video' | 'performer' | 'tag' | 'maker' | 'series' | null {
   if (pathname.startsWith('/videos/')) return 'video';
   if (pathname.startsWith('/performers/')) return 'performer';
   if (pathname.startsWith('/tags/')) return 'tag';
+  if (pathname.startsWith('/makers/')) return 'maker';
+  if (pathname.startsWith('/series/')) return 'series';
   return null;
 }
