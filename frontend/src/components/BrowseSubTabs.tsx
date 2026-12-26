@@ -3,7 +3,7 @@ import { Sparkles, Compass, User, Tags } from 'lucide-react';
 
 const TABS = [
   { key: 'recommend', href: '/grid', label: 'おすすめ', Icon: Sparkles },
-  { key: 'explore', href: '/explore', label: 'さがす', Icon: Compass },
+  { key: 'explore', href: '/explore', label: '検索', Icon: Compass },
   { key: 'performers', href: '/performers', label: '女優', Icon: User },
   { key: 'tags', href: '/tags', label: 'ジャンル', Icon: Tags },
 ] as const;

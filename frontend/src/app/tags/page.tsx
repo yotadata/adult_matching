@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import BrowseSubTabs from '@/components/BrowseSubTabs';
 import Link from 'next/link';
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { supabase } from '@/lib/supabase';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -39,7 +40,9 @@ function tagSize(count: number, max: number): string {
 
 export default async function TagsPage() {
   const tags = await getTagsWithCount();
-  const maxCount = tags[0]?.video_count ?? 1;
+  const genres = tags.filter((t) => !SPEC_TAG_NAMES.has(t.name));
+  const specs = tags.filter((t) => SPEC_TAG_NAMES.has(t.name));
+  const maxCount = genres[0]?.video_count ?? 1;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -76,11 +79,11 @@ export default async function TagsPage() {
                 表示できるジャンルがありません。時間をおいて再読み込みしてください。
               </p>
             )}
-            {tags.map((tag) => (
+            {[...genres, ...specs].map((tag) => (
               <Link
                 key={tag.id}
                 href={`/tags/${tag.id}`}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-900/20 hover:bg-violet-900/40 border border-violet-700/30 hover:border-violet-600/60 text-violet-300 hover:text-violet-200 transition-colors ${tagSize(tag.video_count, maxCount)}`}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-900/20 hover:bg-violet-900/40 border border-violet-700/30 hover:border-violet-600/60 text-violet-300 hover:text-violet-200 transition-colors ${SPEC_TAG_NAMES.has(tag.name) ? 'text-xs' : tagSize(tag.video_count, maxCount)}`}
               >
                 {tag.name}
                 {tag.video_count > 0 && (
