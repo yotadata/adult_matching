@@ -15,5 +15,6 @@ for f in scripts/test_related_videos/fixtures.sql \
   docker exec -i pc-db psql -q -U postgres -v ON_ERROR_STOP=1 < "$f" >/dev/null
 done
 echo "db assert ok"
-docker run --rm -v "$PWD:/app:ro" -w /app node:24-alpine node --test scripts/test_product_codes/productCode.test.mjs
+docker run --rm -v "$PWD:/app:ro" -w /app node:24-alpine node --test scripts/test_product_codes/productCode.test.mjs scripts/test_product_codes/confirm.test.mjs
 bash scripts/test_product_codes/load.sh
+bash scripts/test_product_codes/confirm_load.sh
