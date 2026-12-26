@@ -65,14 +65,15 @@ function Performers({ performers }: { performers: DiscoveryPerformer[] }) {
       {performers.map((p, i) => (
         <li key={p.id}>
           <Link href={`/performers/${p.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-            <div className="relative w-full rounded-lg overflow-hidden bg-[#21262d]" style={{ paddingBottom: '100%' }}>
+            <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
               <VideoThumbnail
                 source={p.source}
                 thumbnailUrl={p.thumbnail_url}
                 imageUrls={p.image_urls}
                 alt=""
                 fill
-                sizes="(max-width: 640px) 33vw, 160px"
+                poster
+                sizes="(max-width: 640px) 66vw, 320px"
                 className="object-cover group-hover:scale-105 transition-transform duration-200"
               />
             </div>
@@ -109,14 +110,15 @@ export async function PerformerRecirculation({ discovery, name }: Props & { name
             {data.videos.map((v, i) => (
               <li key={v.id}>
                 <Link href={`/videos/${v.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-                  <div className="relative w-full rounded-lg overflow-hidden bg-[#21262d]" style={{ paddingBottom: '65%' }}>
+                  <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
                     <VideoThumbnail
                       source={v.source}
                       thumbnailUrl={v.thumbnail_url}
                       imageUrls={v.image_urls}
                       alt={v.title}
                       fill
-                      sizes="(max-width: 640px) 50vw, 250px"
+                      poster
+                      sizes="(max-width: 640px) 100vw, 500px"
                       className="object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   </div>

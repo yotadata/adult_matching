@@ -121,17 +121,18 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        {thumb ? (
-          <FallbackImg
-            primary={thumb}
-            fallback={thumbFallback}
-            alt={video.title ?? ''}
-            className={`w-full h-auto ${addedToList ? 'opacity-60' : ''}`}
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full aspect-[3/4] bg-[#21262d]" />
-        )}
+        <div className="w-full aspect-[7/10] bg-[#21262d]">
+          {thumb && (
+            <FallbackImg
+              primary={thumb}
+              fallback={thumbFallback}
+              posterSource={video.source}
+              alt={video.title ?? ''}
+              className={`w-full h-full object-cover ${addedToList ? 'opacity-60' : ''}`}
+              loading="lazy"
+            />
+          )}
+        </div>
         <div className="p-1.5">
           <p className="text-[10px] text-[#8b949e] line-clamp-2 leading-snug">{video.title}</p>
         </div>

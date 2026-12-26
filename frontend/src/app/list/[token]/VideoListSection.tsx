@@ -554,11 +554,11 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 
   const cardContent = (
     <>
-      <div className="relative">
+      <div className="relative aspect-[7/10]">
         {thumb ? (
-          <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
+          <FallbackImg primary={thumb} fallback={fallback} posterSource={video.source} alt={video.title ?? ''} className="w-full h-full object-cover group-hover:opacity-90 transition-opacity" loading="lazy" />
         ) : (
-          <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
+          <div className="w-full h-full bg-[#21262d] flex items-center justify-center">
             <span className="text-[#8b949e] text-xs">No Image</span>
           </div>
         )}

@@ -44,6 +44,7 @@ function GridImg({ video, className, onLoad }: { video: VideoItem; className?: s
     <FallbackImg
       primary={primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? ''}
       fallback={fallback}
+      posterSource={video.video_source}
       alt={video.title ?? ''}
       className={className}
       loading="lazy"
@@ -451,7 +452,7 @@ function GridPage() {
             <div className="w-full bg-black relative aspect-[7/10]">
               <GridImg
                 video={video}
-                className="w-full h-full object-cover object-right"
+                className="w-full h-full object-cover"
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {viewedIds.has(video.id) && !likedIds.has(video.id) && <div className="absolute inset-0 bg-black/60 pointer-events-none" />}
@@ -528,10 +529,10 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative group">
+            <div className="w-full aspect-[7/10] bg-black relative group">
               <GridImg
                 video={video}
-                className="w-full object-cover"
+                className="w-full h-full object-cover"
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {/* 既読オーバーレイ（いいね済みでない場合のみ） */}
