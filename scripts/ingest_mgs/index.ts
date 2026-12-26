@@ -21,6 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import ws from 'ws';
 import * as dotenv from 'dotenv';
 import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
+import { upsertVideo } from '../data_quality/video-upsert.ts';
 import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
@@ -241,11 +242,7 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
     source: data.source,
   };
 
-  const { data: upserted, error } = await supabase
-    .from('videos')
-    .upsert([videoPayload], { onConflict: 'external_id' })
-    .select('id')
-    .single();
+  const { data: upserted, error } = await upsertVideo(supabase, videoPayload);
 
   if (error || !upserted) {
     console.error(`[ingest_mgs] video upsert failed external_id=${data.external_id}:`, error);

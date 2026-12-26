@@ -5,6 +5,7 @@ import * as dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { auditRun, syncLinkedFlag } from '../data_quality/ingestion.ts';
+import { upsertVideo } from '../data_quality/video-upsert.ts';
 import { makeGuardedFetch } from '../data_quality/load-guard.mjs';
 const guarded = process.env.INGEST_GUARD === '1';
 let lastFanzaRequest=0;
@@ -373,11 +374,7 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
     source: data.source,
   };
 
-  const { data: upsertedVideo, error: videoError } = await supabase
-    .from('videos')
-    .upsert([videoPayload], { onConflict: 'external_id' })
-    .select('id')
-    .single();
+  const { data: upsertedVideo, error: videoError } = await upsertVideo(supabase, videoPayload);
 
   if (videoError || !upsertedVideo) {
     console.error(`[ingest_fanza] video upsert failed external_id=${data.external_id}:`, videoError);
