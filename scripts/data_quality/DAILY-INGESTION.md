@@ -9,3 +9,5 @@
 
 ## 2026-12-26 時点の制限（Disk IO 対応）
 定期実行は 04:13 JST の毎日分だけで、1 回 1 日分。過去分の穴埋め（4 時間ごとの定期実行）と、main への push による実行は止めている。数日の負荷を確認してから広げる。
+
+過去分の枠と再照合の設定は [docs/data_quality/09_ingestion_plan.md](../../docs/data_quality/09_ingestion_plan.md)。
