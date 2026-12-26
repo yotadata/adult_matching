@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function Footer() {
   return (
-    <footer className="border-t border-[#21262d] mt-16 py-10 px-4 text-sm text-[#656d76]">
+    <footer className="border-t border-[#21262d] mt-16 py-10 px-4 text-sm text-[#8b949e]">
       <div className="max-w-5xl mx-auto">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mb-8">
           <div>
@@ -26,7 +26,10 @@ export default function Footer() {
             </ul>
           </div>
         </div>
-        <p className="text-xs text-center text-[#484f58]">© 2025 性癖ラボ. 18歳以上対象.</p>
+        <p className="text-xs text-center text-[#8b949e]">
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-[#e6edf3]">プライバシーポリシー</Link>
+          <span className="mx-2">·</span>© 2025 性癖ラボ. 18歳以上対象.
+        </p>
       </div>
     </footer>
   );
