@@ -45,7 +45,7 @@ const segment = v => encodeURIComponent(v);
 async function collect(client) {
   const groups = Object.fromEntries(KEYS.map(k => [k,[]]));
   groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
-  for await (const v of scan(client,'videos','id')) groups.videos.push(entry('/videos/'+segment(v.id)));
+  for await (const v of scan(client,'videos','id',q=>q.is('delisted_at',null))) groups.videos.push(entry('/videos/'+segment(v.id)));
   for await (const t of scan(client,'tags','id')) groups.tags.push(entry('/tags/'+segment(t.id)));
   for await (const p of scan(client,'listed_performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));
   const users = new Set();

@@ -40,6 +40,7 @@ interface Props {
   videos: Video[];
   sections: Section[];
   affiliateUrls: Record<string, string>;
+  delistedIds?: string[];
   listType: 'liked' | 'custom';
 }
 
@@ -63,6 +64,7 @@ export default function VideoListSection({
   videos,
   sections: initialSections,
   affiliateUrls,
+  delistedIds = [],
   listType,
 }: Props) {
   const router = useRouter();
@@ -289,6 +291,7 @@ export default function VideoListSection({
                 key={video.id}
                 video={video}
                 affiliateUrl={affiliateUrls[video.id] ?? ''}
+                delisted={delistedIds.includes(video.id)}
                 rank={flatIsRanked ? i + 1 : null}
                 onPlay={setPlayingVideo}
               />
@@ -312,6 +315,7 @@ export default function VideoListSection({
                         key={video.id}
                         video={video}
                         affiliateUrl={affiliateUrls[video.id] ?? ''}
+                        delisted={delistedIds.includes(video.id)}
                         rank={section.display_mode === 'ranked' ? i + 1 : null}
                         onPlay={setPlayingVideo}
                       />
@@ -331,6 +335,7 @@ export default function VideoListSection({
                       key={video.id}
                       video={video}
                       affiliateUrl={affiliateUrls[video.id] ?? ''}
+                      delisted={delistedIds.includes(video.id)}
                       rank={null}
                       onPlay={setPlayingVideo}
                     />
@@ -543,14 +548,15 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
   );
 }
 
-function NormalCard({ video, affiliateUrl, rank, onPlay }: {
+function NormalCard({ video, affiliateUrl, delisted, rank, onPlay }: {
   video: Video;
   affiliateUrl: string;
+  delisted: boolean;
   rank: number | null;
   onPlay: (v: Video) => void;
 }) {
   const { thumb, fallback } = getThumb(video);
-  const hasSample = !!video.sample_video_url && video.source !== 'vr';
+  const hasSample = !delisted && !!video.sample_video_url && video.source !== 'vr';
 
   const cardContent = (
     <>
@@ -566,6 +572,9 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
           <div className="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1.5 rounded-md bg-black/70 backdrop-blur flex items-center justify-center">
             <span className="text-[11px] font-black text-violet-300">#{rank}</span>
           </div>
+        )}
+        {delisted && (
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">配信終了</span>
         )}
         {hasSample && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
@@ -583,7 +592,15 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 
   return (
     <div className="group relative mb-3 break-inside-avoid">
-      {hasSample ? (
+      {delisted ? (
+        // 購入先が無いので、配信終了の案内がある作品ページへ送る
+        <a
+          href={`/videos/${video.id}`}
+          className="block rounded-lg overflow-hidden border border-[#21262d] opacity-60 bg-[#161b22]"
+        >
+          {cardContent}
+        </a>
+      ) : hasSample ? (
         <button
           onClick={() => onPlay(video)}
           className="w-full text-left rounded-lg overflow-hidden border border-[#21262d] hover:border-violet-500/50 transition-colors bg-[#161b22]"
