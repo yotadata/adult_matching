@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
 import { useLandscapeSample } from '@/hooks/useLandscapeSample';
-import { reportMediaError } from '@/lib/mediaError';
 
 interface Props {
   source?: string | null;
@@ -16,7 +15,7 @@ interface Props {
   sizes?: string;
 }
 
-function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: ThumbnailFallback }) {
+function ThumbnailImage({ primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: ThumbnailFallback }) {
   const [src, setSrc] = useState(primary);
   const chain = thumbnailChain(primary, fallback);
   const next = src ? chain[chain.indexOf(src) + 1] : undefined;
@@ -47,7 +46,6 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
           setSrc(next);
           return;
         }
-        reportMediaError('image', src, source);
         setSrc(null);
       }}
     />
