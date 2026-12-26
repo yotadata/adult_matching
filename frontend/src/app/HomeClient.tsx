@@ -127,14 +127,14 @@ export default function HomeClient() {
           </div>
         </section>
 
-        {/* 収益化と締めのCTA */}
+        {/* 締めのCTA */}
         <section className="px-4 pb-4 text-center">
           <div className="mx-auto max-w-2xl rounded-2xl border border-violet-700/40 bg-violet-900/20 px-5 py-8">
-            <h2 className="mb-2 text-xl font-black">紹介が収益につながります</h2>
-            <p className="mb-6 text-sm leading-relaxed text-[#c9d1d9]">
-              リスト経由で作品が購入されると、アフィリエイト報酬が発生します。
-            </p>
+            <h2 className="mb-6 text-xl font-black">あなたのこだわりを、<br />リストにしてみませんか？</h2>
             <CreateListButton eventName="home_footer_cta_click" />
+            <p className="mt-4 text-[11px] text-[#8b949e]">
+              アフィリエイトIDをお持ちなら、紹介を収益につなげることもできます。
+            </p>
           </div>
         </section>
 
