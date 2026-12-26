@@ -75,8 +75,8 @@ git commit -m "変更の要約（日本語）"
 ## 実行コマンド（参考）
 
 ```bash
-# 全サービス起動
-docker compose --env-file docker/env/dev.env -f docker/compose.yml up --build
+# 開発サーバー起動（メインは全サービス、worktree はフロントのみ）
+bash scripts/dev/run.sh
 
 # マイグレーション適用
 docker compose --env-file docker/env/dev.env -f docker/compose.yml up db-migrate
@@ -84,6 +84,12 @@ docker compose --env-file docker/env/dev.env -f docker/compose.yml up db-migrate
 # スクリプト実行例
 bash scripts/<name>/run.sh
 ```
+
+### worktree で作業する場合
+
+- `docker compose -f docker/compose.yml up` を直接実行しない。メインの作業ツリーのコンテナが、worktree のコードで作り直される。`scripts/dev/run.sh` を使う。
+- DB は全 worktree で共有する。worktree で追加したマイグレーションを当てると、他の作業にも影響する。
+- テストスクリプトは `scripts/lib/worktree.sh` を読み込み、コンテナ名・ネットワーク名・イメージタグに `$WT_ID` を付ける。新しく追加するときも同じにする。
 
 ## Supabase マイグレーション運用
 

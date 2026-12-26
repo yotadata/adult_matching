@@ -4,15 +4,16 @@
 # 使い方: bash scripts/test_similar_curators/run.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. scripts/lib/worktree.sh
 DIR="$PWD/scripts/test_similar_curators"
-cleanup() { docker rm -f sc-db >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f sc-db-$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
-docker run -d --name sc-db --tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test pgvector/pgvector:pg17 >/dev/null
-for _ in $(seq 60); do docker exec sc-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 1; done
-docker exec sc-db pg_isready -h 127.0.0.1 -U postgres >/dev/null || { docker logs sc-db >&2; exit 1; }
-psql_db() { docker exec -i sc-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
+docker run -d --name sc-db-$WT_ID --tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test pgvector/pgvector:pg17 >/dev/null
+for _ in $(seq 60); do docker exec sc-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 1; done
+docker exec sc-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null || { docker logs sc-db-$WT_ID >&2; exit 1; }
+psql_db() { docker exec -i sc-db-$WT_ID psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 
 psql_db < scripts/test_public_writes/setup.sql
 for f in supabase/migrations/*.sql; do

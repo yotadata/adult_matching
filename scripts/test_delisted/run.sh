@@ -3,11 +3,12 @@
 # 使い方: bash scripts/test_delisted/run.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-cleanup() { docker rm -f dl-db >/dev/null 2>&1 || true; }
+. scripts/lib/worktree.sh
+cleanup() { docker rm -f dl-db-$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
-docker run -d --name dl-db -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15 >/dev/null
-until docker exec dl-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+docker run -d --name dl-db-$WT_ID -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15 >/dev/null
+until docker exec dl-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 for f in scripts/test_related_videos/fixtures.sql scripts/test_delisted/fixtures.sql \
   supabase/migrations/20261225090000_add_get_related_videos.sql \
   supabase/migrations/20261225140000_add_video_listing_order.sql \
@@ -16,6 +17,6 @@ for f in scripts/test_related_videos/fixtures.sql scripts/test_delisted/fixtures
   supabase/migrations/20261223020000_explore_short_keyword_date_index.sql \
   supabase/migrations/20261231040000_add_delisted_videos.sql \
   scripts/test_delisted/assert.sql; do
-  docker exec -i dl-db psql -q -U postgres -v ON_ERROR_STOP=1 < "$f" >/dev/null
+  docker exec -i dl-db-$WT_ID psql -q -U postgres -v ON_ERROR_STOP=1 < "$f" >/dev/null
 done
 echo "db assert ok"

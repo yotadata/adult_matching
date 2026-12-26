@@ -2,10 +2,11 @@
 # 投入する行の作成と、表への反映を確認する（使い捨ての DB）。run.sh から呼ぶ。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. scripts/lib/worktree.sh
 TMP="$(mktemp -d)"
-cleanup() { docker rm -f pc-load-db >/dev/null 2>&1 || true; rm -rf "$TMP"; }
+cleanup() { docker rm -f pc-load-db-$WT_ID >/dev/null 2>&1 || true; rm -rf "$TMP"; }
 trap cleanup EXIT
-docker rm -f pc-load-db >/dev/null 2>&1 || true
+docker rm -f pc-load-db-$WT_ID >/dev/null 2>&1 || true
 
 printf '%s\n%s' '["snos408","作品A"]' '["abc001","別の作品"]' > "$TMP/a.ndjson"
 A=00000000-0000-4000-8000-000000000001
@@ -18,9 +19,9 @@ printf '%s\n' \
 expected="$(printf '%s\tSNOS-408\tsnos00408\tFANZA/none/5d-00\tv1\tsnos408' "$A")"
 [ "$(cat "$TMP/rows.tsv")" = "$expected" ] || { echo "出力が違う"; cat "$TMP/rows.tsv"; exit 1; }
 
-docker run -d --name pc-load-db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
-until docker exec pc-load-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
-db() { docker exec -i pc-load-db psql -q -t -A -U postgres -v ON_ERROR_STOP=1; }
+docker run -d --name pc-load-db-$WT_ID -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
+until docker exec pc-load-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+db() { docker exec -i pc-load-db-$WT_ID psql -q -t -A -U postgres -v ON_ERROR_STOP=1; }
 db < scripts/test_related_videos/fixtures.sql >/dev/null
 db < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
 # 照合できなくなった行（作品 B）は、反映で消える
