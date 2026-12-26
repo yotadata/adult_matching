@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import EntityLinks from '@/components/EntityLinks';
 import VideoPageLink from '@/components/VideoPageLink';
 import BrowseSubTabs from '@/components/BrowseSubTabs';
@@ -44,7 +45,6 @@ function GridImg({ video, className, onLoad }: { video: VideoItem; className?: s
     <FallbackImg
       primary={primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? ''}
       fallback={fallback}
-      posterSource={video.video_source}
       alt={video.title ?? ''}
       className={className}
       loading="lazy"
@@ -403,10 +403,10 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative aspect-[7/10]">
+            <WorkCardThumb>
               <GridImg
                 video={video}
-                className="w-full h-full object-cover"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {viewedIds.has(video.id) && !likedIds.has(video.id) && <div className="absolute inset-0 bg-black/60 pointer-events-none" />}
@@ -444,7 +444,7 @@ function GridPage() {
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${SOURCE_BADGE_COLORS[video.source] ?? 'bg-gray-600 text-white'}`}>{video.source}</span>
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* タイトル・タグ */}
             <div className="px-2 pt-1.5 pb-2">
               <p className="text-[11px] font-semibold text-[#e6edf3] leading-snug mb-1">
@@ -483,10 +483,10 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <div className="w-full aspect-[7/10] bg-black relative group">
+            <WorkCardThumb className="group">
               <GridImg
                 video={video}
-                className="w-full h-full object-cover"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {/* 既読オーバーレイ（いいね済みでない場合のみ） */}
@@ -552,7 +552,7 @@ function GridPage() {
                   )}
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* テキスト情報 */}
             <div className="px-2.5 py-2">
               <p className="text-[11px] font-bold text-[#e6edf3] line-clamp-2 leading-snug">{video.title}</p>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { isJacket, isNowPrinting, resolveThumbnail } from '@/utils/thumbnail';
+import { isNowPrinting, resolveThumbnail } from '@/utils/thumbnail';
 import { reportMediaError } from '@/lib/mediaError';
 
 interface Props {
@@ -13,13 +13,10 @@ interface Props {
   fill?: boolean;
   className?: string;
   sizes?: string;
-  /** 縦長の枠で、ジャケット画像の表紙側を見せる */
-  poster?: boolean;
 }
 
-function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes, poster }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: string | null }) {
+function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: string | null }) {
   const [src, setSrc] = useState(primary);
-  const [jacket, setJacket] = useState(false);
 
   if (!src) {
     return (
@@ -36,11 +33,9 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
       fill={fill}
       className={className}
       sizes={sizes}
-      style={jacket ? { objectPosition: 'right' } : undefined}
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;
         if (fallback && src !== fallback && isNowPrinting(naturalWidth, naturalHeight)) setSrc(fallback);
-        else if (poster) setJacket(isJacket(source, naturalWidth, naturalHeight));
       }}
       onError={() => {
         if (fallback && src !== fallback) {

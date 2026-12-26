@@ -1,3 +1,4 @@
+import { WorkCardThumb, WORK_CARD_TITLE } from '@/components/WorkCard';
 import Link from 'next/link';
 import VideoThumbnail from '@/components/VideoThumbnail';
 import {
@@ -65,18 +66,17 @@ function Performers({ performers }: { performers: DiscoveryPerformer[] }) {
       {performers.map((p, i) => (
         <li key={p.id}>
           <Link href={`/performers/${p.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-            <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
+            <WorkCardThumb className="rounded-lg">
               <VideoThumbnail
                 source={p.source}
                 thumbnailUrl={p.thumbnail_url}
                 imageUrls={p.image_urls}
                 alt=""
                 fill
-                poster
-                sizes="(max-width: 640px) 66vw, 320px"
+                sizes="(max-width: 640px) 33vw, 160px"
                 className="object-cover group-hover:scale-105 transition-transform duration-200"
               />
-            </div>
+            </WorkCardThumb>
             <p className="mt-1.5 text-xs text-center text-[#c9d1d9] line-clamp-2 group-hover:text-violet-400 transition-colors">
               {p.name}
             </p>
@@ -110,19 +110,18 @@ export async function PerformerRecirculation({ discovery, name }: Props & { name
             {data.videos.map((v, i) => (
               <li key={v.id}>
                 <Link href={`/videos/${v.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-                  <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
+                  <WorkCardThumb className="rounded-lg">
                     <VideoThumbnail
                       source={v.source}
                       thumbnailUrl={v.thumbnail_url}
                       imageUrls={v.image_urls}
                       alt={v.title}
                       fill
-                      poster
-                      sizes="(max-width: 640px) 100vw, 500px"
+                      sizes="(max-width: 640px) 50vw, 250px"
                       className="object-cover group-hover:scale-105 transition-transform duration-200"
                     />
-                  </div>
-                  <p className="mt-1.5 text-xs text-[#8b949e] line-clamp-2 leading-snug group-hover:text-violet-400 transition-colors">
+                  </WorkCardThumb>
+                  <p className={`mt-1.5 ${WORK_CARD_TITLE} group-hover:text-violet-400 transition-colors`}>
                     {v.title}
                   </p>
                 </Link>

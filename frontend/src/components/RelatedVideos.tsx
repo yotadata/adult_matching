@@ -1,3 +1,4 @@
+import { WorkCardThumb, WORK_CARD_TITLE } from '@/components/WorkCard';
 import Link from 'next/link';
 import VideoThumbnail from '@/components/VideoThumbnail';
 import { RECOMMENDATION_ALGORITHM, groupRelated, type RelatedVideo } from '@/lib/relatedVideos';
@@ -22,19 +23,18 @@ export default async function RelatedVideos({ related }: { related: Promise<Rela
           <li key={v.id}>
             {/* 画面内の全カードを先読みすると関数の実行と DB 参照が増えるため、prefetch は切る */}
             <Link href={`/videos/${v.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-              <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
+              <WorkCardThumb className="rounded-lg">
                 <VideoThumbnail
                   source={v.source}
                   thumbnailUrl={v.thumbnail_url}
                   imageUrls={v.image_urls}
                   alt={v.title}
                   fill
-                  poster
-                  sizes="(max-width: 640px) 100vw, 440px"
+                  sizes="(max-width: 640px) 50vw, 280px"
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                 />
-              </div>
-              <p className="mt-1.5 text-xs text-[#8b949e] line-clamp-2 leading-snug group-hover:text-violet-400 transition-colors">
+              </WorkCardThumb>
+              <p className={`mt-1.5 ${WORK_CARD_TITLE} group-hover:text-violet-400 transition-colors`}>
                 {v.title}
               </p>
             </Link>

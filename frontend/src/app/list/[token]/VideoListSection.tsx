@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import VideoEntities from '@/components/VideoEntities';
 import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect } from 'react';
@@ -522,13 +523,15 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
               : 'border-[#30363d] hover:border-[#8b949e]'
           }`}
         >
-          {thumb ? (
-            <FallbackImg primary={thumb} fallback={fallback} className="w-full aspect-video object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full aspect-[16/9] bg-[#21262d] flex items-center justify-center">
-              <span className="text-[#8b949e] text-[9px]">No Image</span>
-            </div>
-          )}
+          <WorkCardThumb>
+            {thumb ? (
+              <FallbackImg primary={thumb} fallback={fallback} className={WORK_CARD_IMAGE} loading="lazy" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-[#8b949e] text-[9px]">No Image</span>
+              </div>
+            )}
+          </WorkCardThumb>
           {isRanked && (
             <div className="absolute top-0.5 left-0.5 min-w-[16px] h-[16px] px-0.5 rounded bg-black/70 flex items-center justify-center">
               <span className="text-[9px] font-black text-violet-300">#{index + 1}</span>
@@ -554,14 +557,16 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 
   const cardContent = (
     <>
-      <div className="relative aspect-[7/10]">
-        {thumb ? (
-          <FallbackImg primary={thumb} fallback={fallback} posterSource={video.source} alt={video.title ?? ''} className="w-full h-full object-cover group-hover:opacity-90 transition-opacity" loading="lazy" />
-        ) : (
-          <div className="w-full h-full bg-[#21262d] flex items-center justify-center">
-            <span className="text-[#8b949e] text-xs">No Image</span>
-          </div>
-        )}
+      <div className="relative">
+        <WorkCardThumb>
+          {thumb ? (
+            <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className={`${WORK_CARD_IMAGE} group-hover:opacity-90 transition-opacity`} loading="lazy" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-[#8b949e] text-xs">No Image</span>
+            </div>
+          )}
+        </WorkCardThumb>
         {rank !== null && (
           <div className="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1.5 rounded-md bg-black/70 backdrop-blur flex items-center justify-center">
             <span className="text-[11px] font-black text-violet-300">#{rank}</span>

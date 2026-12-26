@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import { Dialog, Transition, Combobox, DialogBackdrop } from '@headlessui/react';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -449,7 +450,7 @@ export default function VideoListDrawer({
                           className="rounded-2xl border border-gray-200 bg-white text-gray-900 overflow-hidden shadow-sm"
                         >
                           {(() => { const { primary, fallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls }); const thumb = primary ?? video.thumbnail_url; return thumb ? (
-                            <FallbackImg primary={thumb} fallback={fallback} alt={video.title} style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} />
+                            <WorkCardThumb><FallbackImg primary={thumb} fallback={fallback} alt={video.title} className={WORK_CARD_IMAGE} /></WorkCardThumb>
                           ) : (
                             <div style={{ width: '100%', height: '180px', background: '#e2e8f0' }} />
                           ); })()}
