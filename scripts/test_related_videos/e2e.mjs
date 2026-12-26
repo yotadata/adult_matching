@@ -23,6 +23,12 @@ for (const p of ['related_series', 'related_performer', 'related_similar']) {
 assert.equal((html.match(/data-rec-position="/g) ?? []).length, 8, 'SSR の内部リンク数');
 console.log('PASS | SSR: 関連作品の内部リンク・canonical・構造化データ');
 
+const gone = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000099')).text();
+assert.ok(gone.includes('この作品は配信終了しました'), '配信終了の案内');
+assert.ok(/<meta name="robots" content="noindex, follow"/.test(gone), 'noindex');
+assert.ok(!gone.includes('全編を見る') && !gone.includes('al.fanza.co.jp'), '購入導線を出さない');
+console.log('PASS | 配信終了の作品ページ');
+
 const browser = await chromium.launch();
 for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', devices['iPhone 13']]]) {
   const context = await browser.newContext(options);
