@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePreview, resolveProductUrl } from '../src/lib/videoMeta.ts';
-import { isNowPrinting, resolveThumbnail, watchThumbnail } from '../src/utils/thumbnail.ts';
+import { isNowPrinting, resolveThumbnail, thumbnailChain, watchThumbnail } from '../src/utils/thumbnail.ts';
 
 const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
 const lite = 'https://www.dmm.co.jp/litevideo/-/part/=/cid=abc/size=720_480/';
@@ -73,4 +73,17 @@ test('source が欠けても MGS 作品は FANZA の埋め込みにしない', (
   for (const params of [{ externalId: 'mgs_538SWEET-082', sampleVideoUrl: mp4 }, { externalId: 'x', sampleVideoUrl: mp4 }]) {
     assert.deepEqual(resolvePreview({ source: null, ...params }), { type: 'mp4', url: mp4 });
   }
+});
+
+test('素人作品は 100px の jm.jpg より先に 300px の jp.jpg を予備にする', () => {
+  const base = 'https://pics.dmm.co.jp/digital/amateur/abc1/abc1';
+  const large = `https://awsimgsrc.dmm.co.jp/pics_dig/digital/amateur/abc1/abc1jp-001.jpg?q=85`;
+  const chain = [`${base}jp.jpg`, `${base}jm.jpg`];
+  assert.deepEqual(
+    resolveThumbnail({ source: 'FANZA_AMATEUR', thumbnail_url: `${base}jm.jpg`, image_urls: [`${base}js-001.jpg`] }),
+    { primary: large, fallback: chain },
+  );
+  const withoutSamples = resolveThumbnail({ source: 'FANZA_AMATEUR', thumbnail_url: `${base}jm.jpg` });
+  assert.deepEqual(withoutSamples.fallback, chain);
+  assert.deepEqual(thumbnailChain(withoutSamples.primary, withoutSamples.fallback), [`${base}jp-001.jpg`, ...chain]);
 });

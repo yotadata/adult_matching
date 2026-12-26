@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import FallbackImg from '@/components/FallbackImg';
 import TagCloud from '@/components/TagCloud';
@@ -12,11 +13,11 @@ const SITE_NAME = '性癖ラボ';
 
 export const metadata: Metadata = {
   title: { absolute: `AV動画 ジャンル一覧 | ${SITE_NAME}` },
-  description: `アダルト動画のジャンル・カテゴリ一覧。中出し・巨乳・人妻・素人など275ジャンルの作品を${SITE_NAME}でまとめてチェックできます。`,
+  description: `アダルト動画のジャンル・カテゴリ一覧。中出し・巨乳・人妻・素人などのジャンルから作品を${SITE_NAME}でまとめてチェックできます。`,
   alternates: { canonical: `${SITE_URL}/tags` },
   openGraph: {
     title: `AV動画 ジャンル一覧 | ${SITE_NAME}`,
-    description: `アダルト動画のジャンル・カテゴリ一覧。275ジャンルの作品をチェック。`,
+    description: `アダルト動画のジャンル・カテゴリ一覧。`,
     url: `${SITE_URL}/tags`,
     siteName: SITE_NAME,
     type: 'website',
@@ -24,21 +25,32 @@ export const metadata: Metadata = {
   },
 };
 
-// 件数と画像をデプロイ時のまま固定しない。取得に失敗しても次の作り直しで直る
-export const revalidate = 3600;
-
 type TagWithCount = { id: string; name: string; video_count: number };
 
+// ビルド時の結果を固定せず、DB の失敗は 5xx にする。読むのは事前集計の数百行だけ
+export const dynamic = 'force-dynamic';
+
+// 作品があるジャンルだけを、件数の多い順で返す
 async function getTagsWithCount(): Promise<TagWithCount[]> {
-  const { data, error } = await supabase.rpc('get_tags_with_count');
-  if (error || !data) {
-    const { data: tags } = await supabase.from('tags').select('id, name').order('name');
-    return (tags ?? []).map((t) => ({ ...t, video_count: 0 }));
-  }
-  return data as TagWithCount[];
+  const { data, error } = await supabase
+    .from('tags')
+    .select('id, name, tag_video_totals!inner(video_count)')
+    .gt('tag_video_totals.video_count', 0);
+  if (error) throw new Error(`Failed to load tags (${error.code})`);
+  const rows = data as unknown as { id: string; name: string; tag_video_totals: { video_count: number } }[];
+  return rows
+    .map((t) => ({ id: t.id, name: t.name, video_count: t.tag_video_totals.video_count }))
+    .sort((a, b) => b.video_count - a.video_count || a.name.localeCompare(b.name, 'ja'));
 }
 
 type Cover = { id: string; source: string | null; thumbnail_url: string | null; image_urls: string[] | null };
+
+// 画像の候補は重いので 1 時間使い回す。失敗は保存せず、画像の枠を出さないだけにする
+const getTagCovers = unstable_cache(async (tagIds: string[]) => {
+  const { data, error } = await supabase.rpc('get_tag_covers', { p_tag_ids: tagIds });
+  if (error) throw new Error(`Failed to load tag covers (${error.code})`);
+  return data as Record<string, Cover[]> | null;
+}, ['tag-covers'], { revalidate: 3600 });
 
 // ジャンルごとの画像。同じ作品が何枚も並ばないように選ぶ
 function pickCovers(tags: TagWithCount[], candidates: Record<string, Cover[]>): Map<string, Cover> {
@@ -60,8 +72,8 @@ export default async function TagsPage() {
   const specs = tags.filter((t) => SPEC_TAG_NAMES.has(t.name));
   // VR はサイト上でサンプルを再生できないため、上部のおすすめには出さない
   const popular = genres.filter((t) => !t.name.includes('VR')).slice(0, 12);
-  const { data: coverData } = await supabase.rpc('get_tag_covers', { p_tag_ids: popular.map((t) => t.id) });
-  const covers = pickCovers(popular, (coverData ?? {}) as Record<string, Cover[]>);
+  const coverData = await getTagCovers(popular.map((t) => t.id)).catch(() => null);
+  const covers = pickCovers(popular, coverData ?? {});
 
   const jsonLd = {
     '@context': 'https://schema.org',

@@ -21,7 +21,9 @@ async function fetchUserLists(username: string): Promise<UserListsData | null> {
   const { data, error } = await supabase.rpc('get_user_public_lists', {
     p_username: username,
   });
-  if (error || !data || data.error === 'not_found') return null;
+  // 取得の失敗は 404 にせず 5xx にする（存在する URL が索引から外れないように）
+  if (error) throw new Error(`get_user_public_lists failed: ${error.message}`);
+  if (!data || data.error === 'not_found') return null;
   return data as UserListsData;
 }
 
@@ -40,6 +42,7 @@ export async function generateMetadata(
   return {
     title: { absolute: `${data.display_name}のリスト一覧 | 性癖ラボ` },
     description,
+    alternates: { canonical: `${SITE_URL}/u/${encodeURIComponent(data.username)}` },
     openGraph: {
       title: `${data.display_name}のリスト一覧 | 性癖ラボ`,
       description,

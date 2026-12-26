@@ -108,7 +108,9 @@ function filterTags(tags: TagStat[]): TagStat[] {
 
 async function fetchListData(token: string): Promise<ListData | null> {
   const { data, error } = await supabase.rpc('get_public_list_data', { p_token: token });
-  if (error || !data || data.error === 'not_found') return null;
+  // 取得の失敗は 404 にせず 5xx にする（存在する URL が索引から外れないように）
+  if (error) throw new Error(`get_public_list_data failed: ${error.message}`);
+  if (!data || data.error === 'not_found') return null;
   return data as ListData;
 }
 
@@ -131,6 +133,7 @@ export async function generateMetadata(
   return {
     title: { absolute: `${listTitle} | 性癖ラボ` },
     description,
+    alternates: { canonical: `${SITE_URL}/list/${token}` },
     openGraph: {
       title: ogTitle,
       description,

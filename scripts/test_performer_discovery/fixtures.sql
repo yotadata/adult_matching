@@ -9,7 +9,7 @@ create table videos (
   director text, series text, maker text, label text
 );
 create table tags (id uuid primary key default gen_random_uuid(), name text unique not null);
-create table performers (id uuid primary key, name text not null, fanza_actress_id text);
+create table performers (id uuid primary key, name text not null, fanza_actress_id text, merged_into uuid);
 create table video_tags (video_id uuid references videos, tag_id uuid references tags, primary key (video_id, tag_id));
 create table video_performers (video_id uuid references videos, performer_id uuid references performers, primary key (video_id, performer_id));
 create index on video_tags (tag_id, video_id);
