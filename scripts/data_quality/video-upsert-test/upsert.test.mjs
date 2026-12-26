@@ -3,6 +3,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { upsertVideo } from '../video-upsert.ts';
+import backfill from '../../fanza_backfill_metadata/update-video.js';
 
 const { PostgrestClient } = createRequire('/opt/test/package.json')('@supabase/postgrest-js');
 const db = new PostgrestClient(process.env.POSTGREST_URL);
@@ -83,6 +84,18 @@ test('empty required columns fail without touching the existing row', async () =
   const { error } = await upsertVideo(db, { external_id, title: '', source: 'test', price: 1 });
   assert.equal(error?.code, '23502');
   assert.deepEqual(await row(external_id), beforeRow);
+});
+
+test('backfill update keeps columns whose fetched value is empty', async () => {
+  const external_id = 'backfill';
+  await write({ ...filled, external_id, maker_code: external_id });
+  const beforeRow = await row(external_id);
+  const empty = { thumbnail_url: null, thumbnail_vertical_url: '', product_url: undefined, affiliate_url: null, product_released_at: null };
+  await backfill.updateVideo(db, { external_id, ...empty });
+  assert.deepEqual(await row(external_id), beforeRow);
+  const affiliate_url = 'https://example.invalid/new-aff';
+  await backfill.updateVideo(db, { external_id, ...empty, affiliate_url });
+  assert.deepEqual(await row(external_id), { ...beforeRow, affiliate_url });
 });
 
 // 対照: 除かずに送ると NULL で上書きされる。このテストが前提の確認になる。
