@@ -48,3 +48,15 @@ jobs:
       - name: Clean credentials
         if: always()
         run: rm -f docker/env/prd.ci.env
+  monitor-heartbeat:
+    # 品質監視のワークフローが止まったことに気づくため、別のワークフローから確認する
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      REMOTE_DATABASE_URL: ${{ secrets.REMOTE_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure PostgreSQL client
+        run: command -v psql || { sudo apt-get update -q && sudo apt-get install -y postgresql-client; }
+      - name: Check that quality was measured recently
+        run: psql -X "$REMOTE_DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/data_quality/quality/heartbeat.sql
