@@ -21,7 +21,7 @@ for i in $(seq 90); do
 done
 psql_in() { docker exec -i pl-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_in < "$DIR/fixtures.sql" >/dev/null
-for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first; do
+for m in 20261230000000_add_performer_reading 20261231010000_order_japanese_names_first 20261231030000_order_overseas_performers_last; do
   psql_in -1 < "supabase/migrations/$m.sql" >/dev/null
 done
 
@@ -32,6 +32,9 @@ docker run -d --name pl-proxy --network "$NET" --network-alias proxy \
   -v "$DIR/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine >/dev/null
 docker run -d --name pl-api --network "$NET" --network-alias api -v "$DIR/mock-api.mjs:/mock.mjs:ro" node:24-alpine node /mock.mjs >/dev/null
 sleep 3
+
+# 手作業の指定は自動判定より優先する
+psql_in -c "update performers set is_overseas = true where name = '石原詩織'" >/dev/null
 
 # 読みの取り込み（2 回目は更新 0 件）
 JWT=$(docker run --rm node:24-alpine node -e '
@@ -45,6 +48,8 @@ backfill() {
 }
 backfill | grep -x 'fetched 166/166, updated 161'
 backfill | grep -x 'fetched 166/166, updated 0'
+# 並び順の先頭の 1 文字（0 日本人、1 海外、2 読みが無く記号で始まる）。LUNA は該当作品が半分未満
+[ "$(psql_in -tAc "select string_agg(left(sort_key, 1), '' order by name collate \"C\") from listed_performers where name in ('LUNA', 'エマ・ローレン', '石原詩織', '＠ななし')")" = 0112 ]
 # anon は書き込み用の関数を呼べない
 [ "$(psql_in -tAc "select has_function_privilege('anon','set_performer_rubies(jsonb)','execute') or has_function_privilege('anon','refresh_listed_performers()','execute')")" = f ]
 

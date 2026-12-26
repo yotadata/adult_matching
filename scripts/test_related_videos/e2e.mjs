@@ -10,7 +10,7 @@ const fallbackOnly = process.argv.includes('--fallback');
 const html = await (await fetch(APP + BASE)).text();
 assert.ok(html.includes(`<link rel="canonical" href="https://www.seihekilab.com${BASE}"/>`), 'canonical');
 assert.ok(html.includes('application/ld+json'), '構造化データ');
-assert.ok(html.includes('本編を見る'), 'CTA');
+assert.ok(html.includes('全編を見る'), 'CTA');
 if (fallbackOnly) {
   assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');
   console.log('PASS | RPC が失敗しても作品ページは表示できる');
@@ -37,7 +37,7 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   await page.goto(APP + BASE);
   const events = async (n) => (await page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a)))).filter((a) => a[0] === 'event' && a[1] === n).map((a) => a[2]);
 
-  const cta = await page.getByText('本編を見る').boundingBox();
+  const cta = await page.getByText('全編を見る').boundingBox();
   const heading = await page.getByRole('heading', { name: '同じシリーズの作品' }).boundingBox();
   assert.ok(cta.y < heading.y, 'CTA は関連作品より上');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横スクロールが出ない');
