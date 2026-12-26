@@ -69,30 +69,15 @@ export default function LpHero({ children }: { children: React.ReactNode }) {
         className="pointer-events-none absolute inset-0"
         style={{ background: 'radial-gradient(60% 45% at 15% 10%, rgba(124,58,237,0.28), transparent 70%), radial-gradient(45% 40% at 90% 65%, rgba(168,71,126,0.20), transparent 70%)' }}
       />
-      {/* 背景の大きな透かし文字 */}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute -right-6 -top-6 select-none text-[180px] leading-none text-white/[0.025] sm:text-[340px] ${mincho.className}`}
-      >
-        偏愛
-      </span>
-
       <div className="relative mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
         <div className="text-center lg:text-left">
-          <p className="mb-6 flex items-center justify-center gap-3 text-[11px] font-bold tracking-[0.3em] text-violet-300 lg:justify-start">
-            <span aria-hidden="true" className="h-px w-8 bg-violet-400/60" />
-            AVキュレーション
-            <span aria-hidden="true" className="h-px w-8 bg-violet-400/60 lg:hidden" />
-          </p>
           <h1
             className={`mb-6 whitespace-nowrap text-[min(10vw,44px)] leading-[1.5] tracking-wide sm:text-[64px] sm:leading-[1.4] ${mincho.className}`}
             style={{ fontFeatureSettings: '"palt"' }}
           >
-            その
-            <span className="text-violet-300" style={{ background: 'linear-gradient(transparent 70%, rgba(124,58,237,0.55) 70%)' }}>偏愛</span>
-            、
+            好きな作品を、
             <br />
-            リストにしよう。
+            <span className="text-violet-300">リスト</span>にしよう。
           </h1>
           <p className="mb-8 text-sm leading-loose text-[#c9d1d9] sm:text-base">
             好きな作品や女優をまとめて、
