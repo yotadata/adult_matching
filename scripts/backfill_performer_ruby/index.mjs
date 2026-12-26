@@ -1,4 +1,4 @@
-// FANZA の女優検索 API から読み仮名を取得し、performers.ruby に入れる。何度実行してもよい。
+// FANZA の女優検索 API から読み仮名を取得し、performers.ruby に入れる。改名した人は名前も更新する。何度実行してもよい。
 const env = (name) => {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set`);
@@ -45,7 +45,7 @@ for (let offset = 1; ; offset += HITS) {
   if (actresses.length === 0) break;
   fetched += actresses.length;
   updated += await rpc('set_performer_rubies', {
-    items: actresses.map((a) => ({ id: String(a.id), ruby: a.ruby ?? '' })),
+    items: actresses.map((a) => ({ id: String(a.id), ruby: a.ruby ?? '', name: a.name ?? '' })),
   });
   if (fetched >= total) break;
   await new Promise((r) => setTimeout(r, 300));

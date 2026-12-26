@@ -166,7 +166,10 @@ const actress = [
   ['164', ''],
   ['165', ''],
   ['9999', 'みとうろく'],
-].map(([id, ruby]) => ({ id: Number(id), ruby }));
+  ['9100', 'しんめいてすと', '新名テスト（旧名テスト）'],
+  ['9101', '', '先頭テスト（別名テスト）'],
+  ['9102', '', 'このIDは使われておりません'],
+].map(([id, ruby, name]) => ({ id: Number(id), ruby, name }));
 createServer((req, res) => {
   const q = new URL(req.url, 'http://x').searchParams;
   const offset = Number(q.get('offset')) - 1;
