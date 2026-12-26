@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
-import { reportMediaError } from '@/lib/mediaError';
 import { resolvePreview } from '@/lib/videoMeta';
 
 interface Props {
@@ -91,7 +90,7 @@ export default function SamplePlayer({ source, externalId, sampleVideoUrl, poste
               autoPlay
               playsInline
               onCanPlay={() => setStarted(true)}
-              onError={() => { reportMediaError('video', preview.url, source); setFailed(true); }}
+              onError={() => setFailed(true)}
               className="absolute top-0 left-0 w-full h-full bg-black"
             />
           ) : (

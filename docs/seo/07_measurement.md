@@ -60,7 +60,7 @@
 | REST リクエスト数、Disk IO の残量 | Supabase ダッシュボード |
 | クエリの実行時間 | `pg_stat_statements` を公開前後に保存して差分を取る（累積なので） |
 | Vercel のリクエスト数、実行時間、料金 | Vercel ダッシュボード |
-| 5xx の率 | Vercel ログ、Sentry |
+| 5xx の率 | Vercel ログ |
 
 ## 3. 公開前の基準の記録表
 
@@ -69,7 +69,7 @@
 | Search Console（12/20〜24） | クリック 2,390、表示 約 7.5 万、CTR 3.2%、順位 9.7（実測） |
 | インデックス（12/21 時点） | 登録 21.3 万、未登録 1.04 万（実測） |
 | DB の容量 | 1,579 MB（実測、12/26） |
-| GA4、Supabase の REST・IO、Vercel、5xx、ページ種別ごとの内訳 | **未取得。P1 の前に記録する** |
+| GA4、Supabase、Vercel、ページ種別ごとの内訳 | [2026-12-26 の記録](baseline/2026-12-26.md)。Disk IO の残量と Sentry の 5xx は未取得 |
 
 ## 4. 公開の判定
 

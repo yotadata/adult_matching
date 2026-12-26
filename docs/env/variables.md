@@ -58,10 +58,6 @@ GitHub リポジトリの Secrets / Variables として、少なくとも以下�
 | `VERCEL_TOKEN` | Vercel CLI トークン（`deploy-frontend` で利用） |
 | `VERCEL_ORG_ID` | Vercel 組織 ID（`deploy-frontend` で利用） |
 | `VERCEL_PROJECT_ID` | Vercel プロジェクト ID（`deploy-frontend` で利用） |
-| `NEXT_PUBLIC_SENTRY_DSN` | Sentry DSN（未設定なら Sentry 無効） |
-| `SENTRY_ORG` | Sentry 組織スラッグ（ソースマップアップロード用） |
-| `SENTRY_PROJECT` | Sentry プロジェクトスラッグ（ソースマップアップロード用） |
-| `SENTRY_AUTH_TOKEN` | Sentry 認証トークン（ソースマップアップロード用） |
 | `DISCORD_WEBHOOK_URL` | Discord 通知用 Webhook URL（KPI監視・CI通知） |
 
 必要に応じて `PGSSLMODE`, `PGSSLROOTCERT`, `SYNC_VIDEO_LOOKBACK_DAYS` なども Secrets として登録すると、ワークフローから直接参照できます。各ワークフローごとの詳細な入力や追加 Secrets は `docs/env/github_actions.md` を参照してください。

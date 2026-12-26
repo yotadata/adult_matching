@@ -38,7 +38,8 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   // 回遊枠は後から差し込まれるので、見えるのを確認してから撮る
   for (const p of PLACEMENTS) assert.ok(await page.locator(`[data-rec-placement="${p}"]`).isVisible(), `表示 ${p}`);
   const card = await page.locator('[data-rec-placement="performer_similar"] a > div').first().boundingBox();
-  assert.ok(card.height > 80 && Math.abs(card.height - card.width) < 2, '女優の画像枠は正方形');
+  // 枠がつぶれていないことと、作品カード共通の横長（3:2）であることを確認する
+  assert.ok(card.width > 80 && Math.abs(card.width / card.height - 1.5) < 0.05, `女優の画像枠は横長 3:2（実際 ${card.width}x${card.height}）`);
   await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
   const events = async (n) => (await page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a)))).filter((a) => a[0] === 'event' && a[1] === n).map((a) => a[2]);
   assert.deepEqual((await events('recommendation_view')).map((v) => v.placement_id).sort(), [...PLACEMENTS].sort());

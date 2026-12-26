@@ -51,6 +51,7 @@ git commit -m "変更の要約（日本語）"
 | 作品詳細の関連作品 | [`docs/features/related_videos.md`](docs/features/related_videos.md) |
 | 女優ページの回遊枠 | [`docs/features/performer_discovery.md`](docs/features/performer_discovery.md) |
 | 配信終了作品の扱い | [`docs/features/delisted_videos.md`](docs/features/delisted_videos.md) |
+| 作品詳細の品番表示 | [`docs/features/product_code.md`](docs/features/product_code.md) |
 
 ## コーディングルール
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePreview, resolveProductUrl } from '../src/lib/videoMeta.ts';
-import { isNowPrinting, resolveThumbnail, thumbnailChain, watchThumbnail } from '../src/utils/thumbnail.ts';
+import { isNowPrinting, resolveThumbnail, sampleImageFor, thumbnailChain, watchLandscapeSample, watchThumbnail } from '../src/utils/thumbnail.ts';
 
 const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
 const lite = 'https://www.dmm.co.jp/litevideo/-/part/=/cid=abc/size=720_480/';
@@ -86,4 +86,38 @@ test('素人作品は 100px の jm.jpg より先に 300px の jp.jpg を予備�
   const withoutSamples = resolveThumbnail({ source: 'FANZA_AMATEUR', thumbnail_url: `${base}jm.jpg` });
   assert.deepEqual(withoutSamples.fallback, chain);
   assert.deepEqual(thumbnailChain(withoutSamples.primary, withoutSamples.fallback), [`${base}jp-001.jpg`, ...chain]);
+});
+
+const pkg = 'https://pics.dmm.co.jp/digital/video/h_1abc00001/h_1abc00001pl.jpg';
+const sample = 'https://pics.dmm.co.jp/digital/video/h_1abc00001/h_1abc00001jp-1.jpg';
+
+test('サンプル画像の URL はパッケージ画像からだけ作る', () => {
+  assert.equal(sampleImageFor(pkg), sample);
+  assert.equal(sampleImageFor(pkg.replace('pl.jpg', 'ps.jpg')), sample);
+  assert.equal(sampleImageFor(sample), null);
+  assert.equal(sampleImageFor('https://pics.dmm.co.jp/digital/amateur/abc001/abc001jp.jpg'), null);
+});
+
+function probeSample(width, height, sampleWidth, sampleHeight) {
+  const found = [];
+  let created = null;
+  watchLandscapeSample(pkg, width, height, (url) => found.push(url), () => {
+    created = { onload: null, onerror: null, src: '', naturalWidth: sampleWidth, naturalHeight: sampleHeight };
+    return created;
+  });
+  created?.onload?.();
+  return { found, requested: created?.src ?? null };
+}
+
+test('縦長のパッケージは横長のサンプル画像に差し替える', () => {
+  assert.deepEqual(probeSample(560, 800, 800, 450), { found: [sample], requested: sample });
+});
+
+test('横長のパッケージはサンプル画像を読みに行かない', () => {
+  assert.deepEqual(probeSample(800, 538, 800, 450), { found: [], requested: null });
+});
+
+test('サンプルが無く NOW PRINTING が返る場合は差し替えない', () => {
+  assert.deepEqual(probeSample(560, 800, 90, 122).found, []);
+  assert.deepEqual(probeSample(560, 800, 300, 300).found, []);
 });
