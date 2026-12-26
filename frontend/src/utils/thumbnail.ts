@@ -89,3 +89,13 @@ export function watchThumbnail(
     img.onerror = null;
   };
 }
+
+/**
+ * パッケージのジャケット画像（裏表紙と表紙が横に並んだもの）か。表紙は右側にある。
+ * 素人作品の画像は写真そのものなので、縦横比が近くても対象にしない。
+ */
+export function isJacket(source: string | null | undefined, naturalWidth: number, naturalHeight: number): boolean {
+  if (source === 'FANZA_AMATEUR' || !naturalWidth || !naturalHeight) return false;
+  const ratio = naturalWidth / naturalHeight;
+  return ratio > 1.4 && ratio < 1.62;
+}

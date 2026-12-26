@@ -22,14 +22,15 @@ export default async function RelatedVideos({ related }: { related: Promise<Rela
           <li key={v.id}>
             {/* 画面内の全カードを先読みすると関数の実行と DB 参照が増えるため、prefetch は切る */}
             <Link href={`/videos/${v.id}`} prefetch={false} data-rec-position={i + 1} className="group block">
-              <div className="relative w-full rounded-lg overflow-hidden bg-[#21262d]" style={{ paddingBottom: '65%' }}>
+              <div className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]">
                 <VideoThumbnail
                   source={v.source}
                   thumbnailUrl={v.thumbnail_url}
                   imageUrls={v.image_urls}
                   alt={v.title}
                   fill
-                  sizes="(max-width: 640px) 50vw, 280px"
+                  poster
+                  sizes="(max-width: 640px) 100vw, 440px"
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                 />
               </div>

@@ -26,8 +26,7 @@ export default function VideoListing({
           {videos.map((v) => (
             <Link key={v.id} href={`/videos/${v.id}`} className="group block">
               <div
-                className="relative w-full rounded-lg overflow-hidden bg-[#21262d]"
-                style={{ paddingBottom: '65%' }}
+                className="relative w-full aspect-[7/10] rounded-lg overflow-hidden bg-[#21262d]"
               >
                 <VideoThumbnail
                   source={v.source}
@@ -35,7 +34,8 @@ export default function VideoListing({
                   imageUrls={v.image_urls}
                   alt={v.title}
                   fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+                  poster
+                  sizes="(max-width: 640px) 100vw, (max-width: 768px) 66vw, 50vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-200"
                 />
               </div>
