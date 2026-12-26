@@ -248,8 +248,8 @@ export default function BrowseTabBar() {
             {/* PCのみ表示 */}
             <nav aria-label="メインメニュー（PC）" className="hidden sm:flex items-center gap-1">
               {[
-                { href: '/swipe', label: 'スワイプ', Icon: Layers, current: isSwipe },
                 { href: '/explore', label: 'さがす', Icon: LayoutGrid, current: isGrid },
+                { href: '/swipe', label: 'スワイプ', Icon: Layers, current: isSwipe },
               ].map(({ href, label, Icon, current }) => (
                 <Link key={label} href={href} className={pcNavClass(current)}>
                   <Icon size={16} /><span>{label}</span>
@@ -308,13 +308,13 @@ export default function BrowseTabBar() {
       </div>
 
       <nav aria-label="メインメニュー" className="sm:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#30363d] bg-[#0d1117]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
-        <Link href="/swipe" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
-          <Layers size={19} />
-          <span className="text-[10px] font-bold">スワイプ</span>
-        </Link>
         <Link href="/explore" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isGrid ? 'text-violet-400' : 'text-[#8b949e]'}`}>
           <LayoutGrid size={19} />
           <span className="text-[10px] font-bold">さがす</span>
+        </Link>
+        <Link href="/swipe" className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isSwipe ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+          <Layers size={19} />
+          <span className="text-[10px] font-bold">スワイプ</span>
         </Link>
         <ListTab href={myPageUrl} onOpen={openLists} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
           <ListVideo size={19} />
