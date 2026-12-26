@@ -13,8 +13,12 @@ trap cleanup EXIT
 cleanup
 
 docker network create "$NET" >/dev/null
-docker run -d --name vl-db --network "$NET" --network-alias db -e POSTGRES_PASSWORD=test postgres:15-alpine >/dev/null
-until docker exec vl-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+docker run -d --name vl-db --network "$NET" --network-alias db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
+for i in $(seq 90); do
+  docker exec vl-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+  if [ "$i" = 90 ]; then docker logs vl-db >&2; exit 1; fi
+  sleep 1
+done
 psql_in() { docker exec -i vl-db psql -q -U postgres -v ON_ERROR_STOP=1 "$@"; }
 migrate() { psql_in -d "$1" -1 < "$MIGRATION" >/dev/null; }
 
@@ -46,4 +50,12 @@ docker run -d --name vl-app --network "$NET" --network-alias app video-listing-a
 for _ in $(seq 60); do docker exec vl-app curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
 
 docker run --rm --network "$NET" -v "$OUT:/out" video-listing-e2e
+# DB に届かないときは、空のページや 404 ではなく 5xx を返す
+docker rm -f vl-rest >/dev/null
+for path in /tags /tags/10000000-0000-4000-8000-000000000001 /performers/20000000-0000-4000-8000-000000000001; do
+  status=$(docker exec vl-app curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
+  case "$status" in 5??) ;; *) echo "expected 5xx, got $status: $path" >&2; exit 1 ;; esac
+done
+echo "db outage ok"
+
 echo "screenshots: $OUT"
