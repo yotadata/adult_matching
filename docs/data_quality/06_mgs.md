@@ -72,7 +72,7 @@
 | 3 | 解析の修正 | 価格と画像が全件空の原因は未調査(実ページの確認が必要) |
 | 4 | 書き込みを伴わない検証 | 未実装(下記) |
 | 5 | 日次取り込み、再試行、進捗管理 | 未実装(下記) |
-| 6 | 既存データの保護 | yotadata/adult_matching#385 はマージ済み。yotadata/adult_matching#396 は未マージ |
+| 6 | 既存データの保護 | yotadata/adult_matching#385 と yotadata/adult_matching#396 はマージ済み |
 
 ### 既存の解析処理の問題
 
