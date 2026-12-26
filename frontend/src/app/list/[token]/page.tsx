@@ -115,7 +115,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { token } = await params;
   const data = await fetchListData(token);
-  if (!data) return { title: 'リストが見つかりません | 性癖ラボ' };
+  if (!data) return { title: { absolute: 'リストが見つかりません | 性癖ラボ' } };
 
   const name = data.display_name ?? 'あなた';
   const topTags = data.tags.slice(0, 3).map((t) => t.tag_name).join('・');
@@ -127,7 +127,7 @@ export async function generateMetadata(
   const ogTitle = name ? `${listTitle} | ${name}` : `${listTitle} | 性癖ラボ`;
 
   return {
-    title: `${listTitle} | 性癖ラボ`,
+    title: { absolute: `${listTitle} | 性癖ラボ` },
     description,
     openGraph: {
       title: ogTitle,
