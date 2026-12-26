@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   },
 };
 
+// 件数と画像をデプロイ時のまま固定しない。取得に失敗しても次の作り直しで直る
+export const revalidate = 3600;
+
 type TagWithCount = { id: string; name: string; video_count: number };
 
 async function getTagsWithCount(): Promise<TagWithCount[]> {
