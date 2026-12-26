@@ -30,7 +30,12 @@ export default function VideoPreview({ preview, title, source, thumbnailUrl, ima
   }, []);
 
   return (
-    <div className="w-full bg-black rounded-lg overflow-hidden relative mb-6" style={{ paddingBottom: '56.25%' }}>
+    // FANZA の埋め込みは中身が幅の 4:3 で固定なので、16:9 の枠に入れると中でスクロールしてしまう
+    <div
+      className={`w-full bg-black rounded-lg overflow-hidden relative mb-6 ${
+        preview?.type === 'iframe' && !failed ? 'aspect-[4/3]' : 'aspect-video'
+      }`}
+    >
       {!preview || failed ? (
         <>
           <VideoThumbnail
@@ -59,6 +64,7 @@ export default function VideoPreview({ preview, title, source, thumbnailUrl, ima
         />
       ) : (
         <iframe
+          scrolling="no"
           src={preview.url}
           title={title}
           frameBorder="0"
