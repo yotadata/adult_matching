@@ -1,0 +1,8 @@
+:8000 {
+  handle_path /rest/v1/* {
+    # 画面からの anon 鍵は JWT ではないので外す
+    @anon header Authorization "Bearer test-anon-key"
+    request_header @anon -Authorization
+    reverse_proxy rest:3000
+  }
+}
