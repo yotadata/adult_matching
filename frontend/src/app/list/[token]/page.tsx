@@ -1,3 +1,4 @@
+import CreateListButton from '@/components/CreateListButton';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -293,12 +294,9 @@ export default async function PublicListPage(
         {/* フッター */}
         <div className="mt-12 pt-6 border-t border-[#21262d] text-center">
           <p className="text-sm text-[#8b949e] mb-3">このリストは性癖ラボで作成されました</p>
-          <Link
-            href="/grid"
-            className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-          >
+          <CreateListButton className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
             自分のリストを作る
-          </Link>
+          </CreateListButton>
         </div>
       </div>
     </div>

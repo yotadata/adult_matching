@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import LikedVideosDrawer from '@/components/LikedVideosDrawer';
+import { listPageUrl, openMyLists } from '@/lib/myLists';
 import AccountManagementDrawer from '@/components/AccountManagementDrawer';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
@@ -142,10 +143,6 @@ function LevelUpOverlay({ level, likeCount, onDone, onOpenList }: { level: Level
   );
 }
 
-function listPageUrl(username: unknown): string | null {
-  return typeof username === 'string' && username ? `/u/${encodeURIComponent(username)}` : null;
-}
-
 const pcNavClass = (current: boolean) =>
   `flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors ${current ? 'bg-white/10 text-violet-300' : 'text-[#8b949e] hover:bg-white/5 hover:text-[#e6edf3]'}`;
 
@@ -227,17 +224,7 @@ export default function BrowseTabBar() {
     };
   }, []);
 
-  // 行き先がないときは、未ログインなら登録画面、ログイン済みなら設定（共有URLを作れる）を開く
-  const openMyLists = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      window.dispatchEvent(new CustomEvent('open-register-modal', { detail: { reason: 'lists' } }));
-      return;
-    }
-    const url = listPageUrl(session.user.user_metadata?.username);
-    if (url) router.push(url);
-    else setIsAccountOpen(true);
-  };
+  const openLists = () => openMyLists((url) => router.push(url));
 
   const lv = likeCount !== null ? getLevel(likeCount) : null;
   const progress = likeCount !== null ? getProgress(likeCount) : 0;
@@ -268,7 +255,7 @@ export default function BrowseTabBar() {
                   <Icon size={16} /><span>{label}</span>
                 </Link>
               ))}
-              <ListTab href={myPageUrl} onOpen={openMyLists} className={pcNavClass(isMyLists)}>
+              <ListTab href={myPageUrl} onOpen={openLists} className={pcNavClass(isMyLists)}>
                 <ListVideo size={16} /><span>リスト</span>
               </ListTab>
             </nav>
@@ -329,7 +316,7 @@ export default function BrowseTabBar() {
           <LayoutGrid size={19} />
           <span className="text-[10px] font-bold">さがす</span>
         </Link>
-        <ListTab href={myPageUrl} onOpen={openMyLists} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
+        <ListTab href={myPageUrl} onOpen={openLists} className={`flex h-14 flex-col items-center justify-center gap-1 transition-colors ${isMyLists ? 'text-violet-400' : 'text-[#8b949e]'}`}>
           <ListVideo size={19} />
           <span className="text-[10px] font-bold">リスト</span>
         </ListTab>

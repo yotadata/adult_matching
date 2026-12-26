@@ -1,10 +1,8 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
-import { trackEvent } from '@/lib/analytics';
-import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
 import Footer from '@/components/Footer';
+import CreateListButton from '@/components/CreateListButton';
 import LpHero from '@/components/LpHero';
 
 const jsonLd = {
@@ -26,33 +24,6 @@ const STEPS = [
   { title: 'URLをシェア', body: 'URLひとつで、誰にでも見てもらえます。' },
 ];
 
-function CreateListButton({ eventName }: { eventName: string }) {
-  const router = useRouter();
-
-  const handleClick = async () => {
-    trackEvent(eventName);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      window.dispatchEvent(new CustomEvent('open-register-modal'));
-      return;
-    }
-    const username = user.user_metadata?.username as string | undefined;
-    // ユーザー名が未設定の人は、設定画面を開く
-    if (username) router.push(`/u/${username}`);
-    else window.dispatchEvent(new Event('open-account-drawer'));
-  };
-
-  return (
-    <button
-      onClick={handleClick}
-      className="inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-9 py-4 text-base font-black text-white transition-colors hover:bg-violet-500"
-    >
-      リストを作る（無料）
-      <ChevronRight size={18} />
-    </button>
-  );
-}
-
 export default function HomeClient() {
   return (
     <>
@@ -61,7 +32,10 @@ export default function HomeClient() {
 
         {/* ヒーロー */}
         <LpHero>
-          <CreateListButton eventName="home_hero_cta_click" />
+          <CreateListButton eventName="home_hero_cta_click" className="inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-9 py-4 text-base font-black text-white transition-colors hover:bg-violet-500">
+            リストを作る（無料）
+            <ChevronRight size={18} />
+          </CreateListButton>
         </LpHero>
 
         {/* 作り方 */}
@@ -86,7 +60,10 @@ export default function HomeClient() {
         <section className="px-4 pb-4 text-center">
           <div className="mx-auto max-w-2xl rounded-2xl border border-violet-700/40 bg-violet-900/20 px-5 py-8">
             <h2 className="mb-6 text-xl font-black">あなたのこだわりを、<br />リストにしてみませんか？</h2>
-            <CreateListButton eventName="home_footer_cta_click" />
+            <CreateListButton eventName="home_footer_cta_click" className="inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-9 py-4 text-base font-black text-white transition-colors hover:bg-violet-500">
+            リストを作る（無料）
+            <ChevronRight size={18} />
+          </CreateListButton>
             <p className="mt-4 text-[11px] text-[#8b949e]">
               アフィリエイトIDをお持ちなら、紹介を収益につなげることもできます。
             </p>
