@@ -5,9 +5,8 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isUpcomingRelease, resolvePreview } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
-import FanzaLinkButton from '@/components/FanzaLinkButton';
+import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
-import VideoThumbnail from '@/components/VideoThumbnail';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 
@@ -105,6 +104,14 @@ export default async function VideoPage(
   const delisted = video.delisted_at != null;
   const affiliateUrl = delisted ? null : video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
+  // 「----」のような空欄の代わりの値は出さない
+  const meta = ([
+    ['メーカー', video.maker],
+    ['レーベル', video.label],
+    ['シリーズ', video.series],
+    ['監督', video.director],
+    ['価格', !delisted && video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
+  ] as const).filter(([, value]) => value && !/^[-ー－\s]+$/.test(value));
   const preview = resolvePreview({
     source: video.source,
     externalId: video.external_id,
@@ -145,7 +152,7 @@ export default async function VideoPage(
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-4xl mx-auto px-4 py-6 text-[#c9d1d9]">
+      <div className="max-w-2xl mx-auto px-4 pt-4 pb-28 text-[#c9d1d9]">
         {/* パンくず */}
         <nav className="text-xs text-[#656d76] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
@@ -170,106 +177,70 @@ export default async function VideoPage(
           />
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <div className="sm:col-span-2 space-y-4">
-            <h1 className="text-xl font-bold leading-snug">{video.title}</h1>
+        {/* サンプルを見た勢いのまま押せるように、間に何も挟まない */}
+        <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
+        {affiliateUrl && <WatchFullCta key={video.id} href={affiliateUrl} videoId={video.id} />}
 
-            {/* メタ情報 */}
-            <div className="text-sm text-[#8b949e] space-y-1">
-              {video.product_released_at && (
-                <div className="flex items-center gap-2">
-                  <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP')}</span>
-                  {isUpcomingRelease(video.product_released_at) && (
-                    <span className="inline-flex items-center rounded-full bg-amber-100/20 border border-amber-400/40 px-2 py-0.5 text-xs text-amber-400">
-                      予約作品
-                    </span>
-                  )}
-                </div>
-              )}
-              {video.maker && <div>メーカー: {video.maker}</div>}
-              {video.label && <div>レーベル: {video.label}</div>}
-              {video.series && <div>シリーズ: {video.series}</div>}
-              {video.director && <div>監督: {video.director}</div>}
-              {!delisted && video.price != null && <div>価格: ¥{Number(video.price).toLocaleString()}</div>}
-            </div>
+        <h1 className="mt-4 text-base font-bold leading-snug">{video.title}</h1>
 
-            {/* 説明文 */}
-            {video.description && (
-              <p className="text-sm text-[#8b949e] whitespace-pre-wrap leading-relaxed">
-                {video.description}
-              </p>
-            )}
-
-            {/* 出演者 */}
-            {performers.length > 0 && (
-              <div>
-                <div className="text-xs text-[#656d76] mb-2">出演者</div>
-                <div className="flex flex-wrap gap-2">
-                  {performers.map(p => (
-                    <Link
-                      key={p.id}
-                      href={`/performers/${p.id}`}
-                      data-nav-placement="video_detail_performers"
-                      className="px-3 py-1 rounded-full bg-[#21262d] border border-[#30363d] text-xs text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
-                    >
-                      {p.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* タグ */}
-            {tags.length > 0 && (
-              <div>
-                <div className="text-xs text-[#656d76] mb-2">ジャンル</div>
-                <div className="flex flex-wrap gap-2">
-                  {tags.map(t => (
-                    <Link
-                      key={t.id}
-                      href={`/tags/${t.id}`}
-                      data-nav-placement="video_detail_tags"
-                      className="px-3 py-1 rounded-full bg-[#21262d] border border-[#30363d] text-xs text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
-                    >
-                      {t.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
+        {/* 出演者 */}
+        {performers.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {performers.map(p => (
+              <Link
+                key={p.id}
+                href={`/performers/${p.id}`}
+                data-nav-placement="video_detail_performers"
+                className="px-3 py-1.5 rounded-full bg-[#21262d] border border-[#30363d] text-sm text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
+              >
+                {p.name}
+              </Link>
+            ))}
           </div>
-
-          {/* サイドバー */}
-          <div className="space-y-3">
-            {video.thumbnail_url && (
-              <div className="relative w-full aspect-[16/9] rounded-lg overflow-hidden border border-[#30363d]">
-                <VideoThumbnail
-                  source={video.source}
-                  thumbnailUrl={video.thumbnail_url}
-                  imageUrls={video.image_urls}
-                  alt={video.title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 100vw, 300px"
-                />
-              </div>
-            )}
-            <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
-            {affiliateUrl && (
-              <FanzaLinkButton href={affiliateUrl} videoId={video.id} />
-            )}
-            <Link
-              href="/swipe"
-              className="block w-full text-center bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#c9d1d9] font-bold rounded-lg py-3 text-sm transition-colors"
-            >
-              好みの動画を探す
-            </Link>
-          </div>
-        </div>
+        )}
 
         <Suspense fallback={null}>
           <RelatedVideos related={relatedPromise} />
         </Suspense>
+
+        {/* 作品情報。価格はここに小さく出す */}
+        <section className="mt-10 border-t border-[#21262d] pt-6 space-y-4">
+          {video.description && (
+            <p className="text-sm text-[#8b949e] whitespace-pre-wrap leading-relaxed">
+              {video.description}
+            </p>
+          )}
+
+          <div className="text-xs text-[#8b949e] space-y-1">
+            {video.product_released_at && (
+              <div className="flex items-center gap-2">
+                <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP')}</span>
+                {isUpcomingRelease(video.product_released_at) && (
+                  <span className="inline-flex items-center rounded-full bg-amber-100/20 border border-amber-400/40 px-2 py-0.5 text-xs text-amber-400">
+                    予約作品
+                  </span>
+                )}
+              </div>
+            )}
+            {meta.map(([label, value]) => <div key={label}>{label}: {value}</div>)}
+          </div>
+
+          {/* ジャンル */}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {tags.map(t => (
+                <Link
+                  key={t.id}
+                  href={`/tags/${t.id}`}
+                  data-nav-placement="video_detail_tags"
+                  className="px-3 py-1 rounded-full bg-[#21262d] border border-[#30363d] text-xs text-[#c9d1d9] hover:border-[#8b949e] transition-colors"
+                >
+                  {t.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </>
   );
