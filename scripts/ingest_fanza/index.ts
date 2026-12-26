@@ -50,7 +50,7 @@ if (!supabaseServiceRoleKey) {
 }
 const debugLogs = process.env.INGEST_FANZA_DEBUG === '1';
 
-type RawActress = string | { id?: string | null; name?: string | null };
+type RawActress = string | { id?: string | null; name?: string | null; ruby?: string | null };
 
 type VideoInsertPayload = {
   external_id: string;
@@ -284,7 +284,7 @@ async function getTagGroupIdByName(name: string): Promise<string | null> {
   return data.id;
 }
 
-async function ensurePerformerId(name: string | null, fanzaId: string | null): Promise<string | null> {
+async function ensurePerformerId(name: string | null, fanzaId: string | null, ruby: string | null): Promise<string | null> {
   const normalizedName = name?.trim() ?? null;
 
   if (fanzaId && performerFanzaCache.has(fanzaId)) return performerFanzaCache.get(fanzaId) ?? null;
@@ -325,7 +325,7 @@ async function ensurePerformerId(name: string | null, fanzaId: string | null): P
   if (!normalizedName && !fanzaId) return null;
 
   const upsertPayload = fanzaId
-    ? { name: normalizedName ?? fanzaId, fanza_actress_id: fanzaId }
+    ? { name: normalizedName ?? fanzaId, fanza_actress_id: fanzaId, ...(ruby ? { ruby } : {}) }
     : { name: normalizedName };
 
   const { data: upserted, error: upsertError } = await supabase
@@ -408,7 +408,8 @@ async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
   for (const actress of data.actresses ?? []) {
     const name = typeof actress === 'string' ? actress : actress?.name ?? null;
     const fanzaId = typeof actress === 'object' ? actress?.id ?? null : null;
-    const performerId = await ensurePerformerId(name, fanzaId);
+    const ruby = typeof actress === 'object' ? actress?.ruby ?? null : null;
+    const performerId = await ensurePerformerId(name, fanzaId, ruby);
     if (!performerId) return false;
     performerRows.push({ video_id: videoId, performer_id: performerId });
   }

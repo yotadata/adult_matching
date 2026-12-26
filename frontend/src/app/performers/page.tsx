@@ -21,36 +21,49 @@ export const metadata: Metadata = {
   },
 };
 
-const ROW_MAP: Record<string, string[]> = {
-  'ア': ['ア','イ','ウ','エ','オ','あ','い','う','え','お'],
-  'カ': ['カ','キ','ク','ケ','コ','ガ','ギ','グ','ゲ','ゴ','か','き','く','け','こ','が','ぎ','ぐ','げ','ご'],
-  'サ': ['サ','シ','ス','セ','ソ','ザ','ジ','ズ','ゼ','ゾ','さ','し','す','せ','そ','ざ','じ','ず','ぜ','ぞ'],
-  'タ': ['タ','チ','ツ','テ','ト','ダ','ヂ','ヅ','デ','ド','た','ち','つ','て','と','だ','ぢ','づ','で','ど'],
-  'ナ': ['ナ','ニ','ヌ','ネ','ノ','な','に','ぬ','ね','の'],
-  'ハ': ['ハ','ヒ','フ','ヘ','ホ','バ','ビ','ブ','ベ','ボ','パ','ピ','プ','ペ','ポ','は','ひ','ふ','へ','ほ','ば','び','ぶ','べ','ぼ','ぱ','ぴ','ぷ','ぺ','ぽ'],
-  'マ': ['マ','ミ','ム','メ','モ','ま','み','む','め','も'],
-  'ヤ': ['ヤ','ユ','ヨ','や','ゆ','よ'],
-  'ラ': ['ラ','リ','ル','レ','ロ','ら','り','る','れ','ろ'],
-  'ワ': ['ワ','ヲ','ン','わ','を','ん'],
-};
-
+// 並び順は listed_performers.row_order と対応する（1 = ア行）
 const ROW_LABELS = ['ア','カ','サ','タ','ナ','ハ','マ','ヤ','ラ','ワ','他'];
 
+// DB の kana_normalize と同じ寄せ方。LIKE の特殊文字は検索語として扱わない
+function toSearchKey(q: string): string {
+  return q
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\s%_*\\]/g, '');
+}
+
+function listHref(params: { page?: number; row?: string | null; q?: string }): string {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set('q', params.q);
+  if (params.row) sp.set('row', params.row);
+  if (params.page && params.page > 1) sp.set('page', String(params.page));
+  const qs = sp.toString();
+  return qs ? `/performers?${qs}` : '/performers';
+}
+
 // 出演作品数は一覧では数えない。行ごとの集計は anon の statement timeout（3 秒）を超え、一覧が 0 人になる
-async function getPerformers(page: number, row: string | null): Promise<{ performers: { id: string; name: string }[]; total: number }> {
+async function getPerformers(page: number, row: string | null, q: string): Promise<{ performers: { id: string; name: string }[]; total: number }> {
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
   let query = supabase.from('listed_performers').select('id, name', { count: 'exact' });
 
-  // 50音の絞り込みはページ分割の前に DB 側で掛ける
-  if (row === '他') {
-    query = query.filter('name', 'not.match', `^[${Object.values(ROW_MAP).flat().join('')}]`);
-  } else if (row && ROW_MAP[row]) {
-    query = query.filter('name', 'match', `^[${ROW_MAP[row].join('')}]`);
+  // 絞り込みはページ分割の前に DB 側で掛ける
+  if (q) {
+    const key = toSearchKey(q);
+    if (!key) return { performers: [], total: 0 };
+    query = query.like('search_key', `%${key}%`);
+  } else if (row && ROW_LABELS.includes(row)) {
+    query = query.eq('row_order', ROW_LABELS.indexOf(row) + 1);
   }
 
-  const { data, error, count, status } = await query.order('name').order('id').range(from, to);
+  const { data, error, count, status } = await query
+    .order('row_order')
+    .order('sort_key')
+    .order('name')
+    .order('id')
+    .range(from, to);
 
   // 範囲外のページは空で返す。それ以外の失敗は「0 人」のページとして出さずにエラーにする
   if (status === 416) return { performers: [], total: 0 };
@@ -62,13 +75,14 @@ async function getPerformers(page: number, row: string | null): Promise<{ perfor
 export default async function PerformersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; row?: string }>;
+  searchParams: Promise<{ page?: string; row?: string; q?: string }>;
 }) {
-  const { page: pageStr, row } = await searchParams;
-  const page = Math.max(1, parseInt(pageStr ?? '1', 10));
-  const activeRow = row ?? null;
+  const { page: pageStr, row, q: qParam } = await searchParams;
+  const page = Math.max(1, parseInt(pageStr ?? '1', 10) || 1);
+  const q = typeof qParam === 'string' ? qParam.trim().slice(0, 50) : '';
+  const activeRow = q ? null : row ?? null;
 
-  const { performers, total } = await getPerformers(page, activeRow);
+  const { performers, total } = await getPerformers(page, activeRow, q);
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   const jsonLd = {
@@ -97,21 +111,40 @@ export default async function PerformersPage({
 
         <div className="mb-6">
           <h1 className="text-xl font-bold text-[#e6edf3] mb-1">AV女優一覧</h1>
-          <p className="text-sm text-[#8b949e]">全 {total.toLocaleString()} 人</p>
+          <p className="text-sm text-[#8b949e]">
+            {q ? `「${q}」の検索結果 ` : '全 '}{total.toLocaleString()} 人
+          </p>
         </div>
+
+        {/* 名前検索 */}
+        <form action="/performers" role="search" className="flex gap-2 mb-4 max-w-md">
+          <input
+            key={q}
+            type="search"
+            name="q"
+            defaultValue={q}
+            maxLength={50}
+            aria-label="女優名で検索"
+            placeholder="女優名・読みで検索"
+            className="flex-1 min-w-0 rounded-lg bg-[#161b22] border border-[#30363d] px-3 py-2 text-base sm:text-sm text-[#e6edf3] placeholder:text-[#656d76] focus:outline-none focus:border-violet-500"
+          />
+          <button type="submit" className="rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-4">
+            検索
+          </button>
+        </form>
 
         {/* 50音インデックス */}
         <div className="flex flex-wrap gap-1.5 mb-6">
           <Link
             href="/performers"
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${!activeRow ? 'bg-violet-600 text-white' : 'bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3]'}`}
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${!activeRow && !q ? 'bg-violet-600 text-white' : 'bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3]'}`}
           >
             全て
           </Link>
           {ROW_LABELS.map((r) => (
             <Link
               key={r}
-              href={`/performers?row=${r}`}
+              href={listHref({ row: r })}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${activeRow === r ? 'bg-violet-600 text-white' : 'bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3]'}`}
             >
               {r}行
@@ -143,7 +176,7 @@ export default async function PerformersPage({
           <div className="flex items-center justify-center gap-2 flex-wrap mb-8">
             {page > 1 && (
               <Link
-                href={`/performers?page=${page - 1}${activeRow ? `&row=${activeRow}` : ''}`}
+                href={listHref({ page: page - 1, row: activeRow, q })}
                 className="px-4 py-2 rounded-lg bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3] text-sm transition-colors"
               >
                 ← 前へ
@@ -152,7 +185,7 @@ export default async function PerformersPage({
             <span className="text-sm text-[#656d76]">{page} / {totalPages}</span>
             {page < totalPages && (
               <Link
-                href={`/performers?page=${page + 1}${activeRow ? `&row=${activeRow}` : ''}`}
+                href={listHref({ page: page + 1, row: activeRow, q })}
                 className="px-4 py-2 rounded-lg bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3] text-sm transition-colors"
               >
                 次へ →
