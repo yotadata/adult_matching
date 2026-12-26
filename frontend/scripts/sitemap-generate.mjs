@@ -45,7 +45,7 @@ const segment = v => encodeURIComponent(v);
 async function collect(client) {
   const groups = Object.fromEntries(KEYS.map(k => [k,[]]));
   groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
-  for await (const v of scan(client,'videos','id')) groups.videos.push(entry('/videos/'+segment(v.id)));
+  for await (const v of scan(client,'videos','id',q=>q.is('delisted_at',null))) groups.videos.push(entry('/videos/'+segment(v.id)));
   // 作品が無いジャンルのページは 404 なので載せない
   for await (const t of scan(client,'tags','id,tag_video_totals!inner(video_count)',q=>q.gt('tag_video_totals.video_count',0))) groups.tags.push(entry('/tags/'+segment(t.id)));
   for await (const p of scan(client,'listed_performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));

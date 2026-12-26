@@ -1,0 +1,29 @@
+name: FANZA availability check
+on:
+  schedule:
+    - cron: '43 23 * * *' # 08:43 JST: 取り込みと重ならない時間
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fanza-availability-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      FANZA_API_ID: ${{ secrets.FANZA_API_ID }}
+      FANZA_API_AFFILIATE_ID: ${{ secrets.FANZA_API_AFFILIATE_ID }}
+      # リポジトリ変数 DELIST_APPLY を 1 にするまでは、数えるだけで表示に反映しない
+      DELIST_APPLY: ${{ vars.DELIST_APPLY }}
+      CHECK_BATCHES: '5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/check_delisted/check.test.mjs
+      - run: node scripts/check_delisted/check.mjs

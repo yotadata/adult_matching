@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 const APP = 'http://app:3000';
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })).newPage();
-const names = () => page.locator('a[href^="/performers/"] span').allTextContents();
+const names = () => page.locator('a[href^="/performers/"] [data-performer-name]').allTextContents();
 const open = async (path) => { assert.equal((await page.goto(APP + path)).status(), 200, path); return names(); };
 
 const all = await open('/performers');

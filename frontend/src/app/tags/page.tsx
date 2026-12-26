@@ -1,7 +1,11 @@
 import { Metadata } from 'next';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
+import FallbackImg from '@/components/FallbackImg';
+import TagCloud from '@/components/TagCloud';
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import { SPEC_TAG_NAMES } from '@/lib/specTags';
+import { resolveThumbnail } from '@/utils/thumbnail';
 import { supabase } from '@/lib/supabase';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -39,17 +43,37 @@ async function getTagsWithCount(): Promise<TagWithCount[]> {
     .sort((a, b) => b.video_count - a.video_count || a.name.localeCompare(b.name, 'ja'));
 }
 
-function tagSize(count: number, max: number): string {
-  if (count >= max * 0.5) return 'text-base font-semibold';
-  if (count >= max * 0.1) return 'text-sm font-medium';
-  return 'text-xs font-normal';
+type Cover = { id: string; source: string | null; thumbnail_url: string | null; image_urls: string[] | null };
+
+// 画像の候補は重いので 1 時間使い回す。失敗は保存せず、画像の枠を出さないだけにする
+const getTagCovers = unstable_cache(async (tagIds: string[]) => {
+  const { data, error } = await supabase.rpc('get_tag_covers', { p_tag_ids: tagIds });
+  if (error) throw new Error(`Failed to load tag covers (${error.code})`);
+  return data as Record<string, Cover[]> | null;
+}, ['tag-covers'], { revalidate: 3600 });
+
+// ジャンルごとの画像。同じ作品が何枚も並ばないように選ぶ
+function pickCovers(tags: TagWithCount[], candidates: Record<string, Cover[]>): Map<string, Cover> {
+  const used = new Set<string>();
+  const picked = new Map<string, Cover>();
+  for (const tag of tags) {
+    const list = candidates[tag.id] ?? [];
+    const cover = list.find((c) => !used.has(c.id)) ?? list[0];
+    if (!cover) continue;
+    used.add(cover.id);
+    picked.set(tag.id, cover);
+  }
+  return picked;
 }
 
 export default async function TagsPage() {
   const tags = await getTagsWithCount();
   const genres = tags.filter((t) => !SPEC_TAG_NAMES.has(t.name));
   const specs = tags.filter((t) => SPEC_TAG_NAMES.has(t.name));
-  const maxCount = genres[0]?.video_count ?? 1;
+  // VR はサイト上でサンプルを再生できないため、上部のおすすめには出さない
+  const popular = genres.filter((t) => !t.name.includes('VR')).slice(0, 12);
+  const coverData = await getTagCovers(popular.map((t) => t.id)).catch(() => null);
+  const covers = pickCovers(popular, coverData ?? {});
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -66,8 +90,7 @@ export default async function TagsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <BrowseSubTabs active="tags" className="mb-4" />
+      <div className="px-4 py-4">
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
@@ -79,29 +102,32 @@ export default async function TagsPage() {
           <p className="text-sm text-[#8b949e]">全 {tags.length} ジャンル</p>
         </div>
 
-        <div className="bg-[#161b22] rounded-2xl border border-[#30363d] p-5 mb-8">
-          <div className="flex flex-wrap gap-2">
-            {tags.length === 0 && (
-              <p className="w-full py-4 text-center text-sm text-[#8b949e]">
-                表示できるジャンルがありません。時間をおいて再読み込みしてください。
-              </p>
-            )}
-            {[...genres, ...specs].map((tag) => (
-              <Link
-                key={tag.id}
-                href={`/tags/${tag.id}`}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-violet-900/20 hover:bg-violet-900/40 border border-violet-700/30 hover:border-violet-600/60 text-violet-300 hover:text-violet-200 transition-colors ${SPEC_TAG_NAMES.has(tag.name) ? 'text-xs' : tagSize(tag.video_count, maxCount)}`}
-              >
-                {tag.name}
-                {tag.video_count > 0 && (
-                  <span className="text-violet-500 font-normal text-xs">
-                    {tag.video_count.toLocaleString()}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </div>
-        </div>
+        {covers.size > 0 && (
+          <section className="mb-8">
+            <h2 className="mb-3 text-base font-bold text-[#e6edf3]">人気ジャンル</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              {popular.map((tag) => {
+                const cover = covers.get(tag.id);
+                if (!cover) return null;
+                const { primary, fallback } = resolveThumbnail(cover);
+                return (
+                  <Link key={tag.id} href={`/tags/${tag.id}`} prefetch={false} data-nav-placement="tags_popular" className="group block">
+                    <WorkCardThumb className="rounded-lg">
+                      {primary && <FallbackImg primary={primary} fallback={fallback} alt="" loading="lazy" className={WORK_CARD_IMAGE} />}
+                    </WorkCardThumb>
+                    <p className="mt-1.5 text-sm font-bold text-[#e6edf3] group-hover:text-violet-400">{tag.name}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {tags.length === 0 ? (
+          <p className="py-10 text-center text-sm text-[#8b949e]">表示できるジャンルがありません。時間をおいて再読み込みしてください。</p>
+        ) : (
+          <TagCloud genres={genres} specs={specs} />
+        )}
 
         <div className="py-6 border-t border-[#30363d] text-center space-y-2">
           <p className="text-sm text-[#8b949e]">

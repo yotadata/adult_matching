@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
+import PerformerCard, { type PerformerCardData } from '@/components/PerformerCard';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
@@ -72,6 +72,13 @@ async function getPerformers(page: number, row: string | null, q: string): Promi
   return { performers: data ?? [], total: count ?? 0 };
 }
 
+// 顔写真は一覧とは別に取る。取れなくても名前の一覧は出す
+async function getImages(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase.from('performers').select('id, image_url').in('id', ids).not('image_url', 'is', null);
+  return new Map((data ?? []).map((p) => [p.id as string, p.image_url as string]));
+}
+
 export default async function PerformersPage({
   searchParams,
 }: {
@@ -84,6 +91,13 @@ export default async function PerformersPage({
 
   const { performers, total } = await getPerformers(page, activeRow, q);
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  // 人気の女優は、絞り込んでいない最初のページにだけ出す
+  const showPopular = !q && !activeRow && page === 1;
+  const [images, popularResult] = await Promise.all([
+    getImages(performers.map((p) => p.id)),
+    showPopular ? supabase.rpc('get_popular_performers', { p_limit: 16 }) : null,
+  ]);
+  const popular = (popularResult?.data ?? []) as PerformerCardData[];
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -100,8 +114,7 @@ export default async function PerformersPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <BrowseSubTabs active="performers" className="mb-4" />
+      <div className="px-4 py-4">
         {/* パンくず */}
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
@@ -115,6 +128,19 @@ export default async function PerformersPage({
             {q ? `「${q}」の検索結果 ` : '全 '}{total.toLocaleString()} 人
           </p>
         </div>
+
+        {popular.length > 0 && (
+          <section className="mb-8">
+            <h2 className="mb-3 text-base font-bold text-[#e6edf3]">人気の女優</h2>
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+              {popular.map((p) => (
+                <PerformerCard key={p.id} performer={p} placement="performers_popular" />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {popular.length > 0 && <h2 className="mb-3 text-base font-bold text-[#e6edf3]">名前から探す</h2>}
 
         {/* 名前検索 */}
         <form action="/performers" role="search" className="flex gap-2 mb-4 max-w-md">
@@ -154,17 +180,9 @@ export default async function PerformersPage({
 
         {/* 女優一覧 */}
         {performers.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 mb-8">
+          <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 mb-8">
             {performers.map((p) => (
-              <Link
-                key={p.id}
-                href={`/performers/${p.id}`}
-                className="flex flex-col px-3 py-2.5 rounded-lg bg-[#161b22] border border-[#30363d] hover:border-violet-500/50 hover:bg-[#21262d] transition-colors group"
-              >
-                <span className="text-sm text-[#e6edf3] font-medium group-hover:text-violet-400 transition-colors truncate">
-                  {p.name}
-                </span>
-              </Link>
+              <PerformerCard key={p.id} performer={{ ...p, image_url: images.get(p.id) ?? null }} placement="performers_index" />
             ))}
           </div>
         ) : (
