@@ -76,6 +76,10 @@ begin
   insert into user_video_decisions (user_id, video_id, decision_type)
   select '00000000-0000-0000-0000-000000000002', id, 'swipe_like' from videos where external_id like 'rec%';
   refresh materialized view video_popularity_daily;
+  -- 人気枠はランキングから出る。番号の小さい順に順位を付ける
+  insert into fanza_rankings (source, rank, video_id, external_id)
+  select 'test', substr(external_id, 4)::int, id, external_id from videos
+  where external_id like 'rec%' and substr(external_id, 4)::int <= 500;
   insert into user_excluded_tags (user_id, tag_id) values (uid, banned);
 
   select count(*) into n from get_videos_recommendations(user_uuid => uid, page_limit => 100) f
@@ -95,4 +99,30 @@ begin
   if n > 0 then raise exception 'タグ指定の枠に除外タグの作品が出ます: %件', n; end if;
   select count(*) into n from get_videos_by_tags(tag_ids => array[wanted], exclude_ids => '{}'::uuid[], p_limit => 100);
   if n <> 100 then raise exception '除外タグがあるとタグ指定の枠が100件返りません: %件', n; end if;
+end $$;
+
+-- 人気枠はランキング上位100件からの抽選で、いいねは使わないこと
+do $$
+declare
+  liked_only uuid;
+  first_ids uuid[];
+  second_ids uuid[];
+  n int;
+begin
+  -- いいねはあるがランキングに無い作品
+  select v.id into liked_only from videos v
+  join video_popularity_daily p on p.video_id = v.id
+  where v.has_performer and not exists (select 1 from fanza_rankings r where r.video_id = v.id)
+  limit 1;
+  if liked_only is null then raise exception 'テストの前提が崩れています'; end if;
+
+  select array_agg(id) into first_ids from get_popular_videos(limit_count => 30);
+  select array_agg(id) into second_ids from get_popular_videos(limit_count => 30);
+  if array_length(first_ids, 1) <> 30 then raise exception '人気作品が30件返りません'; end if;
+  if first_ids = second_ids then raise exception '人気作品が毎回同じ並びです'; end if;
+
+  select count(*) into n from unnest(first_ids || second_ids) i
+  where not exists (select 1 from fanza_rankings r where r.video_id = i and r.rank <= 100);
+  if n > 0 then raise exception 'ランキング上位100件の外の作品が出ます: %件', n; end if;
+  if liked_only = any(first_ids || second_ids) then raise exception 'いいねだけの作品が出ます'; end if;
 end $$;
