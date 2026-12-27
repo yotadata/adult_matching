@@ -19,7 +19,7 @@
 
 ## 公開の手順
 
-1. `selected.csv`（承認済み）を `scripts/load_catalog/run.sh` で draft として入れる。
+1. `selected.csv`（除外していない対象）を `scripts/load_catalog/run.sh` で draft として入れる。
 2. 一覧と件数、応答時間を確認する。
 3. `PUBLISH=1` で公開する。戻すときは `status` を `hidden` にする。
 

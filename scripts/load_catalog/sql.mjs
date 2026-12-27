@@ -12,10 +12,10 @@ function parseCsv(text) {
 
 const [file, flag] = process.argv.slice(2);
 const rows = parseCsv(readFileSync(file, 'utf8'));
-// 掲載を確認していない対象は入れない
-const bad = rows.filter((r) => r.publication !== 'approved');
-if (bad.length) throw new Error(`承認されていない行がある: ${bad.map((r) => r.name).join(', ')}`);
-if (!rows.length) throw new Error('承認された対象がない');
+// 選定の公開対象（selected.csv）以外は入れない
+const bad = rows.filter((r) => r.publication !== 'listed');
+if (bad.length) throw new Error(`公開対象でない行がある: ${bad.map((r) => r.name).join(', ')}`);
+if (!rows.length) throw new Error('公開対象がない');
 
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
 const status = flag === '--publish' ? 'published' : 'draft';
