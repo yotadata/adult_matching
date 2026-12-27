@@ -115,6 +115,8 @@ Deno.serve(async (req) => {
     const requestJson = await req.json().catch(() => ({}))
     const pageLimit = clampLimit(typeof requestJson.limit === 'number' ? requestJson.limit : undefined)
     const preferredTagIds: string[] = Array.isArray(requestJson.preferred_tag_ids) ? requestJson.preferred_tag_ids : []
+    // クライアントが受け取り済みの作品（先読みで同じ作品を返さないため）
+    const excludeIds: string[] = Array.isArray(requestJson.exclude_ids) ? requestJson.exclude_ids : []
     const popularLookbackDays = typeof requestJson.popularity_days === 'number'
       ? Math.max(1, requestJson.popularity_days)
       : DEFAULT_POPULAR_LOOKBACK_DAYS
@@ -171,7 +173,7 @@ Deno.serve(async (req) => {
     // スコアがこの値を下回る exploitation 枠をタグ動画で差し替える
     const SCORE_THRESHOLD = 0.5
 
-    const seen = new Set<string>()
+    const seen = new Set<string>(excludeIds)
     const exploitation: VideoEntry[] = []
     const popularity: VideoEntry[] = []
     const exploration: VideoEntry[] = []
