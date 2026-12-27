@@ -21,4 +21,4 @@ end $$;
 -- アプリと同じ呼び方（引数名の指定）で実行できること
 select count(*) from public.get_popular_videos(user_uuid => null, limit_count => 10, lookback_days => 7);
 select count(*) from public.get_videos_recommendations(user_uuid => '00000000-0000-0000-0000-000000000000', page_limit => 10);
--- get_videos_feed はリポジトリの定義が本番と違い、新しい DB では実行に失敗するため確認していない
+select count(*) from public.get_videos_feed(page_limit => 10);

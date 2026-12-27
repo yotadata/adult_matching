@@ -1,5 +1,3 @@
--- リポジトリの get_videos_feed は列名 id が曖昧になるため、テストでは列を優先する
-set plpgsql.variable_conflict = use_column;
 do $$
 declare t uuid; before bigint;
 begin
