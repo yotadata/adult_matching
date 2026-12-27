@@ -2,6 +2,8 @@
 
 Google Analytics (GA4) を用いたトラッキング方針と実装手順を整理します。環境変数による計測 ID 管理と Next.js への組み込みを前提としています。
 
+現行の事業KPIは [事業KPIツリー](../strategy/business_kpi_tree.md)、共通イベント・User-ID・送信内容の制約は [event-spec.md](event-spec.md) を参照してください。以下のスワイプ・AI推薦イベントの個別記述は共通仕様に先立つ設計を含むため、実際の送信内容と異なる場合があります。
+
 ## 目的
 
 - プロダクトの利用状況（PV、滞在時間、遷移率など）を把握する。
@@ -11,7 +13,7 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
 ## 実装概要
 
 - 計測対象: すべてのフロントエンドページ（ページビュー）。  
-  カスタムイベントは `/swipe` 画面からのみ送信し、AI レコメンド画面や `ai-recommend` API は対象外。
+  スワイプ画面のイベントに加え、共通イベントは [event-spec.md](event-spec.md) を参照。
 - 実装位置: `frontend/src/app/layout.tsx` (`RootLayout`) に gtag.js を埋め込み。
   - `Script` コンポーネントで `https://www.googletagmanager.com/gtag/js` を読込み。
   - `window.dataLayer` 初期化後に `gtag('config', '<MEASUREMENT_ID>')` を呼び出し、自動ページビュー送信を有効化。
@@ -36,7 +38,7 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
 
 `source` / `medium` / `campaign` / `term` / `content` は GA4 が流入元として扱うため、`trackEvent` が `app_source` のように名前を変えて送る。下の表の `source` は GA4 上では `app_source`。2026-12-25 の修正より前は `source` のまま送っていたため、流入元に `videos_feed` や `grid` が混ざっている。
 
-カスタムイベントの対象は `/swipe` 画面のみです。AIレコメンド画面や `ai-recommend` API 経由の計測は行っていません。
+この節ではスワイプ画面のイベント設計を扱います。共通イベントの対象は [event-spec.md](event-spec.md) を参照してください。
 
 実装ファイル: `frontend/src/app/swipe/page.tsx`（イベント送信）, `frontend/src/lib/analytics.ts`（`trackEvent` ヘルパー）。
 
@@ -72,7 +74,6 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
    ```ts
    trackEvent('recommend_custom_event', {
      session_id: sessionIdRef.current,
-     video_id: card.id,
      has_session: isLoggedIn,
    });
    ```
@@ -83,7 +84,7 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
    - 実装ファイル
    - 想定ダッシュボード・レポート
 
-> **メモ:** 現状のカスタムイベントはすべて `/swipe` 画面から送信されます。AI レコメンド画面や API 呼び出しでは送信していない点に留意してください。
+> **注意:** 新規イベントの送信内容は [event-spec.md](event-spec.md) の制約に従い、作品識別子等の機微な内容を新たに送信しないでください。
 
 ## 動作確認
 
