@@ -87,9 +87,8 @@ export default function SamplePlayer({ source, externalId, sampleVideoUrl, poste
               ref={videoRef}
               src={preview.url}
               controls
-              autoPlay
               playsInline
-              onCanPlay={() => setStarted(true)}
+              preload="metadata"
               onError={() => setFailed(true)}
               className="absolute top-0 left-0 w-full h-full bg-black"
             />
