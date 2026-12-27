@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/data_quality/**'
+      - 'supabase/migrations/*quality_metrics*'
       - '.github/workflows/data-quality-monitor.yml'
       - '.github/workflows/fanza-ingest-daily.yml'
   workflow_dispatch:
@@ -45,6 +46,8 @@ jobs:
           node --experimental-vm-modules -e 'const fs=require("node:fs");const mod=require("node:module");const vm=require("node:vm");for(const p of process.argv.slice(1))new vm.SourceTextModule(mod.stripTypeScriptTypes(fs.readFileSync(p,"utf8")));' scripts/ingest_fanza/index.ts scripts/ingest_mgs/index.ts scripts/ingest_mgs/performerMatch.ts scripts/data_quality/video-upsert.ts
       - name: Test video upsert against PostgREST
         run: bash scripts/data_quality/video-upsert-test/run.sh
+      - name: Test quality metrics
+        run: bash scripts/data_quality/quality/run-test.sh
       - name: Test date planning
         run: node --test scripts/data_quality/plan-days.test.mjs scripts/data_quality/run-fanza-days.test.mjs scripts/data_quality/load-guard.test.mjs
       - name: Ensure PostgreSQL client
@@ -89,6 +92,11 @@ jobs:
           cat ingestion-status.txt
           state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fanza-ingest-daily.yml" --jq .state)
           test "$state" = active || { echo "::error::FANZA ingestion workflow is not active"; exit 1; }
+      - name: Record quality metrics and notify changes
+        if: always()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node scripts/data_quality/quality/run.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
