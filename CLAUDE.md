@@ -35,6 +35,20 @@ git checkout -b feature/内容  # 新機能
 git commit -m "変更の要約（日本語）"
 ```
 
+## 検証と確認待ち
+
+- PR を作る前に `verifier` エージェントで検証し、判定を PR 本文に書く。
+  ドキュメントだけの変更は省略できる。
+- PR 本文には完了条件を1行で書く。
+- 次の場所に触れる PR は、本文の先頭に「要精読」と理由を書く。
+  - `supabase/migrations/`、`supabase/functions/`
+  - `.github/workflows/`
+  - `scripts/` のうち本番のデータを書き換えるもの
+  - `frontend/src/app/api/`、認証、アフィリエイトリンクの生成
+  - `.claude/`、`.codex/`、`CLAUDE.md`、`AGENTS.md`
+- エージェントが作った確認待ちの PR が3件あるときは、新しい作業を始めずに知らせる。
+  数えるのは 2026-12-28 以降に作ったもの。
+
 ## 基本方針
 
 - 言語: 日本語（コード内コメントも日本語可）。
