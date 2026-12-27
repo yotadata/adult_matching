@@ -3,14 +3,15 @@
 # 使い捨ての DB で確認する。取得はしない（LIMIT=0 で、保存済みの結果を使う）。run.sh から呼ぶ。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. scripts/lib/worktree.sh
 TMP="$(mktemp -d)"
-cleanup() { docker rm -f pc-confirm-db >/dev/null 2>&1 || true; rm -rf "$TMP"; }
+cleanup() { docker rm -f -v pc-confirm-db-$WT_ID >/dev/null 2>&1 || true; rm -rf "$TMP"; }
 trap cleanup EXIT
-docker rm -f pc-confirm-db >/dev/null 2>&1 || true
+docker rm -f -v pc-confirm-db-$WT_ID >/dev/null 2>&1 || true
 
-docker run -d --name pc-confirm-db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
-until docker exec pc-confirm-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
-db() { docker exec -i pc-confirm-db psql -q -t -A -U postgres -v ON_ERROR_STOP=1; }
+docker run -d --name pc-confirm-db-$WT_ID -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
+until docker exec pc-confirm-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+db() { docker exec -i pc-confirm-db-$WT_ID psql -q -t -A -U postgres -v ON_ERROR_STOP=1; }
 for f in scripts/test_related_videos/fixtures.sql supabase/migrations/20261231100000_add_video_product_codes.sql \
   supabase/migrations/20261231110000_add_product_code_kind.sql; do
   db < "$f" >/dev/null
@@ -33,7 +34,7 @@ result() { printf '{"video_id":"%s","code":"%s","external_id":"%s","status":"%s"
 } > "$TMP/results.jsonl"
 
 confirm() {
-  DATA_DIR="$TMP" ENV_FILE=/dev/null LIMIT=0 CONFIRM_NETWORK=container:pc-confirm-db \
+  DATA_DIR="$TMP" ENV_FILE=/dev/null LIMIT=0 CONFIRM_NETWORK=container:pc-confirm-db-$WT_ID \
     CONFIRM_PGURL='host=127.0.0.1 user=postgres password=test dbname=postgres' \
     bash scripts/confirm_product_codes/run.sh 2>/dev/null
 }
