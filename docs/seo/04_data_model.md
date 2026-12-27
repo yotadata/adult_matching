@@ -104,7 +104,7 @@ catalog_entity_stats(entity_id, video_count, first_released, latest_released,
 
 ## 8. パイロットの対象の選び方
 
-選定の仕組みと基準は [pilot/pilot_candidates.md](pilot/pilot_candidates.md)。足切りと順位は数値だけで決定論的に行い、掲載をやめる対象は除外の記録で別に管理する（事前の確認はしない）。
+公開の条件は [catalog_pages.md](../features/catalog_pages.md)。条件を満たす対象を日次の集計で公開する。
 
 ## 9. 公開の品質条件
 
