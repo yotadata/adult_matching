@@ -2,19 +2,19 @@
 import type { CardData } from '@/components/SwipeCard';
 
 const KEY = 'swipe_queue_v1';
-// 古い一覧は、配信終了などで出せない作品が混じるので使わない
+// 取得から時間がたった作品は、配信終了などで出せないことがあるので使わない
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export const GUEST_OWNER = 'guest';
 /** 保存を捨てたことを、開いているスワイプ画面に知らせるイベント */
 export const SWIPE_QUEUE_CLEARED = 'swipe-queue-cleared';
 
-/** owner は利用者ID。別の利用者やゲストの一覧は返さない。 */
+/** owner は利用者ID。別の利用者やゲストの一覧は返さない。期限は作品を取得した時刻で判定する。 */
 export function loadSwipeQueue(owner: string): CardData[] {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (!saved || saved.owner !== owner || Date.now() - saved.savedAt > MAX_AGE_MS) return [];
-    return Array.isArray(saved.cards) ? saved.cards : [];
+    if (!saved || saved.owner !== owner || !Array.isArray(saved.cards)) return [];
+    return (saved.cards as CardData[]).filter((card) => Date.now() - (card.fetchedAt ?? 0) <= MAX_AGE_MS);
   } catch {
     return [];
   }
@@ -23,7 +23,7 @@ export function loadSwipeQueue(owner: string): CardData[] {
 export function saveSwipeQueue(owner: string, cards: CardData[]) {
   try {
     if (cards.length === 0) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify({ owner, savedAt: Date.now(), cards }));
+    else localStorage.setItem(KEY, JSON.stringify({ owner, cards }));
   } catch {
     // 保存できない環境では、毎回取得するだけ
   }

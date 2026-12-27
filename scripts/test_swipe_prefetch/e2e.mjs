@@ -86,16 +86,36 @@ for (const [name, width, height] of [['pc', 1280, 900], ['sp', 390, 844]]) {
     assert.equal(log[1].excludeIds.length, 6, `${name}: 保存分を除外に送る`);
 
     // 1日より古い保存と、別の利用者の保存は使わない
-    for (const [patch, label] of [[{ savedAt: 0 }, '古い保存'], [{ owner: 'someone-else' }, '別の利用者']]) {
+    for (const [kind, label] of [['old', '古い保存'], ['owner', '別の利用者']]) {
       const before = (await calls()).length;
-      await page.evaluate((p) => {
+      await page.evaluate((kind) => {
         const saved = JSON.parse(localStorage.getItem('swipe_queue_v1'));
-        localStorage.setItem('swipe_queue_v1', JSON.stringify({ ...saved, ...p }));
-      }, patch);
+        if (kind === 'owner') saved.owner = 'someone-else';
+        else saved.cards.forEach((card) => { card.fetchedAt = Date.now() - 25 * 60 * 60 * 1000; });
+        localStorage.setItem('swipe_queue_v1', JSON.stringify(saved));
+      }, kind);
       await page.reload();
       await show(before * 8 + 1);
       assert.equal((await calls()).length, before + 1, `${name}: ${label}は使わない`);
     }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
+    // ほかの画面で判定した作品は出さない。取得した時刻は、開き直しても更新しない
+    const { context, page, errors, show, skip } = await open('_reset');
+    await show(1);
+    await skip(); await show(2);
+    const fetchedAt = () => page.evaluate(() => JSON.parse(localStorage.getItem('swipe_queue_v1')).cards.at(-1).fetchedAt);
+    const before = await fetchedAt();
+    await page.evaluate(() => {
+      const id = JSON.parse(localStorage.getItem('swipe_queue_v1')).cards[0].id;
+      const decisions = JSON.parse(localStorage.getItem('guest_decisions_v1'));
+      localStorage.setItem('guest_decisions_v1', JSON.stringify([...decisions, { video_id: id, decision_type: 'grid_nope' }]));
+    });
+    await page.reload();
+    await show(3);
+    assert.equal(await fetchedAt(), before, `${name}: 取得した時刻を更新しない`);
     assert.deepEqual(errors, []);
     await context.close();
   }

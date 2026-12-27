@@ -31,6 +31,8 @@ export interface CardData {
   image_urls?: string[] | null;
   isVr?: boolean;
   externalId?: string | null;
+  /** 取得した時刻。端末に保存した作品の期限に使う */
+  fetchedAt?: number;
 }
 
 export interface SwipeCardHandle {
