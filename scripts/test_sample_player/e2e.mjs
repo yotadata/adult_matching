@@ -19,6 +19,16 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
+// MGS のサンプルは自動再生せず、再生前の画像を押して初めて再生する
+async function assertPlaysOnlyOnTap(scope, label) {
+  const video = scope.locator('video');
+  assert.equal(await video.evaluate((v) => v.autoplay), false, label);
+  assert.equal(await video.evaluate((v) => v.paused), true, label);
+  await scope.getByTestId('sample-overlay').click();
+  await scope.getByTestId('sample-overlay').waitFor({ state: 'detached' });
+  assert.equal(await video.evaluate((v) => v.paused), false, label);
+}
+
 for (const path of ['/grid', '/explore', '/list/test']) {
   const open = async (title) => {
     await page.goto(APP + path);
@@ -32,6 +42,7 @@ for (const path of ['/grid', '/explore', '/list/test']) {
   for (const title of ['mgs-ok', 'mgs-nosource']) {
     await open(title);
     await modal.locator('video[src="https://sample.mgstage.com/sample/ok.mp4"]').waitFor();
+    await assertPlaysOnlyOnTap(modal, `${path} ${title}`);
     assert.equal(await modal.locator('iframe').count(), 0, `${path} ${title}`);
   }
 
@@ -62,6 +73,7 @@ for (const [name, width, height] of [['swipe-pc', 1280, 900], ['swipe-sp', 390, 
   for (const title of ['mgs-ok', 'mgs-nosource']) {
     await show(title);
     await main.locator('video[src="https://sample.mgstage.com/sample/ok.mp4"]').waitFor();
+    await assertPlaysOnlyOnTap(main, `${name} ${title}`);
     assert.equal(await main.locator('iframe').count(), 0, `${name} ${title}`);
     await skip();
   }
