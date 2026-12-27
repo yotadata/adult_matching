@@ -27,7 +27,7 @@ export async function catalogMetadata(kind: CatalogKind, { params, searchParams 
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    // パイロット中は 2 ページ目以降を索引させない
+    // 2 ページ目以降は索引させない
     ...(page > 1 && { robots: { index: false, follow: true } }),
     openGraph: { title, description, url, siteName: SITE_NAME, type: 'website', locale: 'ja_JP' },
     twitter: { card: 'summary', title, description },

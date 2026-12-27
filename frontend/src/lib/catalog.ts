@@ -56,15 +56,28 @@ export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<Ca
   return entry;
 }
 
-export async function getCatalogList(kind: CatalogKind): Promise<CatalogEntry[]> {
-  const { data, error } = await supabase.from('catalog_entities').select(SELECT).eq('kind', kind).eq('status', 'published').limit(500);
-  if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
-  return (data as unknown as Row[]).flatMap((r) => toEntry(r) ?? []).sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
+export type CatalogListItem = { id: string; name: string; total: number };
+
+// 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
+export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
+  const SIZE = 1000;
+  const items: CatalogListItem[] = [];
+  for (let from = 0; ; from += SIZE) {
+    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count)')
+      .eq('kind', kind).eq('status', 'published').order('id').range(from, from + SIZE - 1);
+    if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
+    const rows = data as unknown as { id: string; name: string; catalog_stats: { video_count: number } | null }[];
+    for (const r of rows) {
+      if (r.catalog_stats) items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count) });
+    }
+    if (rows.length < SIZE) break;
+  }
+  return items.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
 }
 
 /** シリーズならそのメーカー、メーカーならそのシリーズのうち、公開中のもの */
 export async function getCatalogRelatives(kind: CatalogKind, entry: CatalogEntry): Promise<{ id: string; name: string }[]> {
-  const query = supabase.from('catalog_entities').select('id, name').eq('status', 'published').limit(50).order('name');
+  const query = supabase.from('catalog_entities').select('id, name').eq('status', 'published').order('name');
   const { data, error } = await (kind === 'maker'
     ? query.eq('kind', 'series').eq('maker_key', entry.key)
     : query.eq('kind', 'maker').eq('key', entry.makerKey));

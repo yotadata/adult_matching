@@ -1,16 +1,27 @@
 create role anon; create role authenticated; create role service_role bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
-create table videos (id uuid primary key, maker text, series text, source text not null, product_released_at timestamptz, delisted_at timestamptz);
+create table videos (id uuid primary key, maker text, series text, source text not null, product_released_at timestamptz,
+  delisted_at timestamptz, thumbnail_url text default 't', product_url text default 'p', sample_video_url text default 's');
 create table tags (id uuid primary key, name text not null);
-create table performers (id uuid primary key, name text not null);
+create table performers (id uuid primary key, name text not null, fanza_actress_id text);
 create table video_tags (video_id uuid, tag_id uuid);
 create table video_performers (video_id uuid, performer_id uuid);
 create function vid(i int) returns uuid language sql as $$ select ('00000000-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid $$;
--- 1〜30: 対象。31: 配信終了、32: VR、33: アニメ（どれも数えない）
-insert into videos select vid(i), case when i % 2 = 0 then 'Maker A' else 'ＭａｋｅｒＡ' end, case when i <= 20 then 'シリーズ' end,
-  'FANZA', timestamptz '2026-01-01' + i * interval '1 day', case when i = 31 then now() end from generate_series(1, 33) i;
+create function add_videos(first int, n int, maker text, series text, series_n int) returns void language sql as $$
+  insert into videos (id, maker, series, source, product_released_at)
+  select vid(first + i), maker, case when i < series_n then series end, 'FANZA', now() - (i + 1) * interval '1 day'
+  from generate_series(0, n - 1) i
+$$;
+-- Maker A は表記が 2 通りで 30 作品（シリーズは 20）。31: 配信終了、32: VR、33: アニメ（どれも数えない）
+select add_videos(1, 33, 'Maker A', 'シリーズ', 20);
+update videos set maker = 'ＭａｋｅｒＡ' where id in (select vid(i) from generate_series(1, 33, 2) i);
+update videos set delisted_at = now() where id = vid(31);
 update videos set source = 'FANZA_ANIME' where id = vid(33);
+-- 作品数が足りないメーカー
+select add_videos(101, 19, 'Maker B', null, 0);
+-- メーカーの 84% を占めるシリーズ
+select add_videos(201, 25, 'Maker C', 'ほぼ全部', 21);
 insert into tags values (vid(900), 'VR'), (vid(901), 'ジャンル');
 insert into video_tags values (vid(32), vid(900)), (vid(1), vid(901));
-insert into performers values (vid(800), '出演者');
-insert into video_performers values (vid(1), vid(800)), (vid(2), vid(800));
+insert into performers values (vid(800), '出演者', '1'), (vid(801), '女優でない', null);
+insert into video_performers values (vid(1), vid(800)), (vid(2), vid(800)), (vid(1), vid(801));
