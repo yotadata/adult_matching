@@ -1,0 +1,97 @@
+import { supabase } from '@/lib/supabase';
+import { PAGE_SIZE, type ListedVideo } from '@/lib/videoListing';
+
+// メーカー・シリーズのページ。RLS で公開中の対象だけが読める。仕様: docs/features/catalog_pages.md
+// 名前が「シリーズ」で終わるときは重ねない
+const asSeries = (name: string) => (name.endsWith('シリーズ') ? name : `${name}シリーズ`);
+
+export const CATALOG = {
+  maker: { path: '/makers', label: 'メーカー', heading: (name: string) => `${name}の作品一覧`, title: (name: string, n: string) => `${name}のAV作品一覧（${n}作品）` },
+  series: { path: '/series', label: 'シリーズ', heading: (name: string) => `${asSeries(name)}の作品一覧`, title: (name: string, n: string) => `${asSeries(name)} 作品一覧（${n}作品）` },
+} as const;
+
+export type CatalogKind = keyof typeof CATALOG;
+export type Related = { id: string; name: string; count: number };
+export type CatalogEntry = {
+  id: string;
+  name: string;
+  key: string;
+  makerKey: string;
+  total: number;
+  firstReleased: string | null;
+  latestReleased: string | null;
+  bySource: Record<string, number>;
+  topPerformers: Related[];
+  topTags: Related[];
+  refreshedAt: string;
+};
+
+type Stats = {
+  video_count: number; first_released: string | null; latest_released: string | null;
+  by_source: Record<string, number>; top_performers: Related[]; top_tags: Related[]; refreshed_at: string;
+};
+type Row = { id: string; name: string; key: string; maker_key: string; catalog_stats: Stats | null };
+
+const SELECT = 'id, name, key, maker_key, catalog_stats(video_count, first_released, latest_released, by_source, top_performers, top_tags, refreshed_at)';
+
+function toEntry(row: Row): CatalogEntry | null {
+  const s = row.catalog_stats;
+  if (!s || s.video_count < 1) return null;
+  return {
+    id: row.id, name: row.name, key: row.key, makerKey: row.maker_key, total: Number(s.video_count),
+    firstReleased: s.first_released, latestReleased: s.latest_released, bySource: s.by_source,
+    topPerformers: s.top_performers, topTags: s.top_tags, refreshedAt: s.refreshed_at,
+  };
+}
+
+// 失敗は例外にする（空や 404 にすると、ページが検索結果から消える）
+export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<CatalogEntry | null> {
+  const { data, error } = await supabase.from('catalog_entities').select(SELECT).eq('kind', kind).eq('id', id).eq('status', 'published').maybeSingle();
+  if (error?.code === '22P02') return null;
+  if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
+  if (!data) return null;
+  const entry = toEntry(data as unknown as Row);
+  // 公開中なのに集計がないのは不整合
+  if (!entry) throw new Error('published catalog entry has no stats');
+  return entry;
+}
+
+export async function getCatalogList(kind: CatalogKind): Promise<CatalogEntry[]> {
+  const { data, error } = await supabase.from('catalog_entities').select(SELECT).eq('kind', kind).eq('status', 'published').limit(500);
+  if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
+  return (data as unknown as Row[]).flatMap((r) => toEntry(r) ?? []).sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
+}
+
+/** シリーズならそのメーカー、メーカーならそのシリーズのうち、公開中のもの */
+export async function getCatalogRelatives(kind: CatalogKind, entry: CatalogEntry): Promise<{ id: string; name: string }[]> {
+  const query = supabase.from('catalog_entities').select('id, name').eq('status', 'published').limit(50).order('name');
+  const { data, error } = await (kind === 'maker'
+    ? query.eq('kind', 'series').eq('maker_key', entry.key)
+    : query.eq('kind', 'maker').eq('key', entry.makerKey));
+  if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
+  return data ?? [];
+}
+
+export async function getCatalogVideoPage(id: string, page: number): Promise<ListedVideo[]> {
+  const from = (page - 1) * PAGE_SIZE;
+  const order = await supabase.from('catalog_video_order').select('video_id').eq('entity_id', id)
+    .order('released_at', { ascending: false }).order('video_id', { ascending: false }).range(from, from + PAGE_SIZE - 1);
+  if (order.error) throw new Error(`catalog_video_order query failed: ${order.error.message}`);
+  const ids = order.data.map((r) => r.video_id as string);
+  if (ids.length === 0) return [];
+  const videos = await supabase.from('videos').select('id, title, thumbnail_url, image_urls, source, product_released_at').in('id', ids);
+  if (videos.error) throw new Error(`videos query failed: ${videos.error.message}`);
+  const byId = new Map((videos.data as ListedVideo[]).map((v) => [v.id, v]));
+  return ids.flatMap((videoId) => byId.get(videoId) ?? []);
+}
+
+/** 作品ページから張るリンク。取れなければリンクを出さない（作品ページは落とさない） */
+export async function getCatalogLinks(videoId: string): Promise<Partial<Record<CatalogKind, string>>> {
+  const { data, error } = await supabase.from('catalog_video_order').select('catalog_entities(id, kind)').eq('video_id', videoId);
+  if (error) {
+    console.error(`Failed to load catalog links (${error.code})`);
+    return {};
+  }
+  const rows = data as unknown as { catalog_entities: { id: string; kind: CatalogKind } | null }[];
+  return Object.fromEntries(rows.flatMap(({ catalog_entities: e }) => (e ? [[e.kind, `${CATALOG[e.kind].path}/${e.id}`]] : [])));
+}

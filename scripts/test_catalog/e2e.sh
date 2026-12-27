@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# メーカー・シリーズのページを使い捨ての DB とアプリで確認する。使い方: bash scripts/test_catalog/e2e.sh
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+D=scripts/test_related_videos
+NET=catalog-e2e
+cleanup() { docker rm -f catalog-e2e-db catalog-e2e-rest catalog-e2e-proxy catalog-e2e-app >/dev/null 2>&1 || true; docker network rm $NET >/dev/null 2>&1 || true; }
+trap cleanup EXIT; cleanup
+docker network create $NET >/dev/null
+docker run -d --name catalog-e2e-db --network $NET --network-alias db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
+until docker exec catalog-e2e-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+p() { docker exec -i catalog-e2e-db psql -q -t -A -U postgres -v ON_ERROR_STOP=1 "$@"; }
+p < $D/fixtures.sql >/dev/null
+p < supabase/migrations/20261225090000_add_get_related_videos.sql >/dev/null
+p -c "alter table videos add column delisted_at timestamptz" >/dev/null
+p < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
+p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
+p >/dev/null <<'SQL'
+update videos set maker = 'テストメーカー', series = 'テストシリーズ';
+insert into catalog_entities (id, kind, key, maker_key, name, status) values
+  ('aaaaaaaa-0000-4000-8000-000000000001', 'maker', catalog_key('テストメーカー'), '', 'テストメーカー', 'published'),
+  ('aaaaaaaa-0000-4000-8000-000000000002', 'series', catalog_key('テストシリーズ'), catalog_key('テストメーカー'), 'テストシリーズ', 'draft');
+select refresh_catalog();
+SQL
+docker run -d --name catalog-e2e-rest --network $NET --network-alias rest -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon postgrest/postgrest:v13.0.7 >/dev/null
+docker run -d --name catalog-e2e-proxy --network $NET --network-alias proxy -v "$PWD/$D/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine >/dev/null
+docker build -q -t catalog-e2e-app -f $D/app.Dockerfile . >/dev/null
+docker run -d --name catalog-e2e-app --network $NET catalog-e2e-app >/dev/null
+for _ in $(seq 60); do docker exec catalog-e2e-app curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
+get() { docker exec catalog-e2e-app curl -s -w '\nHTTP %{http_code}' "http://localhost:3000$1"; }
+fail=0
+expect() { # パス、期待する状態、含むはずの文字列
+  body="$(get "$1")"; code="${body##*HTTP }"
+  if [ "$code" = "$2" ] && { [ -z "${3:-}" ] || grep -qF "$3" <<<"$body"; }; then echo "ok   $1 $2 ${3:-}"; else echo "FAIL $1 $code (期待 $2 ${3:-})"; fail=1; fi
+}
+M=aaaaaaaa-0000-4000-8000-000000000001
+S=aaaaaaaa-0000-4000-8000-000000000002
+V=00000000-0000-4000-8000-000000000001
+expect /makers 200 "/makers/$M"
+expect /makers/$M 200 'テストメーカーの作品一覧'
+expect "/makers/$M?page=1" 308
+expect "/makers/$M?page=999" 404
+expect /series 404
+expect /series/$S 404
+expect /makers/$S 404
+expect /makers/not-a-uuid 404
+expect /videos/$V 200 "href=\"/makers/$M\""
+if get /videos/$V | grep -qF "/series/$S"; then echo "FAIL 未公開のシリーズへのリンクがある"; fail=1; else echo "ok   未公開にはリンクしない"; fi
+p -c "update catalog_entities set status = 'published'" >/dev/null
+expect /series/$S 200 'テストシリーズの作品一覧'
+expect /series/$S 200 "href=\"/makers/$M\""
+exit $fail
