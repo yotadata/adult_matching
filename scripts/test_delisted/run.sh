@@ -16,6 +16,7 @@ for f in scripts/test_related_videos/fixtures.sql scripts/test_delisted/fixtures
   supabase/migrations/20260612240000_feed_rpcs_full_optimization.sql \
   supabase/migrations/20261223020000_explore_short_keyword_date_index.sql \
   supabase/migrations/20261231040000_add_delisted_videos.sql \
+  supabase/migrations/20261231170000_fix_get_videos_feed_ambiguous_id.sql \
   scripts/test_delisted/assert.sql; do
   docker exec -i dl-db-$WT_ID psql -q -U postgres -v ON_ERROR_STOP=1 < "$f" >/dev/null
 done
