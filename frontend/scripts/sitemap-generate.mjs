@@ -5,7 +5,7 @@ export const SITE = 'https://www.seihekilab.com';
 export const BUCKET = 'seo-sitemaps';
 export const SHARD = 10000;
 const PAGE = 1000;
-const KEYS = ['static','videos','tags','performers','lists','profiles'];
+const KEYS = ['static','videos','tags','performers','lists','profiles','makers','series'];
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function urlset(entries) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+entries.map(({url,lastmod}) => '<url><loc>'+escapeXml(url)+'</loc>'+(lastmod?'<lastmod>'+escapeXml(lastmod)+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
@@ -49,6 +49,12 @@ async function collect(client) {
   // 作品が無いジャンルのページは 404 なので載せない
   for await (const t of scan(client,'tags','id,tag_video_totals!inner(video_count)',q=>q.gt('tag_video_totals.video_count',0))) groups.tags.push(entry('/tags/'+segment(t.id)));
   for await (const p of scan(client,'listed_performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));
+  // 公開中のメーカー・シリーズだけ。lastmod は一覧が変わった日
+  for (const [group,kind] of [['makers','maker'],['series','series']]) {
+    for await (const e of scan(client,'catalog_entities','id,catalog_stats!inner(content_updated_at)',q=>q.eq('kind',kind).eq('status','published'))) {
+      groups[group].push(entry('/'+group+'/'+segment(e.id),e.catalog_stats.content_updated_at));
+    }
+  }
   const users = new Set();
   for await (const l of scan(client,'public_lists','id,token,user_id,updated_at',q=>q.eq('is_active',true))) {
     if (l.token) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
@@ -105,7 +111,7 @@ async function prune(store, keep) {
     // Version folders contain only XML shard files and never other bucket objects.
     const objects=checked(await store.list(name,{limit:1000}),'list old snapshot');
     if(objects.length>=1000) throw Error('Unexpected snapshot size');
-    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
+    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles|makers|series)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
     if(paths.length) checked(await store.remove(paths),'prune old snapshot');
   }
 }

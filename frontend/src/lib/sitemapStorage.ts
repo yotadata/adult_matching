@@ -2,12 +2,12 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const SITE = 'https://www.seihekilab.com';
 const storage = supabaseAdmin.storage.from('seo-sitemaps');
-const kinds = ['static','videos','tags','performers','lists','profiles'] as const;
+const kinds = ['static','videos','tags','performers','lists','profiles','makers','series'] as const;
 type Kind = typeof kinds[number];
 type Shard = { kind: Kind; name: string; count: number };
 type Manifest = { version: string; generatedAt: string; shards: Shard[] };
 const versionRE = /^\d{13}-[0-9a-f-]{36}$/;
-const fileRE = /^(static|videos|tags|performers|lists|profiles)-\d{3,}\.xml$/;
+const fileRE = /^(static|videos|tags|performers|lists|profiles|makers|series)-\d{3,}\.xml$/;
 const xmlHeaders = { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=300' };
 const unavailable = () => new Response('Sitemap temporarily unavailable', { status: 503, headers: { 'Retry-After':'300','Cache-Control':'no-store' } });
 async function manifest(): Promise<Manifest> {
@@ -27,7 +27,7 @@ export async function sitemapIndex() {
 }
 export async function sitemapFile(path:string[]) {
   try {
-    if(path.length===1 && /^[0-5]\.xml$/.test(path[0])) {
+    if(path.length===1 && /^[0-7]\.xml$/.test(path[0])) {
       const m=await manifest(), shards=m.shards.filter(s=>s.kind===kinds[Number(path[0][0])]);
       if(!shards.length) return new Response('No sitemap entries',{status:404,headers:{'Cache-Control':'no-store'}});
       return index(m,shards);
