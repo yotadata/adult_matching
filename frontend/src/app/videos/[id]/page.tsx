@@ -113,7 +113,7 @@ export default async function VideoPage(
   const relatedPromise = getRelatedVideos(supabase, id);
   const [video, stored, catalogLinks] = await Promise.all([getVideo(id), getProductCode(id), getCatalogLinks(id)]);
   if (!video) notFound();
-  const metaLinks: Record<string, string | undefined> = { メーカー: catalogLinks.maker, シリーズ: catalogLinks.series };
+  const metaLinks: Record<string, string | undefined> = { メーカー: catalogLinks.maker?.href, シリーズ: catalogLinks.series?.href };
   const code = productCodeFor(video, stored);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
@@ -220,8 +220,25 @@ export default async function VideoPage(
           </div>
         )}
 
+        {/* シリーズ・メーカー */}
+        {(catalogLinks.series || catalogLinks.maker) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {([['シリーズ', catalogLinks.series], ['メーカー', catalogLinks.maker]] as const).map(([label, link]) => link && (
+              <Link
+                key={label}
+                href={link.href}
+                prefetch={false}
+                data-nav-placement="video_detail_catalog"
+                className="px-3 py-1.5 rounded-full border border-violet-400/40 bg-violet-500/10 text-sm text-violet-300 hover:border-violet-400 transition-colors"
+              >
+                {label}: {link.name}
+              </Link>
+            ))}
+          </div>
+        )}
+
         <Suspense fallback={null}>
-          <RelatedVideos related={relatedPromise} />
+          <RelatedVideos related={relatedPromise} seriesHref={catalogLinks.series?.href} />
         </Suspense>
 
         {/* 作品情報。価格はここに小さく出す */}

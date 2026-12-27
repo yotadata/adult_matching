@@ -4,7 +4,7 @@ import VideoThumbnail from '@/components/VideoThumbnail';
 import { RECOMMENDATION_ALGORITHM, groupRelated, type RelatedVideo } from '@/lib/relatedVideos';
 
 /** 作品詳細の関連作品。サーバーで描画し、内部リンクを HTML に出力する */
-export default async function RelatedVideos({ related }: { related: Promise<RelatedVideo[]> }) {
+export default async function RelatedVideos({ related, seriesHref }: { related: Promise<RelatedVideo[]>; seriesHref?: string }) {
   const sections = groupRelated(await related);
 
   return sections.map((section) => (
@@ -41,6 +41,11 @@ export default async function RelatedVideos({ related }: { related: Promise<Rela
           </li>
         ))}
       </ul>
+      {section.key === 'series' && seriesHref && (
+        <Link href={seriesHref} prefetch={false} data-nav-placement="related_series_all" className="mt-3 inline-block text-sm text-violet-400 hover:underline">
+          このシリーズの作品をすべて見る
+        </Link>
+      )}
     </section>
   ));
 }

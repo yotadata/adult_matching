@@ -3,6 +3,7 @@ grant usage on schema public to anon, authenticated, service_role;
 create table videos (id uuid primary key, maker text, series text, source text not null, product_released_at timestamptz,
   delisted_at timestamptz, thumbnail_url text default 't', product_url text default 'p', sample_video_url text default 's');
 create table tags (id uuid primary key, name text not null);
+create table fanza_rankings (video_id uuid, rank int not null);
 create table performers (id uuid primary key, name text not null, fanza_actress_id text);
 create table video_tags (video_id uuid, tag_id uuid);
 create table video_performers (video_id uuid, performer_id uuid);
