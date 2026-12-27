@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
 TMP="$(mktemp -d)"
-cleanup() { docker rm -f pc-load-db-$WT_ID >/dev/null 2>&1 || true; rm -rf "$TMP"; }
+cleanup() { docker rm -f -v pc-load-db-$WT_ID >/dev/null 2>&1 || true; rm -rf "$TMP"; }
 trap cleanup EXIT
-docker rm -f pc-load-db-$WT_ID >/dev/null 2>&1 || true
+docker rm -f -v pc-load-db-$WT_ID >/dev/null 2>&1 || true
 
 printf '%s\n%s' '["snos408","作品A"]' '["abc001","別の作品"]' > "$TMP/a.ndjson"
 A=00000000-0000-4000-8000-000000000001

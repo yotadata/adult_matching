@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
 DIR="$PWD/scripts/test_public_list_errors"
 NET=public-list-errors-test-$WT_ID
-cleanup() { docker rm -f ple-api-$WT_ID ple-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v ple-api-$WT_ID ple-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi public-list-errors-app:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

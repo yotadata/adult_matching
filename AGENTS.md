@@ -83,6 +83,7 @@ bash scripts/db_migrate/run.sh
 - **worktree では `docker/compose.yml` を直接操作しない**。メインの作業ツリーのコンテナが worktree のコードで作り直される。
 - DB は全 worktree で共有する。worktree のマイグレーションを当てると他の作業にも影響する。`scripts/db_reset/` はメインでのみ実行できる。
 - テストはコンテナ名とイメージタグに `$WT_ID` が付くので、別の worktree と同時に実行できる（同じ worktree で同じテストを同時に実行しない）。テストを追加するときは `scripts/lib/worktree.sh` を読み込んで同じようにする。
+- テストは終了時にコンテナ（匿名ボリュームを含む）と自分がビルドしたイメージを消す。追加するテストも `trap` で `docker rm -f -v` と `docker rmi` をする。
 - 自分が起動していないコンテナを停止・削除しない。
 - メインの作業ツリーは他の作業と共有している。ブランチの切り替えや `git stash` をせず、別の作業は worktree で行う。
 

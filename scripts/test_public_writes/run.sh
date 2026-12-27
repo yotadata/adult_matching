@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
 DIR="$PWD/scripts/test_public_writes"
 TARGET=supabase/migrations/20261227000000_restrict_public_writes.sql
-cleanup() { docker rm -f pw-db-$WT_ID >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v pw-db-$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

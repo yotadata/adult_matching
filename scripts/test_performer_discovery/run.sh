@@ -8,7 +8,7 @@ DIR="$PWD/scripts/test_performer_discovery"
 OUT="${1:-$DIR/.out}"
 mkdir -p "$OUT"
 NET=performer-discovery-test-$WT_ID
-cleanup() { docker rm -f pd-db-$WT_ID pd-rest-$WT_ID pd-proxy-$WT_ID pd-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v pd-db-$WT_ID pd-rest-$WT_ID pd-proxy-$WT_ID pd-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi performer-discovery-app:$WT_ID performer-discovery-e2e:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

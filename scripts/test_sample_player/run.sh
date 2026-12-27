@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 DIR="$PWD/scripts/test_sample_player"
 NET=sample-player-test-$WT_ID
 mkdir -p "$DIR/.out"
-cleanup() { docker rm -f sp-mock-$WT_ID sp-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v sp-mock-$WT_ID sp-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi sample-player-app:$WT_ID sample-player-e2e:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

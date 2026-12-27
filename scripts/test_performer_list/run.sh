@@ -9,7 +9,7 @@ OUT="$DIR/.out"
 mkdir -p "$OUT"
 NET=performer-list-test-$WT_ID
 SECRET=test-secret-test-secret-test-secret-32
-cleanup() { docker rm -f pl-db-$WT_ID pl-rest-$WT_ID pl-proxy-$WT_ID pl-api-$WT_ID pl-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v pl-db-$WT_ID pl-rest-$WT_ID pl-proxy-$WT_ID pl-api-$WT_ID pl-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi performer-list-app:$WT_ID performer-list-e2e:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

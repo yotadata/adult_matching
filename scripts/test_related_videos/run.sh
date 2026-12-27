@@ -8,7 +8,7 @@ DIR="$PWD/scripts/test_related_videos"
 OUT="${1:-$DIR/.out}"
 mkdir -p "$OUT"
 NET=related-videos-test-$WT_ID
-cleanup() { docker rm -f rv-db-$WT_ID rv-rest-$WT_ID rv-proxy-$WT_ID rv-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v rv-db-$WT_ID rv-rest-$WT_ID rv-proxy-$WT_ID rv-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi related-videos-app:$WT_ID related-videos-e2e:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

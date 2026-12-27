@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
-cleanup() { docker rm -f pc-db-$WT_ID >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v pc-db-$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 docker run -d --name pc-db-$WT_ID -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null

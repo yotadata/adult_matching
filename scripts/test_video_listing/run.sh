@@ -9,7 +9,7 @@ OUT="$DIR/.out"
 mkdir -p "$OUT"
 NET=video-listing-test-$WT_ID
 MIGRATION=supabase/migrations/20261225140000_add_video_listing_order.sql
-cleanup() { docker rm -f vl-db-$WT_ID vl-rest-$WT_ID vl-proxy-$WT_ID vl-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v vl-db-$WT_ID vl-rest-$WT_ID vl-proxy-$WT_ID vl-app-$WT_ID >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; docker rmi video-listing-app:$WT_ID video-listing-e2e:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
@@ -52,7 +52,7 @@ for _ in $(seq 60); do docker exec vl-app-$WT_ID curl -sf -o /dev/null http://lo
 
 docker run --rm --network "$NET" -v "$OUT:/out" video-listing-e2e:$WT_ID
 # DB に届かないときは、空のページや 404 ではなく 5xx を返す
-docker rm -f vl-rest-$WT_ID >/dev/null
+docker rm -f -v vl-rest-$WT_ID >/dev/null
 for path in /tags /tags/10000000-0000-4000-8000-000000000001 /performers/20000000-0000-4000-8000-000000000001; do
   status=$(docker exec vl-app-$WT_ID curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
   case "$status" in 5??) ;; *) echo "expected 5xx, got $status: $path" >&2; exit 1 ;; esac
