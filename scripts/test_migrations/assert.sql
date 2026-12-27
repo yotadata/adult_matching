@@ -50,3 +50,49 @@ begin
     raise exception '類似作品検索がインデックスを使っていません';
   end if;
 end $$;
+
+-- 除外タグを付けた作品が、類似作品・人気・タグ指定のどの枠にも出ないこと
+-- この使い捨て DB だけ、auth.uid() がログイン中の利用者を返すようにする
+create or replace function auth.uid() returns uuid language sql stable as
+$$ select current_setting('request.jwt.claim.sub', true)::uuid $$;
+do $$
+declare
+  uid constant uuid := '00000000-0000-0000-0000-000000000001';
+  banned uuid := gen_random_uuid();
+  wanted uuid := gen_random_uuid();
+  banned_videos uuid[];
+  n int;
+begin
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  insert into tags (id, name) values (banned, 'test-banned'), (wanted, 'test-wanted');
+  update videos set has_performer = true where external_id like 'rec%';
+  insert into video_tags (video_id, tag_id)
+  select id, wanted from videos where external_id like 'rec%';
+  -- 2件に1件を除外対象にする
+  select array_agg(id) into banned_videos from videos
+  where external_id like 'rec%' and substr(external_id, 4)::int % 2 = 0;
+  insert into video_tags (video_id, tag_id) select unnest(banned_videos), banned;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-000000000002');
+  insert into user_video_decisions (user_id, video_id, decision_type)
+  select '00000000-0000-0000-0000-000000000002', id, 'swipe_like' from videos where external_id like 'rec%';
+  refresh materialized view video_popularity_daily;
+  insert into user_excluded_tags (user_id, tag_id) values (uid, banned);
+
+  select count(*) into n from get_videos_recommendations(user_uuid => uid, page_limit => 100) f
+  where f.id = any(banned_videos);
+  if n > 0 then raise exception '類似作品に除外タグの作品が出ます: %件', n; end if;
+  select count(*) into n from get_videos_recommendations(user_uuid => uid, page_limit => 100);
+  if n <> 100 then raise exception '除外タグがあると類似作品が100件返りません: %件', n; end if;
+
+  select count(*) into n from get_popular_videos(user_uuid => uid, limit_count => 100) f
+  where f.id = any(banned_videos);
+  if n > 0 then raise exception '人気作品に除外タグの作品が出ます: %件', n; end if;
+  select count(*) into n from get_popular_videos(user_uuid => uid, limit_count => 100);
+  if n <> 100 then raise exception '除外タグがあると人気作品が100件返りません: %件', n; end if;
+
+  select count(*) into n from get_videos_by_tags(tag_ids => array[wanted], exclude_ids => '{}'::uuid[], p_limit => 100) f
+  where f.id = any(banned_videos);
+  if n > 0 then raise exception 'タグ指定の枠に除外タグの作品が出ます: %件', n; end if;
+  select count(*) into n from get_videos_by_tags(tag_ids => array[wanted], exclude_ids => '{}'::uuid[], p_limit => 100);
+  if n <> 100 then raise exception '除外タグがあるとタグ指定の枠が100件返りません: %件', n; end if;
+end $$;
