@@ -1,6 +1,7 @@
 'use client';
 
 import EntityLinks from '@/components/EntityLinks';
+import CatalogLinks from '@/components/CatalogLinks';
 import VideoPageLink from '@/components/VideoPageLink';
 import { CardData } from '@/components/SwipeCard';
 import { RefObject } from 'react';
@@ -94,6 +95,9 @@ const MobileVideoLayout: React.FC<MobileVideoLayoutProps> = ({ cardData, onSkip,
             </div>
           </div>
         )}
+        <div className="mt-2 empty:hidden">
+          <CatalogLinks videoId={String(cardData.id)} placement="swipe_card" className="rounded-full bg-violet-500/20 border border-violet-400/40 px-2 py-1 text-[11px] font-bold text-violet-200" />
+        </div>
         {cardData.performers && cardData.performers.length > 0 && (
           <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 mt-2">
             <div className="flex w-24 flex-shrink-0 items-center text-sm text-[#8b949e]">

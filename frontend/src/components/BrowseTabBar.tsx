@@ -156,7 +156,7 @@ function ListTab({ href, onOpen, className, children }: { href: string | null; o
 export default function BrowseTabBar() {
   const pathname = usePathname();
   const router = useRouter();
-  const isGrid = ['/grid', '/explore', '/performers', '/tags'].some((p) => pathname.startsWith(p));
+  const isGrid = ['/grid', '/explore', '/performers', '/tags', '/makers', '/series'].some((p) => pathname.startsWith(p));
   const isSwipe = pathname.startsWith('/swipe');
   const isMyLists = pathname.startsWith('/u/');
   const subTab = subTabFor(pathname);

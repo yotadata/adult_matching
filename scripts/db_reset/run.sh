@@ -5,6 +5,12 @@ ENV_FILE=${ENV_FILE:-docker/env/dev.env}
 COMPOSE_FILE=${COMPOSE_FILE:-docker/compose.yml}
 HARD=${HARD:-false}
 
+# DB はすべての worktree で共有しているため、worktree からは消さない
+if [[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ]]; then
+  echo "Error: DB リセットはメインの作業ツリーで実行してください" >&2
+  exit 1
+fi
+
 if [[ "$HARD" == "true" ]]; then
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" down -v
   exec docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --build

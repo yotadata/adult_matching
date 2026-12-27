@@ -4,6 +4,8 @@
 # Large directories not needed for image build contexts
 frontend/node_modules
 frontend/.next
+# 手元の秘密情報をイメージに入れない（テストは Dockerfile の ENV を使う）
+frontend/.env*.local
 
 ml/data
 ml/artifacts
