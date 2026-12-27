@@ -115,6 +115,15 @@ CI（`apprelease-release.yml` / `cicd-deploy-db.yml`）は `*_remote_only_stub.s
 
 `supabase db push --include-all` は、リモートの migration 履歴テーブルにあってローカルに存在しないバージョンがあるとエラーになる。`repair --status reverted` でそのバージョンを「取り消し済み」として扱わせることで回避できる。stub ファイルはローカルの tracking 記録として残す。
 
+## pstack
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack)（MIT）を `.claude/settings.json` でこのリポジトリ向けに有効にしている。コマンドは `/pstack:poteto-mode` のように `pstack:` が付く。
+
+- **インストール（端末ごとに一度）**: `claude plugin install pstack@cursor-plugins --scope project`
+- pstack の手順と CLAUDE.md が食い違う場合は、CLAUDE.md を正とする。
+- **PR のマージは、ユーザーが指示した場合のみ**（`shipping`、`autopilot-full` などの手順も同じ。`main` へのマージは本番リリースになる）。
+- `/pstack:setup-pstack` はリポジトリ外（`~/.claude/rules/`）に書き込むため、エージェントからは実行しない。モデルを変えたい場合は利用者が自分で実行する。
+
 ## 禁止事項
 
 - `--no-verify` によるフックのスキップ。
