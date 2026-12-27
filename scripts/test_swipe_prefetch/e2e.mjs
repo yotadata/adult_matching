@@ -69,6 +69,36 @@ for (const [name, width, height] of [['pc', 1280, 900], ['sp', 390, 844]]) {
     assert.deepEqual(errors, []);
     await context.close();
   }
+  {
+    // 開き直したときは、取得を待たずに未判定の作品を出す
+    const { context, page, errors, show, skip } = await open('_reset');
+    await show(1);
+    for (let n = 2; n <= 3; n++) { await skip(); await show(n); }
+    await page.reload();
+    await show(3);
+    await sleep(500);
+    assert.equal((await calls()).length, 1, `${name}: 開き直しても取得しない`);
+    // 残りが少なくなったら、保存分の続きを取る
+    await skip(); await show(4);
+    await sleep(2500);
+    const log = await calls();
+    assert.equal(log.length, 2, `${name}: 保存分からも先読みする`);
+    assert.equal(log[1].excludeIds.length, 6, `${name}: 保存分を除外に送る`);
+
+    // 1日より古い保存と、別の利用者の保存は使わない
+    for (const [patch, label] of [[{ savedAt: 0 }, '古い保存'], [{ owner: 'someone-else' }, '別の利用者']]) {
+      const before = (await calls()).length;
+      await page.evaluate((p) => {
+        const saved = JSON.parse(localStorage.getItem('swipe_queue_v1'));
+        localStorage.setItem('swipe_queue_v1', JSON.stringify({ ...saved, ...p }));
+      }, patch);
+      await page.reload();
+      await show(before * 8 + 1);
+      assert.equal((await calls()).length, before + 1, `${name}: ${label}は使わない`);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
   console.log(`ok ${name}`);
 }
 await browser.close();
