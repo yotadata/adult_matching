@@ -1,12 +1,11 @@
-// 指標（metrics.csv）、設定（config.json）、掲載の確認記録（publication_review.csv）から順位と公開対象を決める。
+// 指標（metrics.csv）、設定（config.json）、除外の記録（exclusions.csv）から順位と公開対象を決める。
 // 時刻、乱数、ロケール、入力の行の順に依存しない。使い方: node select.mjs <実行ディレクトリ>
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // 選定の計算を変えたら上げる。保存済みの結果は、同じ版の計算で作り直せる
-export const LOGIC_VERSION = 2;
-const CRITERIA = ['c1_no_minor', 'c2_no_illegal', 'c3_real_name', 'c4_theme_allowed'];
+export const LOGIC_VERSION = 3;
 const METRICS = ['impressions', 'recent_works', 'performers', 'sample_ratio'];
 
 export function parseCsv(text) {
@@ -39,19 +38,18 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 // 欠損（空欄や数値でない値）は null
 const num = (v) => (/^\d+$/.test(v) ? Number(v) : null);
 
-// 掲載の確認記録。不備がある行は黙って無視せず、止める
-export function readReviews(rows, asOf) {
-  const map = new Map();
+// 掲載しない対象の記録。不備がある行は黙って無視せず、止める
+export function readExclusions(rows, asOf) {
+  const set = new Set(), seen = new Set();
   for (const r of rows) {
     const where = `${r.kind} ${r.key}`;
-    if (map.has(id(r))) throw new Error(`確認記録が重複: ${where}`);
-    if (!['approved', 'rejected'].includes(r.status)) throw new Error(`status が不正: ${where}`);
-    if (!r.confirmed_by || !/^\d{4}-\d{2}-\d{2}$/.test(r.confirmed_at)) throw new Error(`確認者か確認日がない: ${where}`);
-    if (r.status === 'approved' && CRITERIA.some((c) => r[c] !== 'ok')) throw new Error(`基準の確認が足りない: ${where}`);
-    // 基準日より後の確認は、その基準日の結果に使わない
-    if (r.confirmed_at <= asOf) map.set(id(r), r.status);
+    if (seen.has(id(r))) throw new Error(`除外の記録が重複: ${where}`);
+    seen.add(id(r));
+    if (!r.excluded_by || !r.reason || !/^\d{4}-\d{2}-\d{2}$/.test(r.excluded_at)) throw new Error(`除外した人、日付、理由のどれかがない: ${where}`);
+    // 基準日より後の除外は、その基準日の結果に使わない
+    if (r.excluded_at <= asOf) set.add(id(r));
   }
-  return map;
+  return set;
 }
 
 function reasons(r, e, makerWorks) {
@@ -73,14 +71,14 @@ function reasons(r, e, makerWorks) {
   return out;
 }
 
-export function select(metrics, config, reviews) {
+export function select(metrics, config, exclusions) {
   const makerWorks = new Map(metrics.filter((r) => r.kind === 'maker').map((r) => [r.key, num(r.works)]));
   const weightKeys = Object.keys(config.weights).sort();
   if (weightKeys.join() !== [...METRICS].sort().join()) throw new Error('weights の項目が違う');
   if (METRICS.some((m) => !Number.isInteger(config.weights[m]) || config.weights[m] < 0)) throw new Error('weights は 0 以上の整数');
   if (new Set(metrics.map(id)).size !== metrics.length) throw new Error('指標の行が重複');
 
-  const ranking = [], selected = [], queue = [];
+  const ranking = [], selected = [];
   for (const kind of Object.keys(config.limits).sort()) {
     const rows = metrics.filter((r) => r.kind === kind).map((r) => {
       const why = reasons(r, config.eligibility, makerWorks);
@@ -90,7 +88,7 @@ export function select(metrics, config, reviews) {
         sample_ratio: works ? Math.floor((num(r.sample_works) ?? 0) * 10000 / works) : 0,
         eligible: why.length ? 'no' : 'yes',
         ineligible_reasons: why.join(' '),
-        publication: reviews.get(id(r)) ?? 'unreviewed',
+        publication: exclusions.has(id(r)) ? 'excluded' : 'listed',
       };
     });
     const eligible = rows.filter((r) => r.eligible === 'yes');
@@ -108,12 +106,9 @@ export function select(metrics, config, reviews) {
     eligible.forEach((r, i) => { r.rank = i + 1; });
     const rest = rows.filter((r) => r.eligible === 'no').sort((a, b) => cmp(a.key, b.key) || cmp(a.maker_key, b.maker_key));
     ranking.push(...eligible, ...rest);
-    const approved = eligible.filter((r) => r.publication === 'approved').slice(0, config.limits[kind]);
-    selected.push(...approved);
-    // 枠が埋まるまでに必要な分だけ、順位の上から確認する。却下があれば、次の実行で次の順位が入る
-    queue.push(...eligible.filter((r) => r.publication === 'unreviewed').slice(0, config.limits[kind] - approved.length));
+    selected.push(...eligible.filter((r) => r.publication === 'listed').slice(0, config.limits[kind]));
   }
-  return { ranking, selected, queue };
+  return { ranking, selected };
 }
 
 // 作品ページの表示回数の入力が、実際の作品 1 件ずつに対応することを確かめる
@@ -134,18 +129,16 @@ export function run(dir) {
   const read = (name) => readFileSync(`${dir}/${name}`, 'utf8');
   const meta = JSON.parse(read('meta.json'));
   const config = JSON.parse(read('config.json'));
-  const reviews = readReviews(parseCsv(read('publication_review.csv')), meta.as_of);
+  const exclusions = readExclusions(parseCsv(read('exclusions.csv')), meta.as_of);
   const gsc = meta.search_console;
   if (!gsc?.start || !gsc?.end || !gsc?.scope) throw new Error('Search Console の取得範囲が meta.json にない');
   const matches = checkMatches(parseCsv(read('matches.csv')));
-  const result = select(parseCsv(read('metrics.csv')), config, reviews);
+  const result = select(parseCsv(read('metrics.csv')), config, exclusions);
   // 検索の値は一部の範囲だけなので、結果の全行に期間を書く
   const fill = (rows) => rows.map((r) => Object.fromEntries(COLUMNS.map((c) => [c, c === 'search_data' ? `partial ${gsc.start}..${gsc.end}` : r[c] ?? ''])));
   const outputs = {
     'ranking.csv': toCsv(COLUMNS, fill(result.ranking)),
     'selected.csv': toCsv(COLUMNS, fill(result.selected)),
-    'review_queue.csv': toCsv(['kind', 'key', 'maker_key', 'status', ...CRITERIA, 'confirmed_by', 'confirmed_at', 'note'],
-      result.queue.map((r) => ({ kind: r.kind, key: r.key, maker_key: r.maker_key, status: '', ...Object.fromEntries(CRITERIA.map((c) => [c, ''])), confirmed_by: '', confirmed_at: '', note: `${r.rank} ${r.name} ${r.maker_name}`.trim() }))),
   };
   const count = (kind, f) => result.ranking.filter((r) => r.kind === kind && f(r)).length;
   const coverage = Object.fromEntries(['maker', 'series'].map((kind) => [kind, {
@@ -157,7 +150,7 @@ export function run(dir) {
     logic_version: LOGIC_VERSION,
     as_of: meta.as_of,
     search_console: { ...gsc, ...matches, ...coverage },
-    inputs: Object.fromEntries(['meta.json', 'config.json', 'publication_review.csv', 'metrics.csv', 'impressions.csv', 'matches.csv'].map((f) => [f, sha(read(f))])),
+    inputs: Object.fromEntries(['meta.json', 'config.json', 'exclusions.csv', 'metrics.csv', 'impressions.csv', 'matches.csv'].map((f) => [f, sha(read(f))])),
     outputs: Object.fromEntries(Object.entries(outputs).map(([f, text]) => [f, sha(text)])),
   }, null, 2) + '\n';
   return outputs;
@@ -167,5 +160,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dir = process.argv[2];
   for (const [name, text] of Object.entries(run(dir))) writeFileSync(`${dir}/${name}`, text);
   console.log(readFileSync(`${dir}/manifest.json`, 'utf8'));
-  for (const name of ['ranking.csv', 'selected.csv', 'review_queue.csv']) console.log(name, parseCsv(readFileSync(`${dir}/${name}`, 'utf8')).length);
+  for (const name of ['ranking.csv', 'selected.csv']) console.log(name, parseCsv(readFileSync(`${dir}/${name}`, 'utf8')).length);
 }

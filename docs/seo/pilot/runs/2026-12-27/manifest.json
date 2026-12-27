@@ -1,5 +1,5 @@
 {
-  "logic_version": 2,
+  "logic_version": 3,
   "as_of": "2026-12-27",
   "search_console": {
     "start": "2026-12-20",
@@ -20,14 +20,13 @@
   "inputs": {
     "meta.json": "7e168dea41ff4d02ee910f37a3c4ccd72bd2a793248d7d3022589fd49faefad8",
     "config.json": "6cab7733dc501505825a464f5f1a9c7de10792bc2cea4d3443ece1b1df93757c",
-    "publication_review.csv": "030a80b6b985fa45fd89318d8472c0e9d13749d6cf324a3cd93c305b70f86fce",
+    "exclusions.csv": "8608c3e2e71feda48899682bd0250b47e95646604ba84158d7b35f90d571fa37",
     "metrics.csv": "64a983cb6559d8b0aaf078cbd19f5bda3d1dd3fc6e48039f3325ad8f0f8b6ac6",
     "impressions.csv": "8b585539a3ab0086de290eebf32ad14922386245544c9a5fb3b166e8db5e5cdc",
     "matches.csv": "1bda751b980fcd956b3ca625c99d1355c7f251ffd72ffcc920d1371f706bed8e"
   },
   "outputs": {
-    "ranking.csv": "c36af873755f4f8740d33dea21131815d07af2794df01b772b735e614fc1c4dc",
-    "selected.csv": "651308f66d6758c5f5e8f22913dd162513eee46099fe89ae466b7a517dcb50ef",
-    "review_queue.csv": "cf900274dcbc6c936b43f682a0601d8bb8cf046200e664d69e7ab0a9efd8529d"
+    "ranking.csv": "2a3319fc95cacdda39ef6647a44ad9a429f0a58adf7a2d20d8cdf838e8a45ef8",
+    "selected.csv": "bc527cdf7505b47278173c0b18e995c0175779ce2fac44a6a1b2a51da1510a8b"
   }
 }

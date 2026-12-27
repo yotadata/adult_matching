@@ -18,7 +18,7 @@ ROWS="$(grep -v -e '^#' -e '^video_id' "$IMPRESSIONS" | tr -d '\r-' | tr 'A-F' '
 export IMP="$(tr ',' ':' <<<"$ROWS" | tr '\n' ' ')"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp "$IMPRESSIONS" "$TMP/impressions.csv"
-cp "$DIR/config.json" docs/seo/pilot/publication_review.csv "$TMP/"
+cp "$DIR/config.json" docs/seo/pilot/exclusions.csv "$TMP/"
 printf '{ "as_of": "%s", "search_console": { "start": "%s", "end": "%s", "scope": "%s" } }\n' "$AS_OF" "$GSC_START" "$GSC_END" "$GSC_SCOPE" > "$TMP/meta.json"
 query() {
   { echo "BEGIN TRANSACTION READ ONLY;"; echo "SET LOCAL statement_timeout='180s';"; cat "$DIR/$1"; echo "ROLLBACK;"; } |
