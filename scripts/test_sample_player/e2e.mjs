@@ -65,6 +65,8 @@ for (const path of ['/grid', '/explore', '/list/test']) {
 // スワイプは PC 版とスマホ版で部品が違うので、両方の幅で全作品を送って確認する
 for (const [name, width, height] of [['swipe-pc', 1280, 900], ['swipe-sp', 390, 844]]) {
   await page.setViewportSize({ width, height });
+  // 前の幅で残した作品を使わず、毎回最初から送る
+  await page.evaluate(() => localStorage.removeItem('swipe_queue_v1'));
   await page.goto(APP + '/swipe');
   const main = page.locator('main');
   const show = (title) => main.getByRole('heading', { name: title, exact: true }).waitFor();

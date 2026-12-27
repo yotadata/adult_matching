@@ -82,13 +82,28 @@ Deno.serve(async (req) => {
     const popularity: VideoEntry[] = []
     const exploration: VideoEntry[] = []
 
-    // モデル exploitation → スコア閾値未満の枠をタグ動画で差し替え
-    // モデル結果ゼロ（真のコールドスタート）はタグ動画で全枠埋める
-    if (userId && adjustedExploitationRatio > 0) {
-      const { data: recs, error: recError } = await supabase.rpc('get_videos_recommendations', {
+    // 互いの結果を使わない3つの取得は、同時に始める（順番に呼ぶと時間が足し算になる）。
+    // supabase-js は then を呼ぶまで送らないので、ここで then を呼んで送る。失敗は error で返り、例外にならない
+    const recsRequest = userId && adjustedExploitationRatio > 0
+      ? supabase.rpc('get_videos_recommendations', {
         user_uuid: userId,
         page_limit: Math.max(pageLimit * CANDIDATE_MULTIPLIER, 100),
-      })
+      }).then((result) => result)
+      : null
+    const popularRequest = supabase.rpc('get_popular_videos', {
+      user_uuid: userId,
+      limit_count: popularityTarget * CANDIDATE_MULTIPLIER,
+      lookback_days: popularLookbackDays,
+    }).then((result) => result)
+    // ランダム枠は不足分を埋めるので、他の枠が足りなくても1ページ分を満たせる件数を頼む
+    const randomRequest = supabase.rpc('get_videos_feed', {
+      page_limit: Math.max(pageLimit * 2, DEFAULT_LIMIT),
+    }).then((result) => result)
+
+    // モデル exploitation → スコア閾値未満の枠をタグ動画で差し替え
+    // モデル結果ゼロ（真のコールドスタート）はタグ動画で全枠埋める
+    if (recsRequest) {
+      const { data: recs, error: recError } = await recsRequest
       if (recError) {
         console.error('get_videos_recommendations error:', recError.message)
       } else {
@@ -147,11 +162,7 @@ Deno.serve(async (req) => {
     }
 
     if (popularityTarget > 0) {
-      const { data: popData, error: popError } = await supabase.rpc('get_popular_videos', {
-        user_uuid: userId,
-        limit_count: popularityTarget * CANDIDATE_MULTIPLIER,
-        lookback_days: popularLookbackDays,
-      })
+      const { data: popData, error: popError } = await popularRequest
       if (popError) {
         console.error('get_popular_videos error:', popError.message)
       } else {
@@ -171,14 +182,7 @@ Deno.serve(async (req) => {
     )
 
     if (explorationNeeded > 0) {
-      let randomData: Record<string, unknown>[] | null = null
-      let randomError: { message: string } | null = null
-
-      const { data, error } = await supabase.rpc('get_videos_feed', {
-        page_limit: Math.max(explorationNeeded * CANDIDATE_MULTIPLIER, DEFAULT_LIMIT),
-      })
-      randomData = data
-      randomError = error
+      const { data: randomData, error: randomError } = await randomRequest
       if (randomError) {
         console.error('get_videos_feed error:', randomError.message)
       } else {
