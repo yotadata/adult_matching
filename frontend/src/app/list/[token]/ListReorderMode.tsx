@@ -166,7 +166,7 @@ export default function ListReorderMode({ ownerUserId, listId, videos, sections:
           </button>
           <button
             onClick={() => setIsOpen(false)}
-            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#656d76] hover:text-[#e6edf3] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3] transition-colors"
           >
             <X size={14} />
           </button>
@@ -176,18 +176,18 @@ export default function ListReorderMode({ ownerUserId, listId, videos, sections:
       <div className="p-4 space-y-6">
         {/* セクション管理 */}
         <div>
-          <p className="text-xs font-semibold text-[#656d76] uppercase tracking-wider mb-3">セクション</p>
+          <p className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider mb-3">セクション</p>
           <div className="space-y-2 mb-3">
             {sections.length === 0 && (
-              <p className="text-xs text-[#484f58]">セクションなし（フラットなランキング）</p>
+              <p className="text-xs text-[#8b949e]">セクションなし（フラットなランキング）</p>
             )}
             {sections.map(section => (
               <div key={section.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#161b22] border border-[#30363d]">
                 <span className="text-sm text-[#e6edf3] flex-1">{section.title ?? '無題'}</span>
-                <span className="text-xs text-[#484f58]">{section.display_mode === 'ranked' ? 'ランキング' : 'プレーン'}</span>
+                <span className="text-xs text-[#8b949e]">{section.display_mode === 'ranked' ? 'ランキング' : 'プレーン'}</span>
                 <button
                   onClick={() => deleteSection(section.id)}
-                  className="p-1 rounded hover:bg-red-500/20 text-[#656d76] hover:text-red-400 transition-colors"
+                  className="p-1 rounded hover:bg-red-500/20 text-[#8b949e] hover:text-red-400 transition-colors"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -217,7 +217,7 @@ export default function ListReorderMode({ ownerUserId, listId, videos, sections:
 
         {/* 動画の並べ替え */}
         <div>
-          <p className="text-xs font-semibold text-[#656d76] uppercase tracking-wider mb-3">動画の順序</p>
+          <p className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider mb-3">動画の順序</p>
           <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
             {orderedVideos.map((video, i) => (
               <div key={video.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#161b22] border border-[#21262d]">
@@ -248,14 +248,14 @@ export default function ListReorderMode({ ownerUserId, listId, videos, sections:
                   <button
                     onClick={() => moveVideo(i, -1)}
                     disabled={i === 0}
-                    className="p-0.5 rounded hover:bg-[#30363d] text-[#484f58] hover:text-[#e6edf3] disabled:opacity-20 transition-colors"
+                    className="p-0.5 rounded hover:bg-[#30363d] text-[#8b949e] hover:text-[#e6edf3] disabled:opacity-20 transition-colors"
                   >
                     <ChevronUp size={13} />
                   </button>
                   <button
                     onClick={() => moveVideo(i, 1)}
                     disabled={i === orderedVideos.length - 1}
-                    className="p-0.5 rounded hover:bg-[#30363d] text-[#484f58] hover:text-[#e6edf3] disabled:opacity-20 transition-colors"
+                    className="p-0.5 rounded hover:bg-[#30363d] text-[#8b949e] hover:text-[#e6edf3] disabled:opacity-20 transition-colors"
                   >
                     <ChevronDown size={13} />
                   </button>

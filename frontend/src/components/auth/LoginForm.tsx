@@ -50,7 +50,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onClose }) => {
 
       toast.success('ログインしました！');
       onClose();
-      router.push('/grid');
+      router.refresh();
     } catch (error: unknown) {
       let errorMessage = 'ログインに失敗しました。時間をおいて再度お試しください。';
       if (error instanceof Error) {
@@ -105,6 +105,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onClose }) => {
       >
         {isLoading ? 'ログイン中...' : 'ログイン'}
       </button>
+
+      <p className="text-xs text-[#8b949e] text-center">
+        <a href="/privacy" target="_blank" rel="noopener" className="text-[#8b949e] underline mx-1">
+          プライバシーポリシー
+        </a>
+        に同意してログインします。
+      </p>
     </form>
   );
 };

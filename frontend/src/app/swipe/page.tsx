@@ -8,7 +8,7 @@ import useWindowSize from "@/hooks/useWindowSize";
 import MobileVideoLayout from "@/components/MobileVideoLayout";
 import { supabase } from "@/lib/supabase";
 import { trackEvent, generateSessionId } from "@/lib/analytics";
-import { resolveEmbedUrl, isVrContent } from "@/lib/videoMeta";
+import { isVrContent } from "@/lib/videoMeta";
 import { ChevronsLeft, Heart, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useDecisionCount } from "@/hooks/useDecisionCount";
@@ -48,9 +48,13 @@ interface VideosFeedMetadata {
   decision_count: number;
 }
 
-const ORIGINAL_GRADIENT = 'linear-gradient(90deg, #C4C8E3 0%, #D7D1E3 33.333%, #F7D7E0 66.666%, #F9C9D6 100%)';
+const ORIGINAL_GRADIENT = '#0D1117';
 const LEFT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
 const RIGHT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
+// 残りがこの枚数になったら、次の作品を先に取りに行く
+const PREFETCH_REMAINING = 5;
+// サーバーに「もう受け取った」と伝える作品数の上限
+const MAX_EXCLUDE_IDS = 200;
 function SwipePage() {
 
   const searchParams = useSearchParams();
@@ -82,6 +86,11 @@ function SwipePage() {
   const likeButtonRef = useRef<HTMLButtonElement | null>(null);
   const skipButtonRef = useRef<HTMLButtonElement | null>(null);
   const likedListButtonRef = useRef<HTMLButtonElement | null>(null);
+  // 取得の世代。作り直し（replace）より前に始めた取得の結果は捨てる
+  const fetchGenerationRef = useRef(0);
+  const receivedIdsRef = useRef(new Set<string>());
+  // 同じ枚数のまま先読みを繰り返さない（失敗や新着0件のときに呼び続けないため）
+  const prefetchedAtLengthRef = useRef(0);
 
   const toIsoString = useCallback((ms: number | null) => (ms != null ? new Date(ms).toISOString() : undefined), []);
 
@@ -200,7 +209,8 @@ function SwipePage() {
     });
   }, [isLoggedIn, toIsoString]);
  
-  const refetchVideos = useCallback(async () => {
+  const refetchVideos = useCallback(async (mode: 'replace' | 'append' = 'replace') => {
+    const generation = mode === 'replace' ? ++fetchGenerationRef.current : fetchGenerationRef.current;
     const requestStartedAt = Date.now();
     try {
       setIsFetchingVideos(true);
@@ -214,7 +224,10 @@ function SwipePage() {
       const preferredTagIds = savedTags ? (() => { try { return JSON.parse(savedTags); } catch { return []; } })() : [];
       const invokePromise = supabase.functions.invoke('videos-feed', {
         headers,
-        body: preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {},
+        body: {
+          ...(preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {}),
+          exclude_ids: Array.from(receivedIdsRef.current).slice(-MAX_EXCLUDE_IDS),
+        },
       });
       const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
       if (error) {
@@ -238,23 +251,17 @@ function SwipePage() {
       }
 
       const normalizeHttps = (u?: string) => u?.startsWith('http://') ? u.replace('http://', 'https://') : u;
+      if (generation !== fetchGenerationRef.current) return;
+
       const fetchedCards: CardData[] = fetchedVideos.map((video) => {
         const normalizedSampleUrl = normalizeHttps(video.sample_video_url);
         const normalizedPreviewUrl = normalizeHttps(video.preview_video_url);
-        const embed = resolveEmbedUrl({
-          source: video.video_source,
-          externalId: video.external_id,
-          sampleVideoUrl: normalizedSampleUrl || normalizedPreviewUrl,
-        });
         return {
           id: video.id,
           title: video.title,
           genre: video.tags.map((tag) => tag.name),
           description: video.description,
-          videoUrl: embed?.url ?? '',
           sampleVideoUrl: normalizedSampleUrl || normalizedPreviewUrl,
-          embedUrl: embed?.url ?? '',
-          embedType: embed?.type ?? 'iframe',
           thumbnail_url: video.thumbnail_url,
           product_released_at: video.product_released_at,
           performers: video.performers,
@@ -270,8 +277,15 @@ function SwipePage() {
           externalId: video.external_id ?? null,
         };
       });
-      setCards(fetchedCards);
-      setActiveIndex(0);
+      if (mode === 'append') {
+        const newCards = fetchedCards.filter((card) => !receivedIdsRef.current.has(String(card.id)));
+        setCards((prev) => [...prev, ...newCards]);
+      } else {
+        prefetchedAtLengthRef.current = 0;
+        setCards(fetchedCards);
+        setActiveIndex(0);
+      }
+      fetchedCards.forEach((card) => receivedIdsRef.current.add(String(card.id)));
 
       trackEvent('recommend_fetch', {
         status: 'success',
@@ -293,7 +307,7 @@ function SwipePage() {
         error_message: message,
       });
     } finally {
-      setIsFetchingVideos(false);
+      if (generation === fetchGenerationRef.current) setIsFetchingVideos(false);
     }
   }, [isLoggedIn]);
 
@@ -437,6 +451,8 @@ function SwipePage() {
         });
         if (error) {
           console.error(`Error inserting ${decisionType} decision:`, error);
+        } else if (decisionType === 'swipe_like') {
+          trackEvent('favorite_add', { favorite_source: 'swipe' });
         }
       }
     } else {
@@ -523,14 +539,21 @@ function SwipePage() {
   };
 
   useEffect(() => {
-    if (cards.length > 0 && activeIndex >= cards.length && !isFetchingVideos) {
+    if (cards.length === 0 || isFetchingVideos) return;
+    const remaining = cards.length - activeIndex;
+    if (remaining <= 0) {
       refetchVideos();
+      return;
+    }
+    if (remaining <= PREFETCH_REMAINING && prefetchedAtLengthRef.current !== cards.length) {
+      prefetchedAtLengthRef.current = cards.length;
+      refetchVideos('append');
     }
   }, [activeIndex, cards.length, isFetchingVideos, refetchVideos]);
 
   return (
     <motion.div
-      className="flex flex-col items-center h-screen overflow-hidden pt-[51px]"
+      className="flex flex-col items-center h-[calc(100dvh-var(--top-h)-var(--bottom-nav-h))] overflow-hidden sm:pt-2"
       style={{ background: currentGradient }}
       transition={{ duration: 0.3 }}
     >
@@ -586,7 +609,7 @@ function SwipePage() {
       )}
       {/* ゲスト向けログイン nudge トースト */}
       {showLoginNudge && !isLoggedIn && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
+        <div className="fixed bottom-40 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
           <Heart size={18} className="text-pink-400 flex-shrink-0" fill="currentColor" />
           <div className="flex-1 min-w-0">
             <p className="text-white text-[12px] font-bold leading-snug">いいね履歴を保存しませんか？</p>
@@ -651,7 +674,7 @@ function SwipePage() {
               <div className="flex flex-col items-center justify-center w-full h-full text-white/90">
                 <p className="mb-3">おすすめ候補は以上です。</p>
                 <button
-                  onClick={refetchVideos}
+                  onClick={() => refetchVideos()}
                   className="px-4 py-2 rounded-md bg-white/20 hover:bg-white/30 backdrop-blur border border-white/40"
                 >
                   おすすめを再取得
@@ -669,7 +692,7 @@ function SwipePage() {
               <button
                 onClick={() => triggerSwipe('left')}
                 ref={skipButtonRef}
-                className="w-20 h-20 rounded-full bg-[#6C757D] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
+                className="w-20 h-20 rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
                 aria-label="スキップ"
                 title="スキップ"
               >
@@ -678,7 +701,7 @@ function SwipePage() {
               <button
                 onClick={() => { try { window.dispatchEvent(new Event('open-liked-drawer')); } catch {} }}
                 ref={likedListButtonRef}
-                className="w-[60px] h-[60px] rounded-full bg-[#BEBEBE] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
+                className="w-[60px] h-[60px] rounded-full bg-[#21262d] border border-[#30363d] shadow-2xl drop-shadow-xl active:scale-95 transition flex items-center justify-center leading-none"
                 aria-label="気になるリスト"
                 title="気になるリスト"
               >

@@ -1,11 +1,18 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE, WORK_CARD_TITLE } from '@/components/WorkCard';
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
+import VideoEntities from '@/components/VideoEntities';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
-import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, Sparkles, Compass, ExternalLink, Play, ArrowLeft } from 'lucide-react';
+import { Search, Heart, Plus, Check, Loader2, X, ChevronDown, ExternalLink, ArrowLeft } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveThumbnail } from '@/utils/thumbnail';
-import { resolveEmbedUrl, resolveProductUrl } from '@/lib/videoMeta';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
+import { resolveProductUrl } from '@/lib/videoMeta';
+import SamplePlayer from '@/components/SamplePlayer';
+import { trackEvent, trackViewItem } from '@/lib/analytics';
 import FacetSearchInput, { type FacetOption } from '@/components/FacetSearchInput';
 
 type Video = {
@@ -37,11 +44,6 @@ function toAffiliateUrl(raw?: string | null) {
   return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(raw)}&af_id=${encodeURIComponent(FANZA_AF_ID)}&ch=link_tool&ch_id=link`;
 }
 
-function toFanzaEmbedUrl(externalId: string | null) {
-  if (!externalId) return '';
-  return `https://www.dmm.co.jp/litevideo/-/part/=/affi_id=${FANZA_AF_ID}/cid=${externalId}/size=1280_720/`;
-}
-
 // リストに追加するドロップダウン
 function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: PublicList[]; onClose: () => void }) {
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -58,14 +60,15 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
 
   const handleAdd = async (listId: string) => {
     setLoadingId(listId);
-    await supabase.from('public_list_videos').insert({ list_id: listId, video_id: videoId });
+    const { error } = await supabase.from('public_list_videos').insert({ list_id: listId, video_id: videoId });
+    if (!error) trackEvent('list_item_add');
     setAddedIds((prev) => new Set(prev).add(listId));
     setLoadingId(null);
   };
 
   if (lists.length === 0) {
     return (
-      <div ref={ref} className="absolute right-0 bottom-full mb-1 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 p-3 text-xs text-[#656d76]">
+      <div ref={ref} className="absolute right-0 bottom-full mb-1 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 p-3 text-xs text-[#8b949e]">
         リストがありません
       </div>
     );
@@ -73,7 +76,7 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
 
   return (
     <div ref={ref} className="absolute right-0 bottom-full mb-1 w-48 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl z-50 overflow-hidden">
-      <p className="text-[10px] text-[#656d76] px-3 pt-2 pb-1 font-semibold">リストに追加</p>
+      <p className="text-[10px] text-[#8b949e] px-3 pt-2 pb-1 font-semibold">リストに追加</p>
       {lists.map((list) => {
         const added = addedIds.has(list.id);
         const loading = loadingId === list.id;
@@ -84,7 +87,7 @@ function AddToListMenu({ videoId, lists, onClose }: { videoId: string; lists: Pu
             className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors ${added ? 'text-green-400' : 'text-[#e6edf3] hover:bg-white/5'}`}
           >
             <span className="truncate">{list.list_type === 'liked' ? 'お気に入りリスト' : (list.title ?? '無題')}</span>
-            {loading ? <Loader2 size={12} className="animate-spin shrink-0" /> : added ? <Check size={12} className="shrink-0" /> : <Plus size={12} className="shrink-0 text-[#656d76]" />}
+            {loading ? <Loader2 size={12} className="animate-spin shrink-0" /> : added ? <Check size={12} className="shrink-0" /> : <Plus size={12} className="shrink-0 text-[#8b949e]" />}
           </button>
         );
       })}
@@ -110,30 +113,28 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
     image_urls: video.image_urls,
   });
   const thumb = thumbPrimary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url);
-  const [thumbSrc, setThumbSrc] = useState(thumb);
   const liked = likedIds.has(video.id);
   const addedToList = addToListId ? (addedToListIds?.has(video.id) ?? false) : false;
 
   return (
-    <div className="break-inside-avoid mb-2 relative group">
+    <div className="relative group">
       <div
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        {thumbSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={thumbSrc}
-            alt={video.title ?? ''}
-            className={`w-full h-auto ${addedToList ? 'opacity-60' : ''}`}
-            loading="lazy"
-            onError={() => { if (thumbFallback && thumbSrc !== thumbFallback) setThumbSrc(thumbFallback); }}
-          />
-        ) : (
-          <div className="w-full aspect-[3/4] bg-[#21262d]" />
-        )}
+        <WorkCardThumb>
+          {thumb && (
+            <FallbackImg
+              primary={thumb}
+              fallback={thumbFallback}
+              alt={video.title ?? ''}
+              className={`${WORK_CARD_IMAGE} ${addedToList ? 'opacity-60' : ''}`}
+              loading="lazy"
+            />
+          )}
+        </WorkCardThumb>
         <div className="p-1.5">
-          <p className="text-[10px] text-[#8b949e] line-clamp-2 leading-snug">{video.title}</p>
+          <p className={WORK_CARD_TITLE}>{video.title}</p>
         </div>
       </div>
 
@@ -189,12 +190,13 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
   onLike: (video: Video) => void;
   onClose: () => void;
 }) {
-  const [showVideo, setShowVideo] = useState(false);
+  useEffect(() => {
+    trackViewItem(video.product_url ?? video.affiliate_url, 'modal');
+  }, [video.id, video.product_url, video.affiliate_url]);
+
   const liked = likedIds.has(video.id);
-  const OVERLAY_HIDE_DELAY_MS = 700;
-  const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { primary: modalThumbPrimary } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
-  const modalThumb = modalThumbPrimary ?? video.thumbnail_url;
+  const { primary: modalThumbPrimary, fallback: modalThumbFallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
+  const modalThumb = useBackgroundThumbnail(modalThumbPrimary ?? video.thumbnail_url, modalThumbFallback);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={onClose}>
@@ -202,48 +204,16 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
         <button onClick={onClose} className="absolute top-2 right-2 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80">
           <X size={16} />
         </button>
-        <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-          {!showVideo && (
-            <div
-              className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-              style={{ backgroundImage: modalThumb ? `url(${modalThumb})` : undefined, backgroundColor: modalThumb ? undefined : '#1f2937' }}
-              onClick={() => setShowVideo(true)}
-            >
-              <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-              </div>
-            </div>
-          )}
-          {(() => {
-            const embed = resolveEmbedUrl({ source: video.source, externalId: video.external_id, sampleVideoUrl: video.sample_video_url });
-            return embed?.type === 'mp4' ? (
-              <video
-                src={embed.url}
-                controls
-                autoPlay
-                playsInline
-                onCanPlay={() => setShowVideo(true)}
-                className="absolute top-0 left-0 w-full h-full bg-black"
-              />
-            ) : (
-              <iframe
-                scrolling="no"
-                referrerPolicy="no-referrer"
-                src={embed?.url ?? toFanzaEmbedUrl(video.external_id)}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                loading="eager"
-                onLoad={() => {
-                  if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-                  overlayHideTimer.current = setTimeout(() => setShowVideo(true), OVERLAY_HIDE_DELAY_MS);
-                }}
-                className="absolute top-0 left-0 w-full h-full overflow-hidden"
-              />
-            );
-          })()}
-        </div>
+        <SamplePlayer
+          key={video.id}
+          source={video.source}
+          externalId={video.external_id}
+          sampleVideoUrl={video.sample_video_url}
+          poster={modalThumb}
+        />
         <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">
           <h2 className="text-base font-extrabold tracking-tight line-clamp-2">{video.title}</h2>
+          <VideoEntities videoId={video.id} placement="explore_modal" linkClassName="self-start text-violet-600" />
           <div className="flex gap-2">
             <button
               onClick={() => onLike(video)}
@@ -257,6 +227,7 @@ function VideoModal({ video, likedIds, onLike, onClose }: {
           </div>
           {liked && (video.product_url || video.affiliate_url) && (
             <a
+              data-aff-placement="explore_liked_card"
               href={resolveProductUrl({ source: video.source, productUrl: video.product_url, affiliateUrl: video.affiliate_url })}
               target="_blank"
               rel="noopener noreferrer"
@@ -276,6 +247,7 @@ function ExplorePageInner() {
 
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState<{ append: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const searchParams = useSearchParams();
   const addToListId = searchParams.get('add_to_list');
@@ -296,7 +268,19 @@ function ExplorePageInner() {
   const [modalVideo, setModalVideo] = useState<Video | null>(null);
   const [addedToListIds, setAddedToListIds] = useState<Set<string>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const LIMIT = 30;
+
+  const [colCount, setColCount] = useState(2);
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      setColCount(w >= 1024 ? 5 : w >= 640 ? 3 : 2);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -314,8 +298,8 @@ function ExplorePageInner() {
 
   // 人気タグ取得（video_tagsの件数順）
   useEffect(() => {
-    supabase.rpc('get_popular_tags', { p_limit: 20 }).then(({ data }) => {
-      if (data) setPopularTags(data as Tag[]);
+    supabase.rpc('get_popular_tags', { p_limit: 40 }).then(({ data }) => {
+      if (data) setPopularTags((data as Tag[]).filter((t) => !SPEC_TAG_NAMES.has(t.name)).slice(0, 20));
       else {
         // fallback
         supabase.from('tags').select('id, name').limit(20).then(({ data: d }) => setPopularTags((d as Tag[]) ?? []));
@@ -332,39 +316,78 @@ function ExplorePageInner() {
     newOffset: number,
     append = false,
   ) => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
-    const { data } = await supabase.rpc('explore_videos', {
-      p_query: q.trim() || null,
-      p_tag_id: tag?.id ?? null,
-      p_performer_id: performer?.id ?? null,
-      p_maker: maker?.name ?? null,
-      p_series: series?.name ?? null,
-      p_limit: LIMIT,
-      p_offset: newOffset,
-    });
-    const results = (data as Video[] | null) ?? [];
-    setVideos((prev) => append ? [...prev, ...results] : results);
-    setHasMore(results.length === LIMIT);
-    setLoading(false);
+    setSearchError(null);
+    try {
+      const { data, error } = await supabase.rpc('explore_videos', {
+        p_query: q.trim() || null,
+        p_tag_id: tag?.id ?? null,
+        p_performer_id: performer?.id ?? null,
+        p_maker: maker?.name ?? null,
+        p_series: series?.name ?? null,
+        p_limit: LIMIT,
+        p_offset: newOffset,
+      }).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (error) throw error;
+      const results = (data as Video[] | null) ?? [];
+      setVideos((prev) => append ? [...prev, ...results] : results);
+      setOffset(newOffset);
+      setHasMore(results.length === LIMIT);
+    } catch {
+      if (controller.signal.aborted) return;
+      if (!append) {
+        setVideos([]);
+        setHasMore(false);
+      }
+      setSearchError({ append });
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setLoading(true);
+    setSearchError(null);
     debounceRef.current = setTimeout(() => {
       setOffset(0);
       fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, 0, false);
     }, 400);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+    };
   }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, fetchVideos]);
 
+  // 検索の利用回数を計測する。検索語や選択した条件は機微情報なので送らない
+  useEffect(() => {
+    const filterCount = [selectedTag, selectedPerformer, selectedMaker, selectedSeries].filter(Boolean).length;
+    const hasKeyword = query.trim().length > 0;
+    if (!hasKeyword && filterCount === 0) return;
+    // 入力途中を数えないよう、操作が止まってから送る
+    const timer = setTimeout(() => {
+      trackEvent('search', { has_keyword: hasKeyword, filter_count: filterCount });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [query, selectedTag, selectedPerformer, selectedMaker, selectedSeries]);
+
   const handleLoadMore = () => {
-    const next = offset + LIMIT;
-    setOffset(next);
-    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, next, true);
+    if (loading) return;
+    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, offset + LIMIT, true);
+  };
+
+  const retrySearch = () => {
+    const append = searchError?.append ?? false;
+    fetchVideos(query, selectedTag, selectedPerformer, selectedMaker, selectedSeries, append ? offset + LIMIT : 0, append);
   };
 
   const handleAddToList = useCallback(async (videoId: string) => {
     if (!addToListId) return;
-    await supabase.from('public_list_videos').insert({ list_id: addToListId, video_id: videoId });
+    const { error } = await supabase.from('public_list_videos').insert({ list_id: addToListId, video_id: videoId });
+    if (!error) trackEvent('list_item_add');
     setAddedToListIds((prev) => new Set(prev).add(videoId));
   }, [addToListId]);
 
@@ -373,16 +396,18 @@ function ExplorePageInner() {
     if (likedIds.has(video.id)) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from('user_video_decisions').insert({ user_id: user.id, video_id: video.id, decision_type: 'grid_like', surface: 'grid' });
+    const { error } = await supabase.from('user_video_decisions').insert({ user_id: user.id, video_id: video.id, decision_type: 'grid_like', surface: 'grid' });
+    if (!error) trackEvent('favorite_add', { favorite_source: 'explore' });
     setLikedIds((prev) => new Set(prev).add(video.id));
     window.dispatchEvent(new Event('like-added'));
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
+      <div className="sticky top-[var(--top-h)] z-30">
       {/* リスト追加モードバナー */}
       {addToListId && (
-        <div className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-2.5 bg-violet-600 text-white shadow-lg">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-violet-600 text-white shadow-lg">
           <div className="flex items-center gap-2 min-w-0">
             <Plus size={14} className="shrink-0" />
             <span className="text-sm font-bold truncate">「{decodeURIComponent(addToListTitle)}」に追加中</span>
@@ -400,20 +425,10 @@ function ExplorePageInner() {
         </div>
       )}
 
-      {/* タブ */}
-      <div className="flex gap-1 px-4 pt-3 pb-0">
-        <button onClick={() => router.push('/grid')} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors text-[#8b949e] hover:text-[#e6edf3] hover:bg-white/5">
-          <Sparkles size={14} />おすすめ
-        </button>
-        <button className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold bg-violet-600 text-white">
-          <Compass size={14} />さがす
-        </button>
-      </div>
-
       {/* フィルターバー */}
-      <div className="sticky top-[43px] z-30 bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">
+      <div className="bg-[#0d1117]/95 backdrop-blur border-b border-[#21262d] px-4 py-3 space-y-2">
         <div className="flex items-center gap-2 bg-[#161b22] border border-[#30363d] rounded-lg px-3 py-2 focus-within:border-violet-500/50">
-          <Search size={14} className="text-[#656d76] shrink-0" />
+          <Search size={14} className="text-[#8b949e] shrink-0" />
           <input
             type="text"
             value={query}
@@ -421,7 +436,7 @@ function ExplorePageInner() {
             placeholder="タイトル・品番・メーカー・シリーズで検索（スペース区切りで複数語）"
             className="flex-1 bg-transparent text-sm text-[#e6edf3] placeholder-[#484f58] outline-none"
           />
-          {query && <button onClick={() => setQuery('')} className="text-[#656d76] hover:text-white"><X size={14} /></button>}
+          {query && <button onClick={() => setQuery('')} className="text-[#8b949e] hover:text-white"><X size={14} /></button>}
         </div>
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
           <button
@@ -481,32 +496,43 @@ function ExplorePageInner() {
           </div>
         )}
       </div>
+      </div>
 
       {/* グリッド（5列） */}
       <div className="px-2 pt-3">
-        {videos.length === 0 && !loading ? (
-          <p className="text-center text-[#656d76] py-20 text-sm">見つかりませんでした</p>
+        {videos.length === 0 && !loading && !searchError ? (
+          <p className="text-center text-[#8b949e] py-20 text-sm">見つかりませんでした</p>
         ) : (
-          <div className="[column-count:2] sm:[column-count:3] lg:[column-count:5] [column-gap:8px]">
-            {videos.map((video) => (
-              <VideoCard
-                key={video.id}
-                video={video}
-                likedIds={likedIds}
-                onLike={handleLike}
-                lists={lists}
-                onClick={setModalVideo}
-                addToListId={addToListId}
-                addedToListIds={addedToListIds}
-                onAddToList={handleAddToList}
-              />
+          <div className="flex gap-2">
+            {Array.from({ length: colCount }, (_, ci) => (
+              <div key={ci} className="flex-1 flex flex-col gap-2">
+                {videos.filter((_, i) => i % colCount === ci).map((video) => (
+                  <VideoCard
+                    key={video.id}
+                    video={video}
+                    likedIds={likedIds}
+                    onLike={handleLike}
+                    lists={lists}
+                    onClick={setModalVideo}
+                    addToListId={addToListId}
+                    addedToListIds={addedToListIds}
+                    onAddToList={handleAddToList}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         )}
         {loading && (
           <div className="flex justify-center py-8"><Loader2 size={20} className="text-violet-400 animate-spin" /></div>
         )}
-        {hasMore && !loading && (
+        {searchError && !loading && (
+          <div role="alert" className="text-center py-6 text-sm text-[#c9d1d9]">
+            <p>検索に失敗しました。時間をおいて再試行してください。</p>
+            <button onClick={retrySearch} className="mt-3 px-4 py-2 rounded-lg border border-[#30363d] hover:border-violet-500/50">再試行</button>
+          </div>
+        )}
+        {hasMore && !loading && !searchError && (
           <div className="flex justify-center py-8">
             <button
               onClick={handleLoadMore}

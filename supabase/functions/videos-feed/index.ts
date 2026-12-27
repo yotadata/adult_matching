@@ -8,6 +8,7 @@ type VideoEntry = {
   external_id: string | null
   thumbnail_url: string | null
   sample_video_url: string | null
+  product_url: string | null
   product_released_at: string | null
   image_urls: string[] | null
   video_source: string | null
@@ -32,6 +33,8 @@ const DEFAULT_POPULAR_LOOKBACK_DAYS = 7
 const EXPLOITATION_RATIO = 0.6
 const POPULARITY_RATIO = 0.2
 const CANDIDATE_MULTIPLIER = 3
+// VR作品はサイト上でサンプルを再生できないため、フィードから除外する
+const VR_TAG_NAMES = ['VR', 'VR対応', 'VR専用', 'ハイクオリティVR', '8KVR']
 
 function clampLimit(limit?: number): number {
   if (!limit || limit <= 0) return DEFAULT_LIMIT
@@ -59,6 +62,49 @@ async function fetchModelVersions(
   return map
 }
 
+// RPC が返す tags は非表示グループ（VRを含む）が落ちるため、video_tags を直接引く
+async function fetchVrIds(
+  client: SupabaseClient<any>,
+  items: unknown,
+): Promise<Set<string>> {
+  const ids = ((items ?? []) as { id: string }[]).map((item) => String(item.id))
+  if (ids.length === 0) return new Set()
+  const { data, error } = await client
+    .from('video_tags')
+    .select('video_id, tags!inner(name)')
+    .in('video_id', ids)
+    .in('tags.name', VR_TAG_NAMES)
+  if (error) {
+    console.error('Failed to fetch VR video ids:', error.message)
+    return new Set()
+  }
+  return new Set((data ?? []).map((row) => String(row.video_id)))
+}
+
+// source が欠けると MGS 作品が FANZA のプレイヤーに渡り 404 になるため、videos から補う
+async function fillMissingSource(
+  client: SupabaseClient<any>,
+  entries: VideoEntry[],
+): Promise<void> {
+  const ids = entries.filter((v) => !v.video_source).map((v) => v.id)
+  if (ids.length === 0) return
+  const { data, error } = await client
+    .from('videos')
+    .select('id, source, image_urls')
+    .in('id', ids)
+  if (error) {
+    console.error('Failed to fetch video sources:', error.message)
+    return
+  }
+  const rows = new Map((data ?? []).map((row) => [String(row.id), row]))
+  for (const entry of entries) {
+    const row = rows.get(entry.id)
+    if (!row) continue
+    entry.video_source ??= row.source ?? null
+    entry.image_urls ??= row.image_urls ?? null
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -69,6 +115,8 @@ Deno.serve(async (req) => {
     const requestJson = await req.json().catch(() => ({}))
     const pageLimit = clampLimit(typeof requestJson.limit === 'number' ? requestJson.limit : undefined)
     const preferredTagIds: string[] = Array.isArray(requestJson.preferred_tag_ids) ? requestJson.preferred_tag_ids : []
+    // クライアントが受け取り済みの作品（先読みで同じ作品を返さないため）
+    const excludeIds: string[] = Array.isArray(requestJson.exclude_ids) ? requestJson.exclude_ids : []
     const popularLookbackDays = typeof requestJson.popularity_days === 'number'
       ? Math.max(1, requestJson.popularity_days)
       : DEFAULT_POPULAR_LOOKBACK_DAYS
@@ -125,7 +173,7 @@ Deno.serve(async (req) => {
     // スコアがこの値を下回る exploitation 枠をタグ動画で差し替える
     const SCORE_THRESHOLD = 0.5
 
-    const seen = new Set<string>()
+    const seen = new Set<string>(excludeIds)
     const exploitation: VideoEntry[] = []
     const popularity: VideoEntry[] = []
     const exploration: VideoEntry[] = []
@@ -140,9 +188,10 @@ Deno.serve(async (req) => {
       if (recError) {
         console.error('get_videos_recommendations error:', recError.message)
       } else if (recs && recs.length > 0) {
+        const vrIds = await fetchVrIds(supabase, recs)
         for (const item of recs as Record<string, unknown>[]) {
           const id = String(item.id)
-          if (seen.has(id)) continue
+          if (seen.has(id) || vrIds.has(id)) continue
           exploitation.push({
             id,
             title: (item.title ?? null) as string | null,
@@ -150,6 +199,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
@@ -185,9 +235,10 @@ Deno.serve(async (req) => {
             console.error('get_videos_by_tags error:', tagError.message)
           } else {
             const tagEntries: VideoEntry[] = []
+            const vrIds = await fetchVrIds(supabase, tagRecs)
             for (const item of (tagRecs ?? []) as Record<string, unknown>[]) {
               const id = String(item.id)
-              if (seen.has(id)) continue
+              if (seen.has(id) || vrIds.has(id)) continue
               tagEntries.push({
                 id,
                 title: (item.title ?? null) as string | null,
@@ -195,6 +246,7 @@ Deno.serve(async (req) => {
                 external_id: (item.external_id ?? null) as string | null,
                 thumbnail_url: (item.thumbnail_url ?? null) as string | null,
                 sample_video_url: (item.sample_video_url ?? null) as string | null,
+                product_url: (item.product_url ?? null) as string | null,
                 product_released_at: (item.product_released_at ?? null) as string | null,
                 image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
                 video_source: (item.source ?? null) as string | null,
@@ -232,9 +284,10 @@ Deno.serve(async (req) => {
       } else if (popData && popData.length > 0) {
         const popIds = (popData as { id: string }[]).map((item) => item.id)
         const modelMap = await fetchModelVersions(supabase, popIds)
+        const vrIds = await fetchVrIds(supabase, popData)
         for (const item of popData as Record<string, unknown>[]) {
           const id = String(item.id)
-          if (seen.has(id)) continue
+          if (seen.has(id) || vrIds.has(id)) continue
           popularity.push({
             id,
             title: (item.title ?? null) as string | null,
@@ -242,6 +295,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
@@ -270,9 +324,10 @@ Deno.serve(async (req) => {
       } else if (randomData && randomData.length > 0) {
         const randomIds = (randomData as { id: string }[]).map((item) => item.id)
         const modelMap = await fetchModelVersions(supabase, randomIds)
+        const vrIds = await fetchVrIds(supabase, randomData)
         for (const item of randomData as Record<string, unknown>[]) {
           const id = String(item.id)
-          if (seen.has(id)) continue
+          if (seen.has(id) || vrIds.has(id)) continue
           exploration.push({
             id,
             title: (item.title ?? null) as string | null,
@@ -280,6 +335,7 @@ Deno.serve(async (req) => {
             external_id: (item.external_id ?? null) as string | null,
             thumbnail_url: (item.thumbnail_url ?? null) as string | null,
             sample_video_url: (item.sample_video_url ?? null) as string | null,
+            product_url: (item.product_url ?? null) as string | null,
             product_released_at: (item.product_released_at ?? null) as string | null,
             image_urls: Array.isArray(item.image_urls) ? item.image_urls as string[] : null,
             video_source: (item.source ?? null) as string | null,
@@ -323,6 +379,8 @@ Deno.serve(async (req) => {
         final.push(item)
       }
     }
+
+    await fillMissingSource(supabase, final)
 
     const EMBED_INTERVAL = 10
     const remainder = decisionCount % EMBED_INTERVAL

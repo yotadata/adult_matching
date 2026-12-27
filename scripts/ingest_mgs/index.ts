@@ -4,7 +4,7 @@
  * 動作概要:
  *   1. MGS動画の一覧ページ（新着順）を巡回して product_id を収集
  *   2. 各作品の詳細ページから metaデータをスクレイピング
- *   3. Supabase の videos / performers / tags テーブルへ upsert
+ *   3. Supabase の videos / tags テーブルへ upsert（出演者は既存の女優との紐づけのみ）
  *
  * 環境変数（docker/env/dev.env に追記）:
  *   MGS_AFFILIATE_ID   - MGSアフィリエイトID（?aff=XXX）
@@ -20,6 +20,10 @@ import * as cheerio from 'cheerio';
 import { createClient } from '@supabase/supabase-js';
 import ws from 'ws';
 import * as dotenv from 'dotenv';
+import { auditRun } from '../data_quality/ingestion.ts';
+import { createCatalogWriter, writeVideo, type PreparedVideo } from '../data_quality/catalog-write.ts';
+import { parseMgsDetail } from '../data_quality/mgs-detail.ts';
+import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -70,258 +74,54 @@ const httpClient = axios.create({
   },
 });
 
-// ── 型定義 ─────────────────────────────────────────────
-type VideoInsertPayload = {
-  external_id: string;
-  title: string;
-  description: string | null;
-  thumbnail_url: string | null;
-  thumbnail_vertical_url: string | null;
-  preview_video_url: string | null;
-  sample_video_url: string | null;
-  product_released_at: string | null;
-  duration_seconds: number | null;
-  director: string | null;
-  series: string | null;
-  maker: string | null;
-  label: string | null;
-  product_url: string | null;
-  affiliate_url: string | null;
-  price: number | null;
-  image_urls: string[] | null;
-  distribution_code: string | null;
-  maker_code: string | null;
-  source: string;
-};
-
-type PreparedVideoData = VideoInsertPayload & {
-  genres: string[];
-  performers: string[];
-};
-
 // ── キャッシュ ─────────────────────────────────────────
-const tagCache = new Map<string, string>();
-const performerNameCache = new Map<string, string>();
+let actressIndex: ActressIndex | null = null;
 
 // ── ユーティリティ ─────────────────────────────────────
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-function unique<T>(arr: (T | null | undefined)[]): T[] {
-  return Array.from(new Set(arr.filter((v): v is T => Boolean(v))));
-}
-
-function isDuplicateError(error: any): boolean {
-  if (!error) return false;
-  if (error.code === '23505') return true;
-  const msg = String(error.message ?? '');
-  const detail = String(error.details ?? '');
-  return msg.includes('duplicate key') || detail.includes('duplicate key');
-}
-
-/**
- * "62min" "120min" → 秒数
- * "1:02:00" → 秒数
- */
-function parseDurationSeconds(raw: string | null): number | null {
-  if (!raw) return null;
-  const minMatch = raw.match(/(\d+)\s*min/i);
-  if (minMatch) return parseInt(minMatch[1], 10) * 60;
-  const hmsMatch = raw.match(/(\d+):(\d{2}):(\d{2})/);
-  if (hmsMatch)
-    return (
-      parseInt(hmsMatch[1], 10) * 3600 +
-      parseInt(hmsMatch[2], 10) * 60 +
-      parseInt(hmsMatch[3], 10)
-    );
-  const msMatch = raw.match(/(\d+):(\d{2})/);
-  if (msMatch)
-    return parseInt(msMatch[1], 10) * 60 + parseInt(msMatch[2], 10);
-  return null;
-}
-
-/**
- * "2026/06/11" → "2026-06-11T00:00:00"
- */
-function parseMgsDate(raw: string | null): string | null {
-  if (!raw) return null;
-  const m = raw.trim().match(/(\d{4})\/(\d{2})\/(\d{2})/);
-  if (!m) return null;
-  return `${m[1]}-${m[2]}-${m[3]}T00:00:00`;
-}
-
-/**
- * 価格文字列 → 数値（円）
- * "476円～" → 476
- */
-function parsePrice(raw: string | null): number | null {
-  if (!raw) return null;
-  const m = raw.match(/[\d,]+/);
-  if (!m) return null;
-  const n = parseInt(m[0].replace(/,/g, ''), 10);
-  return isNaN(n) ? null : n;
-}
-
-/** MGSアフィリエイトURL生成 */
-function toMgsAffiliateUrl(productId: string, affiliateId: string): string | null {
-  if (!affiliateId) return null;
-  return `https://www.mgstage.com/product/product_detail/${productId}/?aff=${encodeURIComponent(affiliateId)}`;
-}
-
 // ── Supabase helpers ───────────────────────────────────
-async function ensureTagId(name: string): Promise<string | null> {
-  if (!name.trim()) return null;
-  if (tagCache.has(name)) return tagCache.get(name)!;
-
-  const { data, error } = await supabase
-    .from('tags')
-    .upsert([{ name }], { onConflict: 'name' })
-    .select('id')
-    .single();
-
-  if (error || !data) {
-    console.error('[ingest_mgs] tag upsert failed:', error);
-    return null;
+async function loadActressIndex(): Promise<ActressIndex> {
+  if (actressIndex) return actressIndex;
+  const actresses: Actress[] = [];
+  let after = '';
+  for (;;) {
+    let query = supabase.from('performers').select('id, name')
+      .not('fanza_actress_id', 'is', null).order('id').limit(1000);
+    if (after) query = query.gt('id', after);
+    const { data, error } = await query;
+    if (error) throw new Error('Performer lookup failed');
+    if (!data.length) break;
+    actresses.push(...data);
+    after = data[data.length - 1].id;
   }
-  tagCache.set(name, data.id);
-  return data.id;
-}
-
-async function ensurePerformerId(name: string): Promise<string | null> {
-  const normalized = name.trim();
-  if (!normalized) return null;
-  if (performerNameCache.has(normalized)) return performerNameCache.get(normalized)!;
-
-  const { data: existing } = await supabase
-    .from('performers')
-    .select('id')
-    .eq('name', normalized)
-    .maybeSingle();
-
-  if (existing) {
-    performerNameCache.set(normalized, existing.id);
-    return existing.id;
-  }
-
-  // insert して重複なら再取得
-  const { data: inserted, error: insertError } = await supabase
-    .from('performers')
-    .insert([{ name: normalized }])
-    .select('id')
-    .single();
-
-  if (!insertError && inserted) {
-    performerNameCache.set(normalized, inserted.id);
-    return inserted.id;
-  }
-
-  // 重複エラーなら再検索
-  if (isDuplicateError(insertError)) {
-    const { data: retry } = await supabase
-      .from('performers')
-      .select('id')
-      .eq('name', normalized)
-      .maybeSingle();
-    if (retry) {
-      performerNameCache.set(normalized, retry.id);
-      return retry.id;
-    }
-  }
-
-  console.error('[ingest_mgs] performer insert failed:', insertError);
-  return null;
+  actressIndex = buildActressIndex(actresses);
+  return actressIndex;
 }
 
 async function videoExists(externalId: string): Promise<boolean> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('videos')
     .select('id')
     .eq('external_id', externalId)
     .maybeSingle();
+  if (error) throw new Error('Existing-record lookup failed');
   return Boolean(data);
 }
 
-async function insertVideoData(data: PreparedVideoData): Promise<boolean> {
-  const videoPayload: VideoInsertPayload = {
-    external_id: data.external_id,
-    title: data.title,
-    description: data.description,
-    thumbnail_url: data.thumbnail_url,
-    thumbnail_vertical_url: data.thumbnail_vertical_url,
-    preview_video_url: data.preview_video_url,
-    sample_video_url: data.sample_video_url,
-    product_released_at: data.product_released_at,
-    duration_seconds: data.duration_seconds,
-    director: data.director,
-    series: data.series,
-    maker: data.maker,
-    label: data.label,
-    product_url: data.product_url,
-    affiliate_url: data.affiliate_url,
-    price: data.price,
-    image_urls: data.image_urls,
-    distribution_code: data.distribution_code,
-    maker_code: data.maker_code,
-    source: data.source,
-  };
+const writer = createCatalogWriter(supabase, new Map(), 'ingest_mgs');
 
-  const { data: upserted, error } = await supabase
-    .from('videos')
-    .upsert([videoPayload], { onConflict: 'external_id' })
-    .select('id')
-    .single();
-
-  if (error || !upserted) {
-    console.error(`[ingest_mgs] video upsert failed external_id=${data.external_id}:`, error);
-    return false;
+// 出演者は既存の女優にだけ紐づけるので、名前を ID に解決してから渡す
+async function insertVideoData(video: PreparedVideo, performerNames: string[]): Promise<boolean> {
+  const performerIds = matchPerformerIds(performerNames, await loadActressIndex());
+  const ok = await writeVideo(writer, { ...video, performers: [] }, performerIds);
+  if (ok) {
+    if (debugLogs) console.log('[ingest_mgs] record upserted');
+    else process.stdout.write('.');
   }
-
-  const videoId = upserted.id;
-  const hasPerformer = data.performers.length > 0;
-
-  // タグ
-  const tagRows: { video_id: string; tag_id: string }[] = [];
-  for (const genre of unique<string>(data.genres)) {
-    const tagId = await ensureTagId(genre);
-    if (tagId) tagRows.push({ video_id: videoId, tag_id: tagId });
-  }
-  if (tagRows.length) {
-    const { error: te } = await supabase
-      .from('video_tags')
-      .upsert(tagRows, { onConflict: 'video_id,tag_id' });
-    if (te && !isDuplicateError(te))
-      console.error(`[ingest_mgs] video_tags upsert failed:`, te);
-  }
-
-  // 出演者
-  const perfRows: { video_id: string; performer_id: string }[] = [];
-  for (const name of unique<string>(data.performers)) {
-    const perfId = await ensurePerformerId(name);
-    if (perfId) perfRows.push({ video_id: videoId, performer_id: perfId });
-  }
-  if (perfRows.length) {
-    const { error: pe } = await supabase
-      .from('video_performers')
-      .upsert(perfRows, { onConflict: 'video_id,performer_id' });
-    if (pe && !isDuplicateError(pe))
-      console.error(`[ingest_mgs] video_performers upsert failed:`, pe);
-  }
-
-  // has_performer フラグを更新（グリッドRPCのインデックス条件に必要）
-  if (hasPerformer) {
-    await supabase
-      .from('videos')
-      .update({ has_performer: true })
-      .eq('id', videoId);
-  }
-
-  if (debugLogs) {
-    console.log(`[ingest_mgs] upserted ${data.external_id} "${data.title}" has_performer=${hasPerformer}`);
-  } else {
-    process.stdout.write('.');
-  }
-  return true;
+  return ok;
 }
 
 // ── スクレイピング ─────────────────────────────────────
@@ -351,8 +151,8 @@ async function fetchListPage(page: number, gteDate: string, lteDate: string): Pr
     const res = await httpClient.get(url);
     html = res.data as string;
   } catch (err: any) {
-    console.error(`[ingest_mgs] fetch list page=${page} failed:`, err.message);
-    return [];
+    console.error(`[ingest_mgs] fetch list page=${page} failed`);
+    throw new Error('List request failed');
   }
 
   const $ = cheerio.load(html);
@@ -396,7 +196,7 @@ async function fetchTotalCount(gteDate: string, lteDate: string): Promise<number
 /**
  * 詳細ページから動画メタデータをスクレイピング
  */
-async function fetchProductDetail(productId: string): Promise<PreparedVideoData | null> {
+async function fetchProductDetail(productId: string) {
   const url = `/product/product_detail/${productId}/`;
   if (debugLogs) console.log(`[ingest_mgs] GET detail ${url}`);
 
@@ -411,35 +211,11 @@ async function fetchProductDetail(productId: string): Promise<PreparedVideoData 
 
   const $ = cheerio.load(html);
 
-  // タイトル
-  const title = $('h1.tag').first().text().trim() ||
-    $('div.detail_data h1').first().text().trim() ||
-    $('title').text().replace(/\s*\|\s*MGS動画.*$/, '').trim();
-
-  if (!title) {
-    console.warn(`[ingest_mgs] no title found for ${productId}`);
+  const video = parseMgsDetail($, productId, mgsAffiliateId);
+  if (!video) {
+    console.warn(`[ingest_mgs] parse failed for ${productId}; nothing written`);
     return null;
   }
-
-  // ジャケット画像（縦横共通 - MGSは正方形ジャケット）
-  const jacketImgSrc =
-    $('div.detail_data h2 img.enlarge_image').attr('src') ||
-    $('div.detail_data h2 img').first().attr('src') ||
-    null;
-
-  // 任意のサムネイルプレフィックスを pb_e_（高画質ジャケット）に変換
-  // pf_o1_, pf_o2_, pb_p_ → pb_e_
-  const thumbnailLarge = jacketImgSrc
-    ? jacketImgSrc.replace(/pf_o\d+_|pb_p_/, 'pb_e_')
-    : null;
-  const thumbnailSmall = jacketImgSrc ?? null;
-
-  // キャプチャ画像一覧（cap_t1_N_ 形式）
-  const imageUrls: string[] = [];
-  $('div.sample_img img, ul.sample_images img, div#cap_image img').each((_, el) => {
-    const src = $(el).attr('src') || $(el).attr('data-src');
-    if (src && src.includes('image.mgstage.com')) imageUrls.push(src);
-  });
 
   // サンプル動画URL取得（data-pid UUID → sampleRespons.php → MP4変換）
   const dataPid = $('[data-pid]').first().attr('data-pid') ?? null;
@@ -464,99 +240,8 @@ async function fetchProductDetail(productId: string): Promise<PreparedVideoData 
     }
   }
 
-  // 詳細テーブルのパース（th末尾の「：」を除去して正規化）
-  const meta: Record<string, string> = {};
-  $('div.detail_data table tr, div.info table tr').each((_, tr) => {
-    const th = $(tr).find('th').first().text().trim().replace(/：$/, '');
-    const td = $(tr).find('td').first().text().trim();
-    if (th) meta[th] = td;
-  });
-
-  if (debugLogs) console.log(`[ingest_mgs] meta for ${productId}:`, meta);
-
-  // 出演者（th末尾「：」除去済みのメタテーブルを再走査）
-  const performerNames: string[] = [];
-  $('div.detail_data table tr, div.info table tr').each((_, tr) => {
-    const th = $(tr).find('th').first().text().trim().replace(/：$/, '');
-    if (th === '出演') {
-      $(tr).find('td a').each((_, a) => {
-        const name = $(a).text().trim();
-        if (name) performerNames.push(name);
-      });
-      // リンクなしの場合はテキスト全体を空白・読点で分割
-      if (performerNames.length === 0) {
-        const tdText = $(tr).find('td').first().text().trim();
-        if (tdText)
-          performerNames.push(
-            ...tdText.split(/[,、\n\r\t　 ]+/).map((s) => s.trim()).filter(Boolean),
-          );
-      }
-    }
-  });
-
-  // ジャンル
-  const genres: string[] = [];
-  $('div.detail_data table tr, div.info table tr').each((_, tr) => {
-    const th = $(tr).find('th').first().text().trim().replace(/：$/, '');
-    if (th === 'ジャンル') {
-      $(tr).find('td a').each((_, a) => {
-        const g = $(a).text().trim();
-        if (g) genres.push(g);
-      });
-      if (genres.length === 0) {
-        const tdText = $(tr).find('td').first().text().trim();
-        if (tdText)
-          genres.push(
-            ...tdText.split(/[\s　\n\r\t]+/).map((s) => s.trim()).filter(Boolean),
-          );
-      }
-    }
-  });
-
-  // 価格（最安値を使用）
-  const priceRaw =
-    meta['価格'] || meta['販売価格'] || meta['ポイント'] ||
-    meta['価格：'] || null; // フォールバック
-  const price = parsePrice(priceRaw);
-
-  // 配信開始日
-  const releasedAt = parseMgsDate(
-    meta['配信開始日'] || meta['発売日'] || meta['商品発売日'] || null,
-  );
-
-  // 収録時間
-  const durationSeconds = parseDurationSeconds(meta['収録時間'] || null);
-
-  // 品番
-  const productCode = (meta['品番'] || productId).trim();
-
-  const productUrl = `https://www.mgstage.com/product/product_detail/${productId}/`;
-  const affiliateUrl = toMgsAffiliateUrl(productId, mgsAffiliateId);
-
-  return {
-    external_id: `mgs_${productId}`,
-    title,
-    description: null,
-    thumbnail_url: thumbnailLarge ?? thumbnailSmall,
-    thumbnail_vertical_url: thumbnailSmall ?? thumbnailLarge,
-    preview_video_url: sampleVideoUrl,
-    sample_video_url: sampleVideoUrl,
-    product_released_at: releasedAt,
-    duration_seconds: durationSeconds,
-    director: (meta['監督'] || meta['監督：'])?.trim() || null,
-    series: (meta['シリーズ'] || meta['シリーズ：'])?.trim() || null,
-    maker: (meta['メーカー'] || meta['メーカー：'])?.trim() || null,
-    label: (meta['レーベル'] || meta['レーベル：'])?.trim() || null,
-    product_url: productUrl,
-    affiliate_url: affiliateUrl,
-    price,
-    image_urls: imageUrls.length > 0 ? imageUrls : null,
-    distribution_code: null,
-    maker_code: productCode,
-    source: 'mgs',
-    genres,
-    performers: performerNames,
-  };
+  Object.assign(video.values, { preview_video_url: sampleVideoUrl, sample_video_url: sampleVideoUrl });
+  return video;
 }
 
 // ── メイン ─────────────────────────────────────────────
@@ -590,6 +275,7 @@ async function main() {
     const productIds = await fetchListPage(page, gteDate, lteDate);
 
     if (productIds.length === 0) {
+      if (page === 1) throw new Error('Empty initial response: completion cannot be verified');
       console.log(`\n[ingest_mgs] page=${page} 件数0のため終了`);
       break;
     }
@@ -608,15 +294,15 @@ async function main() {
 
       await sleep(requestDelayMs);
 
+      totalFetched++;
       const detail = await fetchProductDetail(productId);
       if (!detail) {
         totalFailure++;
         continue;
       }
 
-      const ok = await insertVideoData(detail);
+      const ok = await insertVideoData(detail, detail.performers);
       if (ok) totalSuccess++; else totalFailure++;
-      totalFetched++;
     }
 
     page++;
@@ -625,9 +311,11 @@ async function main() {
   console.log(
     `\n[ingest_mgs] 完了 success=${totalSuccess} skip=${totalSkip} failure=${totalFailure} fetched=${totalFetched}`,
   );
+  return { success: totalSuccess, failure: totalFailure, fetched: totalFetched, skipped: totalSkip, incomplete: page > pageLimit };
 }
 
-main().catch((err) => {
-  console.error('[ingest_mgs] 予期しないエラー:', err);
-  process.exit(1);
+auditRun('mgs', 'ingest', main).catch(() => {
+  console.error('[ingest_mgs] run failed');
+  process.exitCode = 1;
 });
+

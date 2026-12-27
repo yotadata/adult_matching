@@ -51,7 +51,7 @@ export default function ListStats({ token, initialViewCount, initialLikeCount }:
   };
 
   return (
-    <div className="flex items-center gap-4 text-sm text-[#656d76]">
+    <div className="flex items-center gap-4 text-sm text-[#8b949e]">
       <span className="flex items-center gap-1.5">
         <Eye size={15} />
         <span>{initialViewCount.toLocaleString()}</span>

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { resolveThumbnail } from '@/utils/thumbnail';
+import { isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
+import { useLandscapeSample } from '@/hooks/useLandscapeSample';
 
 interface Props {
   source?: string | null;
@@ -14,22 +15,45 @@ interface Props {
   sizes?: string;
 }
 
-export default function VideoThumbnail({ source, thumbnailUrl, imageUrls, alt = '', fill, className, sizes }: Props) {
-  const { primary, fallback } = resolveThumbnail({ source, thumbnail_url: thumbnailUrl, image_urls: imageUrls });
+function ThumbnailImage({ primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: ThumbnailFallback }) {
   const [src, setSrc] = useState(primary);
+  const chain = thumbnailChain(primary, fallback);
+  const next = src ? chain[chain.indexOf(src) + 1] : undefined;
+  const { shown, measure } = useLandscapeSample(src);
 
-  if (!src) return null;
+  if (!src || !shown) {
+    return (
+      <span className={`${fill ? 'absolute inset-0' : ''} flex items-center justify-center text-[#8b949e] text-xs`}>
+        No image
+      </span>
+    );
+  }
 
   return (
     <Image
-      src={src}
+      src={shown}
       alt={alt}
       fill={fill}
       className={className}
       sizes={sizes}
+      onLoad={(e) => {
+        const { naturalWidth, naturalHeight } = e.currentTarget;
+        if (next && isNowPrinting(naturalWidth, naturalHeight)) setSrc(next);
+        else if (shown === src) measure(naturalWidth, naturalHeight);
+      }}
       onError={() => {
-        if (fallback && src !== fallback) setSrc(fallback);
+        if (next) {
+          setSrc(next);
+          return;
+        }
+        setSrc(null);
       }}
     />
   );
+}
+
+export default function VideoThumbnail({ thumbnailUrl, imageUrls, ...props }: Props) {
+  const { primary, fallback } = resolveThumbnail({ source: props.source, thumbnail_url: thumbnailUrl, image_urls: imageUrls });
+  // key で URL が変わったときに失敗状態を引き継がないようにする
+  return <ThumbnailImage key={primary ?? 'none'} primary={primary} fallback={fallback} {...props} />;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { fetchDelistedIds } from '@/lib/delisted';
 import { trackEvent } from '@/lib/analytics';
 import VideoListDrawer, {
   VideoRecord,
@@ -92,7 +93,9 @@ const LikedVideosDrawer: React.FC<LikedVideosDrawerProps> = ({ isOpen, onClose }
         setError(error.message);
         setVideos([]);
       } else {
-        setVideos(((data as VideoRecord[]) ?? []).map((row) => ({ ...row })));
+        const rows = (data as VideoRecord[]) ?? [];
+        const delisted = await fetchDelistedIds(supabase, rows.flatMap((row) => row.id ?? []));
+        setVideos(rows.map((row) => ({ ...row, delisted: delisted.has(row.id ?? '') })));
       }
       setLoading(false);
     };

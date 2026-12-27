@@ -37,6 +37,15 @@ jobs:
       - name: Run ranking update
         run: INGEST_FANZA_ENV_FILE=docker/env/prd.ci.env bash scripts/ingest_fanza/run.sh
 
+      - name: Retain aggregate run journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranking-run-journal-${{ github.run_id }}
+          path: scripts/data_quality/.tmp/ingestion-runs.jsonl
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Notify Discord
         if: always()
         env:
@@ -49,3 +58,4 @@ jobs:
           curl -fsSL -X POST -H "Content-Type: application/json" \
             -d "{\"content\":\"${ICON} FANZA Rankings refresh: ${JOB_STATUS} <${RUN_URL}>\"}" \
             "$DISCORD_WEBHOOK_URL"
+

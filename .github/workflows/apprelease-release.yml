@@ -11,6 +11,12 @@ on:
         required: false
         default: 'production'
 
+# 本番へのマイグレーションが同時に走ると衝突するので、1つずつ実行する。
+# 実行中のものは中断しない。待ちが複数できた場合は最新の1つだけが残る。
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   db_migrate:
     name: Apply DB migrations
@@ -19,6 +25,7 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_NO_TELEMETRY: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,10 +40,13 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
-      - name: Repair failed migrations
+      - name: Repair remote-only migrations
         working-directory: supabase
         run: |
-          for v in 20260517020453 20260517020512 20260517020530 20260517111741 20260518100000 20260518200000 20260518300000 20260518400000; do
+          # *_remote_only_stub.sql のタイムスタンプを自動検出して repair する
+          for f in migrations/*_remote_only_stub.sql; do
+            [ -f "$f" ] || continue
+            v=$(basename "$f" | cut -c1-14)
             supabase migration repair --status reverted "$v" || true
           done
 
@@ -52,6 +62,7 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_NO_TELEMETRY: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -79,9 +90,16 @@ jobs:
             echo "No functions directory found"
           fi
 
+  sitemap_refresh:
+    needs: functions_deploy
+    uses: ./.github/workflows/seo-submit-sitemap.yml
+    with:
+      seed_only: true
+    secrets: inherit
+
   frontend_deploy:
     name: Deploy Frontend to Vercel
-    needs: functions_deploy
+    needs: [functions_deploy, sitemap_refresh]
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -94,7 +112,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -122,15 +140,22 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+      - name: Verify published sitemap
+        run: docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node scripts/sitemap-verify.mjs --all
+
   notify:
     name: Notify Discord (Release Pipeline)
     needs: [db_migrate, functions_deploy, frontend_deploy]
     runs-on: ubuntu-latest
     if: always()
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Notify Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$DISCORD_WEBHOOK_URL" ]; then
             DB="${{ needs.db_migrate.result }}"
@@ -152,10 +177,22 @@ jobs:
 
             RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
+            # このコミットを main に入れた PR を引く。取れなくても通知は送る。
+            PR=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+              --jq 'map(select(.merge_commit_sha == env.GITHUB_SHA)) | .[0] // empty | "[#\(.number)](\(.html_url)) \(.title)"') || PR=""
+            # PR を経ない push の場合はコミットの件名を出す
+            if [ -z "$PR" ]; then
+              PR=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}" \
+                --jq '.commit.message | split("\n")[0]') || PR="${GITHUB_SHA:0:7}"
+            fi
+            # タイトルに引用符などが含まれても JSON が壊れないようにする
+            DESCRIPTION=$(jq -n --arg v "$PR" '$v')
+
             PAYLOAD=$(cat <<EOF
           {
             "embeds": [{
               "title": "${TITLE}",
+              "description": ${DESCRIPTION},
               "color": ${COLOR},
               "fields": [
                 { "name": "DB migrate", "value": "${DB_ICON} ${DB}", "inline": true },
@@ -170,3 +207,4 @@ jobs:
             )
             curl -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
           fi
+

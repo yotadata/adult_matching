@@ -22,83 +22,12 @@ jobs:
     name: Migration Tests
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ci:run-tests'
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg15
-        env:
-          POSTGRES_DB: test_db
-          POSTGRES_USER: user
-          POSTGRES_PASSWORD: password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Wait for PostgreSQL
-        run: sleep 10
-
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y postgresql-client
-
-      - name: Setup auth schema, roles and extensions
-        run: |
-          PGPASSWORD=password psql -h localhost -p 5432 -U user -d test_db -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE EXTENSION IF NOT EXISTS vector;
-          CREATE SCHEMA IF NOT EXISTS auth;
-          CREATE TABLE IF NOT EXISTS auth.users (
-            id UUID PRIMARY KEY,
-            email TEXT UNIQUE,
-            raw_user_meta_data JSONB NOT NULL DEFAULT '{}',
-            raw_app_meta_data  JSONB NOT NULL DEFAULT '{}',
-            created_at TIMESTAMPTZ DEFAULT NOW()
-          );
-          CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE plpgsql STABLE AS $$
-          BEGIN
-            RETURN '00000000-0000-0000-0000-000000000000';
-          END;
-          $$;
-          -- Supabase マネージド環境で存在するロールを再現
-          DO $$ BEGIN
-            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
-              CREATE ROLE anon;
-            END IF;
-            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN
-              CREATE ROLE authenticated;
-            END IF;
-            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN
-              CREATE ROLE service_role BYPASSRLS;
-            END IF;
-          END $$;
-          SQL
-
-      - name: Apply migrations (in order)
-        run: |
-          set -euo pipefail
-          for f in $(ls -1 supabase/migrations/*.sql | sort); do
-            echo "Applying $f"
-            PGPASSWORD=password psql -h localhost -p 5432 -U user -d test_db -v ON_ERROR_STOP=1 -f "$f"
-          done
-
-      - name: Validate DB functions
-        run: |
-          PGPASSWORD=password psql -h localhost -p 5432 -U user -d test_db -v ON_ERROR_STOP=1 <<'SQL'
-          -- get_videos_recommendations が存在し呼び出せることを確認
-          SELECT count(*) FROM public.get_videos_recommendations('00000000-0000-0000-0000-000000000000'::uuid, 10);
-
-          -- get_popular_videos が存在し呼び出せることを確認（user_uuid, limit_count, lookback_days）
-          SELECT count(*) FROM public.get_popular_videos(null::uuid, 10, 7);
-
-          -- search_videos が存在し呼び出せることを確認（p_prompt, p_tag_ids, p_performer_ids, p_limit）
-          SELECT count(*) FROM public.search_videos(null::text, null::uuid[], null::uuid[], 10);
-          SQL
+      - name: Apply all migrations and check DB functions
+        run: bash scripts/test_migrations/run.sh
 
   function_tests:
     name: Supabase Function Tests

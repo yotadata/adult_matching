@@ -1,13 +1,20 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
+import CatalogLinks from '@/components/CatalogLinks';
+import EntityLinks from '@/components/EntityLinks';
+import VideoPageLink from '@/components/VideoPageLink';
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { X, Play, Heart, Eye, ChevronDown, ChevronUp, Brain, Hand, Bot, Target, LockOpen, ExternalLink, Sparkles, Compass, type LucideIcon } from 'lucide-react';
-import { trackEvent } from '@/lib/analytics';
+import { X, Play, Heart, Eye, ExternalLink } from 'lucide-react';
+import { trackEvent, trackViewItem } from '@/lib/analytics';
 import OnboardingModal from '@/components/OnboardingModal';
 import { resolveThumbnail } from '@/utils/thumbnail';
-import { resolveEmbedUrl, resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
+import { resolveProductUrl, buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import SamplePlayer from '@/components/SamplePlayer';
 
 type VideoItem = {
   id: string;
@@ -30,26 +37,18 @@ type VideoItem = {
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const FANZA_AFFILIATE_ID = process.env.NEXT_PUBLIC_FANZA_AFFILIATE_ID ?? 'yotadata2-001';
 const EMBED_USER_INTERVAL = 10; // N回いいねするたびにembed-userを呼ぶ
-
-function toFanzaEmbedUrl(externalId: string | null): string {
-  if (!externalId) return '';
-  return `https://www.dmm.co.jp/litevideo/-/part/=/affi_id=${FANZA_AFFILIATE_ID}/cid=${externalId}/size=1280_720/`;
-}
 
 function GridImg({ video, className, onLoad }: { video: VideoItem; className?: string; onLoad?: () => void }) {
   const { primary, fallback } = resolveThumbnail({ source: video.video_source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls });
-  const [src, setSrc] = useState(primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? '');
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <FallbackImg
+      primary={primary ?? (video.thumbnail_vertical_url?.replace('ps.jpg', 'pl.jpg')) ?? video.thumbnail_url ?? ''}
+      fallback={fallback}
       alt={video.title ?? ''}
       className={className}
       loading="lazy"
       onLoad={onLoad}
-      onError={() => { if (fallback && src !== fallback) setSrc(fallback); }}
     />
   );
 }
@@ -70,17 +69,13 @@ const SOURCE_BORDER_COLORS: Record<string, string> = {
 
 function GridPage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const isDebug = searchParams.get('debug') === '1';
-  const [bannerOpen, setBannerOpen] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return localStorage.getItem('grid_banner_closed') !== '1';
-  });
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [selected, setSelected] = useState<VideoItem | null>(null);
-  const [showVideo, setShowVideo] = useState(false);
+  const selectedResolved = resolveThumbnail({ source: selected?.video_source, thumbnail_url: selected?.thumbnail_url, image_urls: selected?.image_urls });
+  const selectedThumb = useBackgroundThumbnail(selectedResolved.primary ?? selected?.thumbnail_url ?? null, selectedResolved.fallback);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
   const [loadedIds, setLoadedIds] = useState<Set<string>>(new Set());
@@ -91,9 +86,7 @@ function GridPage() {
   const preferredTagIds = useRef<string[]>([]);
   const guestLikeCountRef = useRef(0);
   const guestLikeCountTotalRef = useRef(0);
-  const overlayHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
-  const OVERLAY_HIDE_DELAY_MS = 700;
   const loadedVideoIds = useRef<Set<string>>(new Set());
   const likeCountSinceEmbed = useRef(0);
 
@@ -210,6 +203,11 @@ function GridPage() {
     return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(raw)}&af_id=${encodeURIComponent(AF_ID)}&ch=link_tool&ch_id=link`;
   };
 
+  // 詳細モーダルを開いたら 1 回だけ view_item を送る
+  useEffect(() => {
+    if (selected) trackViewItem(selected.product_url ?? selected.affiliate_url, 'modal');
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleLike = useCallback(async (video: VideoItem) => {
     if (likedIds.has(video.id)) return;
     setLikedIds((prev) => new Set([...prev, video.id]));
@@ -235,6 +233,8 @@ function GridPage() {
     });
     if (error) {
       console.error('Error inserting like:', error.message);
+    } else {
+      trackEvent('favorite_add', { favorite_source: 'grid' });
     }
     likeCountSinceEmbed.current += 1;
     if (likeCountSinceEmbed.current >= EMBED_USER_INTERVAL) {
@@ -274,22 +274,7 @@ function GridPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117]">
-      {/* タブ */}
-      <div className="flex gap-1 px-4 pt-3 pb-0">
-        <button className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors bg-violet-600 text-white">
-          <Sparkles size={14} />
-          おすすめ
-        </button>
-        <button
-          onClick={() => router.push('/explore')}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-colors text-[#8b949e] hover:text-[#e6edf3] hover:bg-white/5"
-        >
-          <Compass size={14} />
-          さがす
-        </button>
-      </div>
-
+    <div className="min-h-page bg-[#0d1117]">
       {/* オンボーディングモーダル */}
       {showOnboarding && (
         <OnboardingModal onComplete={handleOnboardingComplete} />
@@ -298,7 +283,7 @@ function GridPage() {
       {showLoginNudge && isLoggedIn === false && (
         <>
           {/* モバイル: 小さいトースト */}
-          <div className="sm:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
+          <div className="sm:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#1c1f26] border border-violet-500/50 rounded-2xl px-4 py-3 shadow-2xl shadow-violet-900/30 max-w-[320px] w-[90vw]">
             <Heart size={18} className="text-pink-400 flex-shrink-0" fill="currentColor" />
             <div className="flex-1 min-w-0">
               <p className="text-white text-[12px] font-bold leading-snug">いいね履歴を保存しませんか？</p>
@@ -382,57 +367,15 @@ function GridPage() {
           </div>
         );
       })()}
-      {/* 説明バナー */}
-      <div className="max-w-4xl mx-auto px-3 pt-4">
-      <div className="mt-3 mb-5 rounded-xl border border-violet-500/40 bg-gradient-to-br from-violet-950/60 to-[#161b22] overflow-hidden shadow-lg shadow-violet-900/20">
-        <button
-          className="w-full flex items-center justify-between px-4 py-3 text-left"
-          onClick={() => {
-            const next = !bannerOpen;
-            setBannerOpen(next);
-            localStorage.setItem('grid_banner_closed', next ? '0' : '1');
-          }}
-        >
-          <span className="flex items-center gap-2 text-[#e6edf3] text-base font-extrabold">
-            <Brain size={16} className="text-violet-400" />
-            性癖ラボとは？
-          </span>
-          {bannerOpen ? <ChevronUp size={16} className="text-[#8b949e]" /> : <ChevronDown size={16} className="text-[#8b949e]" />}
-        </button>
-        {bannerOpen && (
-          <div className="px-4 pb-4 space-y-3">
-            <p className="text-[#8b949e] text-xs leading-relaxed">
-              AIがあなたの「いいね」を学習し、好みにぴったりのAV動画を提案するサービスです。<br />
-              いいねすればするほど推薦精度が上がり、自分だけのおすすめフィードが育っていきます。
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {([
-                { Icon: Hand,   title: 'いいねする', desc: '気になった動画にいいね',    color: 'text-pink-400' },
-                { Icon: Bot,    title: 'AIが学習',   desc: 'あなたの性癖パターンを解析', color: 'text-blue-400' },
-                { Icon: Target, title: '精度UP',     desc: 'いいねが増えるほど精確に',   color: 'text-green-400' },
-              ] as { Icon: LucideIcon; title: string; desc: string; color: string }[]).map((item) => (
-                <div key={item.title} className="bg-[#0d1117] rounded-lg p-2.5 text-center">
-                  <item.Icon size={20} className={`mx-auto mb-1 ${item.color}`} strokeWidth={1.5} />
-                  <div className="text-[#e6edf3] text-[11px] font-bold">{item.title}</div>
-                  <div className="text-[#8b949e] text-[10px] mt-0.5">{item.desc}</div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 text-[10px] text-[#8b949e] bg-[#0d1117] rounded-lg px-3 py-2">
-              <LockOpen size={13} className="flex-shrink-0 text-[#8b949e]" />
-              <span>メールアドレス不要・無料で今すぐ使えます。登録するといいね履歴が永続保存されます。</span>
-            </div>
-            {isLoggedIn === false && (
-              <button
-                onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
-                className="w-full py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-              >
-                ログイン / 新規登録
-              </button>
-            )}
-          </div>
+      <div className="max-w-4xl mx-auto px-3 pt-3">
+      <p className="text-xs text-[#8b949e]">
+        いいねするほど、おすすめが好みに近づきます。
+        {isLoggedIn === false && (
+          <button type="button" onClick={() => window.dispatchEvent(new Event('open-auth-modal'))} className="ml-2 font-bold text-violet-300 hover:text-violet-200">
+            ログイン / 新規登録
+          </button>
         )}
-      </div>
+      </p>
       </div>{/* /max-w-4xl */}
 
       {/* グリッド: モバイル=2カラム縦長、PC=Pinterestスタイル */}
@@ -452,17 +395,15 @@ function GridPage() {
                   : 'border-[#30363d] hover:border-violet-500/60'
             }`}
             onClick={() => {
-              if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-              setShowVideo(false);
               setSelected(video);
               setViewedIds((prev) => new Set([...prev, video.id]));
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative aspect-[7/10]">
+            <WorkCardThumb>
               <GridImg
                 video={video}
-                className="w-full h-full object-cover object-right"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {viewedIds.has(video.id) && !likedIds.has(video.id) && <div className="absolute inset-0 bg-black/60 pointer-events-none" />}
@@ -500,7 +441,7 @@ function GridPage() {
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${SOURCE_BADGE_COLORS[video.source] ?? 'bg-gray-600 text-white'}`}>{video.source}</span>
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* タイトル・タグ */}
             <div className="px-2 pt-1.5 pb-2">
               <p className="text-[11px] font-semibold text-[#e6edf3] leading-snug mb-1">
@@ -534,17 +475,15 @@ function GridPage() {
                   : 'border-[#30363d] hover:border-violet-500/60'
             }`}
             onClick={() => {
-              if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-              setShowVideo(false);
               setSelected(video);
               setViewedIds((prev) => new Set([...prev, video.id]));
             }}
           >
             {/* サムネイル */}
-            <div className="w-full bg-black relative group">
+            <WorkCardThumb className="group">
               <GridImg
                 video={video}
-                className="w-full object-cover"
+                className={WORK_CARD_IMAGE}
                 onLoad={() => setLoadedIds((prev) => new Set([...prev, video.id]))}
               />
               {/* 既読オーバーレイ（いいね済みでない場合のみ） */}
@@ -610,7 +549,7 @@ function GridPage() {
                   )}
                 </div>
               )}
-            </div>
+            </WorkCardThumb>
             {/* テキスト情報 */}
             <div className="px-2.5 py-2">
               <p className="text-[11px] font-bold text-[#e6edf3] line-clamp-2 leading-snug">{video.title}</p>
@@ -658,94 +597,27 @@ function GridPage() {
               <X size={16} />
             </button>
 
-            {/* 動画エリア（SwipeCardと同じ4:3） */}
-            <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-              {selected.sample_video_url ? (
-                <>
-                  {showVideo === false && (
-                    <div
-                      className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-                      style={{
-                        backgroundImage: (() => { const { primary } = resolveThumbnail({ source: selected.video_source, thumbnail_url: selected.thumbnail_url, image_urls: selected.image_urls }); return (primary ?? selected.thumbnail_url) ? `url(${primary ?? selected.thumbnail_url})` : undefined; })(),
-                        backgroundColor: (selected.thumbnail_url || selected.image_urls?.[0]) ? undefined : '#1f2937',
-                      }}
-                      onClick={() => setShowVideo(true)}
-                    >
-                      <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                        <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-                      </div>
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-white/80 bg-black/40 px-2 py-0.5 rounded whitespace-nowrap">
-                        注: 再生には最大2回のクリックが必要な場合があります
-                      </div>
-                    </div>
-                  )}
-                  {(() => {
-                    const embed = resolveEmbedUrl({ source: selected.video_source, externalId: selected.external_id, sampleVideoUrl: selected.sample_video_url });
-                    return embed?.type === 'mp4' ? (
-                      <video
-                        src={embed.url}
-                        controls
-                        autoPlay
-                        playsInline
-                        onCanPlay={() => setShowVideo(true)}
-                        className="absolute top-0 left-0 w-full h-full bg-black"
-                      />
-                    ) : (
-                      <iframe
-                        scrolling="no"
-                        referrerPolicy="no-referrer"
-                        src={embed?.url ?? toFanzaEmbedUrl(selected.external_id)}
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                        loading="eager"
-                        onLoad={() => {
-                          if (overlayHideTimer.current) clearTimeout(overlayHideTimer.current);
-                          overlayHideTimer.current = setTimeout(() => {
-                            setShowVideo(true);
-                            overlayHideTimer.current = null;
-                          }, OVERLAY_HIDE_DELAY_MS);
-                        }}
-                        className="absolute top-0 left-0 w-full h-full overflow-hidden"
-                      />
-                    );
-                  })()}
-                </>
-              ) : (
-                <div
-                  className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex flex-col items-center justify-center gap-3"
-                  style={{
-                    backgroundImage: (() => { const { primary } = resolveThumbnail({ source: selected.video_source, thumbnail_url: selected.thumbnail_url, image_urls: selected.image_urls }); return (primary ?? selected.thumbnail_url) ? `url(${primary ?? selected.thumbnail_url})` : undefined; })(),
-                    backgroundColor: (selected.thumbnail_url || selected.image_urls?.[0]) ? undefined : '#1f2937',
-                  }}
-                >
-                  <div className="absolute inset-0 bg-black/60" />
-                  <div className="relative z-10 flex flex-col items-center gap-2">
-                    <span className="text-white/90 text-sm font-bold">サンプル動画なし</span>
-                    <span className="text-white/50 text-xs">この作品はサンプル動画を提供していません</span>
-                  </div>
-                </div>
-              )}
-            </div>
+            <SamplePlayer
+              key={selected.id}
+              source={selected.video_source}
+              externalId={selected.external_id}
+              sampleVideoUrl={selected.sample_video_url}
+              poster={selectedThumb}
+            />
 
             {/* 情報エリア */}
             <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">
               <h2 className="text-base font-extrabold tracking-tight line-clamp-2">{selected.title}</h2>
+              <VideoPageLink videoId={selected.id} placement="grid_modal" className="self-start text-violet-600" />
+              <CatalogLinks videoId={selected.id} placement="grid_modal" className="rounded-full bg-violet-600/70 px-2 py-1 text-[11px] font-bold text-white" />
               {selected.performers && (selected.performers as { id: string; name: string }[]).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {(selected.performers as { id: string; name: string }[]).map((p) => (
-                    <span key={p.id} className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white">
-                      {p.name}
-                    </span>
-                  ))}
+                  <EntityLinks items={selected.performers as { id: string; name: string }[]} kind="performers" placement="grid_modal" className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white" />
                 </div>
               )}
               {selected.tags && (selected.tags as { id: string; name: string }[]).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {(selected.tags as { id: string; name: string }[]).map((t) => (
-                    <span key={t.id} className="rounded-full bg-purple-600/60 px-2 py-1 text-[11px] font-bold text-white">
-                      {t.name}
-                    </span>
-                  ))}
+                  <EntityLinks items={selected.tags as { id: string; name: string }[]} kind="tags" placement="grid_modal" className="rounded-full bg-purple-600/60 px-2 py-1 text-[11px] font-bold text-white" />
                 </div>
               )}
               {/* アクションボタン */}
@@ -773,6 +645,7 @@ function GridPage() {
                 </div>
                 {likedIds.has(selected.id) && (selected.product_url || selected.affiliate_url) && (
                   <a
+                    data-aff-placement="grid_liked_modal"
                     href={resolveProductUrl({ source: selected.video_source ?? selected.source, productUrl: selected.product_url, affiliateUrl: selected.affiliate_url })}
                     target="_blank"
                     rel="noopener noreferrer"

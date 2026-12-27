@@ -19,6 +19,7 @@ git checkout -b feature/内容  # 新機能
 
 - 1ブランチ = 1テーマ。完了したらすぐ PR を作成して main にマージする。
 - PR はマージ後にブランチを削除する。
+- レビューしてもらうもの（コード、文書、確認対象の一覧、判断の記入欄）は、すべて PR の差分として出し、PR の URL を案内する。添付ファイルや手元のパスで代用しない。
 
 ## タスク完了時のコミット
 
@@ -34,6 +35,20 @@ git checkout -b feature/内容  # 新機能
 git commit -m "変更の要約（日本語）"
 ```
 
+## 検証と確認待ち
+
+- PR を作る前に `verifier` エージェントで検証し、判定を PR 本文に書く。
+  ドキュメントだけの変更は省略できる。
+- PR 本文には完了条件を1行で書く。
+- 次の場所に触れる PR は、本文の先頭に「要精読」と理由を書く。
+  - `supabase/migrations/`、`supabase/functions/`
+  - `.github/workflows/`
+  - `scripts/` のうち本番のデータを書き換えるもの
+  - `frontend/src/app/api/`、認証、アフィリエイトリンクの生成
+  - `.claude/`、`.codex/`、`CLAUDE.md`、`AGENTS.md`
+- エージェントが作った確認待ちの PR が3件あるときは、新しい作業を始めずに知らせる。
+  数えるのは 2026-12-28 以降に作ったもの。
+
 ## 基本方針
 
 - 言語: 日本語（コード内コメントも日本語可）。
@@ -48,6 +63,10 @@ git commit -m "変更の要約（日本語）"
 |---|---|
 | キュレーター機能 MVP | [`docs/features/curator_mvp.md`](docs/features/curator_mvp.md) |
 | AI推薦 | [`docs/features/ai_recommend.md`](docs/features/ai_recommend.md) |
+| 作品詳細の関連作品 | [`docs/features/related_videos.md`](docs/features/related_videos.md) |
+| 女優ページの回遊枠 | [`docs/features/performer_discovery.md`](docs/features/performer_discovery.md) |
+| 配信終了作品の扱い | [`docs/features/delisted_videos.md`](docs/features/delisted_videos.md) |
+| 作品詳細の品番表示 | [`docs/features/product_code.md`](docs/features/product_code.md) |
 
 ## コーディングルール
 
@@ -71,8 +90,8 @@ git commit -m "変更の要約（日本語）"
 ## 実行コマンド（参考）
 
 ```bash
-# 全サービス起動
-docker compose --env-file docker/env/dev.env -f docker/compose.yml up --build
+# 開発サーバー起動（メインは全サービス、worktree はフロントのみ）
+bash scripts/dev/run.sh
 
 # マイグレーション適用
 docker compose --env-file docker/env/dev.env -f docker/compose.yml up db-migrate
@@ -80,6 +99,12 @@ docker compose --env-file docker/env/dev.env -f docker/compose.yml up db-migrate
 # スクリプト実行例
 bash scripts/<name>/run.sh
 ```
+
+### worktree で作業する場合
+
+- `docker compose -f docker/compose.yml up` を直接実行しない。メインの作業ツリーのコンテナが、worktree のコードで作り直される。`scripts/dev/run.sh` を使う。
+- DB は全 worktree で共有する。worktree で追加したマイグレーションを当てると、他の作業にも影響する。
+- テストスクリプトは `scripts/lib/worktree.sh` を読み込み、コンテナ名・ネットワーク名・イメージタグに `$WT_ID` を付ける。新しく追加するときも同じにする。
 
 ## Supabase マイグレーション運用
 
@@ -89,39 +114,16 @@ Supabase ダッシュボードや MCP (`apply_migration`) でリモートに直�
 
 #### 毎回やること（リモート直接適用のたびに）
 
-1. **stub ファイルを作成する**
+**stub ファイルを作成してコミットするだけでよい。** CI が自動で repair する。
 
 ```bash
 echo "-- Remote-only migration stub (applied directly to remote)" \
   > supabase/migrations/<timestamp>_remote_only_stub.sql
+git add supabase/migrations/<timestamp>_remote_only_stub.sql
+git commit -m "fix: リモート直接適用マイグレーション <timestamp> のstub追加"
 ```
 
-2. **deploy ワークフローの repair リストに追加する**
-
-`.github/workflows/cicd-deploy-db.yml` の `Repair remote-only migrations` ステップにバージョン番号を追記する。
-
-```yaml
-for v in ... \
-         <timestamp>; do
-```
-
-3. **コミットに含める**
-
-stub ファイルと `cicd-deploy-db.yml` の変更を同じコミットに含める。
-
-#### stub が CI で一度適用されたら repair リストから外す
-
-`repair --status reverted` は `schema_migrations` の行を削除せずステータスを変更するだけのため、stub が CI で適用済み（行が存在する）の状態で再度 repair すると、次の `db push` が同じバージョンを INSERT しようとして `duplicate key` エラーになる。
-
-**stub が CI で正常に適用された（= `db push` が成功した）ことを確認したら、そのバージョンを repair リストから削除する PR を作成する。**
-
-```yaml
-# 削除する
-for v in ... \
-         <timestamp>; do  ← ここから該当バージョンを取り除く
-```
-
-repair リストに残すのは「まだ stub が適用されていない（= CI が一度も通っていない）バージョン」だけにする。
+CI（`apprelease-release.yml` / `cicd-deploy-db.yml`）は `*_remote_only_stub.sql` ファイルを自動検出して `repair --status reverted` を実行するため、**YAML を手動編集する必要はない。**
 
 #### なぜ必要か
 

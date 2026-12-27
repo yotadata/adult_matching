@@ -102,7 +102,7 @@ export default function FacetSearchInput({
           {isOpen && inputValue.trim().length > 0 && (
             <div className="absolute inset-x-0 top-full mt-1 z-20 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl max-h-48 overflow-auto">
               {suggestions.length === 0 && !loading ? (
-                <p className="px-3 py-2 text-xs text-[#656d76]">該当する候補がありません</p>
+                <p className="px-3 py-2 text-xs text-[#8b949e]">該当する候補がありません</p>
               ) : (
                 suggestions.map((opt) => (
                   <button

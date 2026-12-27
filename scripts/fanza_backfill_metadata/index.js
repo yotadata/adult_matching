@@ -1,5 +1,6 @@
 const { createClient } = require('@supabase/supabase-js');
 const dotenv = require('dotenv');
+const { updateVideo } = require('./update-video');
 
 const API_URL = 'https://api.dmm.com/affiliate/v3/ItemList';
 
@@ -180,20 +181,6 @@ function buildUpdatePayload(item) {
   };
 }
 
-async function updateVideo(row) {
-  const { error } = await supabase
-    .from('videos')
-    .update({
-      thumbnail_url: row.thumbnail_url,
-      thumbnail_vertical_url: row.thumbnail_vertical_url,
-      product_url: row.product_url,
-      affiliate_url: row.affiliate_url,
-      product_released_at: row.product_released_at,
-    })
-    .eq('external_id', row.external_id);
-  if (error) throw new Error(error.message);
-}
-
 async function main() {
   const options = parseArgs();
   console.log(`[fanza_backfill] Target limit=${options.limit} chunkSize=${options.chunkSize} dryRun=${options.dryRun}`);
@@ -234,7 +221,7 @@ async function main() {
     let success = true;
     for (const row of payloads) {
       try {
-        await updateVideo(row);
+        await updateVideo(supabase, row);
       } catch (error) {
         success = false;
         console.error(`[${percent}%] Update failed for ${row.external_id}:`, error.message);

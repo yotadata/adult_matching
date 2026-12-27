@@ -1,11 +1,13 @@
 'use client';
 
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
 import { Dialog, Transition, Combobox, DialogBackdrop } from '@headlessui/react';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Filter, Tag, Users, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { resolveThumbnail } from '@/utils/thumbnail';
+import FallbackImg from '@/components/FallbackImg';
 import { buildMgsAffiliateUrl } from '@/lib/videoMeta';
 
 export interface VideoRecord {
@@ -30,6 +32,7 @@ export interface VideoRecord {
   source: string;
   published_at?: string;
   product_url?: string;
+  delisted?: boolean;
   tags?: Array<{ id: string; name: string }>;
   performers?: Array<{ id: string; name: string }>;
 }
@@ -447,9 +450,8 @@ export default function VideoListDrawer({
                           key={video.external_id}
                           className="rounded-2xl border border-gray-200 bg-white text-gray-900 overflow-hidden shadow-sm"
                         >
-                          {(() => { const { primary } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls }); const thumb = primary ?? video.thumbnail_url; return thumb ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={thumb} alt={video.title} style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} />
+                          {(() => { const { primary, fallback } = resolveThumbnail({ source: video.source, thumbnail_url: video.thumbnail_url, image_urls: video.image_urls }); const thumb = primary ?? video.thumbnail_url; return thumb ? (
+                            <WorkCardThumb><FallbackImg primary={thumb} fallback={fallback} alt={video.title} className={WORK_CARD_IMAGE} /></WorkCardThumb>
                           ) : (
                             <div style={{ width: '100%', height: '180px', background: '#e2e8f0' }} />
                           ); })()}
@@ -474,7 +476,13 @@ export default function VideoListDrawer({
                               ))}
                             </div>
                             <div className="mt-auto pt-1">
+                              {video.delisted ? (
+                                <Link href={`/videos/${video.id}`} className="inline-block px-4 py-2 rounded-full bg-gray-200 text-gray-600 text-sm font-semibold">
+                                  配信終了
+                                </Link>
+                              ) : (
                               <Link
+                                data-aff-placement="liked_drawer_card"
                                 href={buildAffiliateHref(video.product_url, video.source) ?? '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -484,6 +492,7 @@ export default function VideoListDrawer({
                                 作品ページへ
                                 <ExternalLink size={14} />
                               </Link>
+                              )}
                             </div>
                           </div>
                         </article>

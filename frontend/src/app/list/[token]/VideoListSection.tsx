@@ -1,12 +1,17 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
+import VideoEntities from '@/components/VideoEntities';
+import { trackViewItem } from '@/lib/analytics';
+import { useState, useCallback, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { GripVertical, Save, X, Plus, Loader2, Pencil, Trophy, List, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { resolveThumbnail } from '@/utils/thumbnail';
-import { resolveEmbedUrl } from '@/lib/videoMeta';
+import { resolveThumbnail, type ThumbnailFallback } from '@/utils/thumbnail';
+import { useBackgroundThumbnail } from '@/hooks/useBackgroundThumbnail';
+import FallbackImg from '@/components/FallbackImg';
+import SamplePlayer from '@/components/SamplePlayer';
 
 type Video = {
   id: string;
@@ -36,6 +41,7 @@ interface Props {
   videos: Video[];
   sections: Section[];
   affiliateUrls: Record<string, string>;
+  delistedIds?: string[];
   listType: 'liked' | 'custom';
 }
 
@@ -44,13 +50,13 @@ function toLgThumb(url: string | null | undefined): string | null {
   return url.replace('ps.jpg', 'pl.jpg');
 }
 
-function getThumb(video: Video): string | null {
-  const { primary } = resolveThumbnail({
+function getThumb(video: Video): { thumb: string | null; fallback: ThumbnailFallback } {
+  const { primary, fallback } = resolveThumbnail({
     source: video.source,
     thumbnail_url: video.thumbnail_url,
     image_urls: video.image_urls,
   });
-  return primary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url);
+  return { thumb: primary ?? toLgThumb(video.thumbnail_url) ?? toLgThumb(video.thumbnail_vertical_url), fallback };
 }
 
 export default function VideoListSection({
@@ -59,6 +65,7 @@ export default function VideoListSection({
   videos,
   sections: initialSections,
   affiliateUrls,
+  delistedIds = [],
   listType,
 }: Props) {
   const router = useRouter();
@@ -136,6 +143,10 @@ export default function VideoListSection({
       }
       return next;
     });
+  }, []);
+
+  const updateSectionTitle = useCallback((sectionId: string, title: string) => {
+    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, title } : s));
   }, []);
 
   const toggleDisplayMode = useCallback((sectionId: string) => {
@@ -218,10 +229,12 @@ export default function VideoListSection({
         if (error) throw error;
       }
 
-      // display_mode 変更分を保存
+      // タイトル・display_mode 変更分を保存
       for (const section of sections) {
         const original = initialSections.find(s => s.id === section.id);
-        if (original && original.display_mode !== section.display_mode) {
+        const titleChanged = original && original.title !== section.title;
+        const modeChanged = original && original.display_mode !== section.display_mode;
+        if (titleChanged || modeChanged) {
           const { error } = await supabase.rpc('upsert_list_section', {
             p_list_id: listId,
             p_section_id: section.id,
@@ -271,7 +284,7 @@ export default function VideoListSection({
         )}
 
         {videos.length === 0 ? (
-          <p className="text-center text-[#656d76] py-20">まだ作品がありません。</p>
+          <p className="text-center text-[#8b949e] py-20">まだ作品がありません。</p>
         ) : isFlat ? (
           <div className="[column-count:2] sm:[column-count:3] [column-gap:12px]">
             {videos.map((video, i) => (
@@ -279,6 +292,7 @@ export default function VideoListSection({
                 key={video.id}
                 video={video}
                 affiliateUrl={affiliateUrls[video.id] ?? ''}
+                delisted={delistedIds.includes(video.id)}
                 rank={flatIsRanked ? i + 1 : null}
                 onPlay={setPlayingVideo}
               />
@@ -302,6 +316,7 @@ export default function VideoListSection({
                         key={video.id}
                         video={video}
                         affiliateUrl={affiliateUrls[video.id] ?? ''}
+                        delisted={delistedIds.includes(video.id)}
                         rank={section.display_mode === 'ranked' ? i + 1 : null}
                         onPlay={setPlayingVideo}
                       />
@@ -312,7 +327,7 @@ export default function VideoListSection({
             })}
             {(sectionMap.get(null) ?? []).length > 0 && (
               <div>
-                <h2 className="text-sm font-bold text-[#484f58] uppercase tracking-wider mb-4 pb-2 border-b border-[#21262d]">
+                <h2 className="text-sm font-bold text-[#8b949e] uppercase tracking-wider mb-4 pb-2 border-b border-[#21262d]">
                   未分類
                 </h2>
                 <div className="[column-count:2] sm:[column-count:3] [column-gap:12px]">
@@ -321,6 +336,7 @@ export default function VideoListSection({
                       key={video.id}
                       video={video}
                       affiliateUrl={affiliateUrls[video.id] ?? ''}
+                      delisted={delistedIds.includes(video.id)}
                       rank={null}
                       onPlay={setPlayingVideo}
                     />
@@ -349,7 +365,7 @@ export default function VideoListSection({
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       {/* ヘッダー */}
-      <div className="sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
+      <div className="sticky top-[var(--top-h)] z-10 mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/40 backdrop-blur">
         <span className="text-sm font-bold text-violet-300">並べ替え・セクション編集</span>
         <div className="flex items-center gap-2">
           <button
@@ -362,7 +378,7 @@ export default function VideoListSection({
           </button>
           <button
             onClick={() => setEditMode(false)}
-            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#656d76] hover:text-[#e6edf3] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#21262d] text-[#8b949e] hover:text-[#e6edf3] transition-colors"
           >
             <X size={14} />
           </button>
@@ -387,22 +403,27 @@ export default function VideoListSection({
                     >
                       {/* セクションヘッダー */}
                       <div className="flex items-center gap-2 px-3 py-2 border-b border-[#21262d]">
-                        <div {...provided.dragHandleProps} className="text-[#484f58] hover:text-[#8b949e] cursor-grab shrink-0">
+                        <div {...provided.dragHandleProps} className="text-[#8b949e] hover:text-[#8b949e] cursor-grab shrink-0">
                           <GripVertical size={14} />
                         </div>
-                        <span className="text-xs font-bold text-[#e6edf3] flex-1">{section.title ?? '無題'}</span>
+                        <input
+                          value={section.title ?? ''}
+                          onChange={e => updateSectionTitle(section.id, e.target.value)}
+                          className="flex-1 text-xs font-bold text-[#e6edf3] bg-transparent outline-none border-b border-transparent focus:border-violet-500/50 min-w-0"
+                          placeholder="セクション名"
+                        />
                         <button
                           onClick={() => toggleDisplayMode(section.id)}
                           title={section.display_mode === 'ranked' ? 'ランキング表示' : 'プレーン表示'}
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold transition-colors ${
                             section.display_mode === 'ranked'
                               ? 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
-                              : 'border-[#30363d] bg-[#0d1117] text-[#656d76] hover:border-[#8b949e] hover:text-[#8b949e]'
+                              : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:border-[#8b949e] hover:text-[#8b949e]'
                           }`}
                         >
                           {section.display_mode === 'ranked' ? <><Trophy size={9} />ランク</> : <><List size={9} />プレーン</>}
                         </button>
-                        <button onClick={() => deleteSection(section.id)} className="text-[#484f58] hover:text-red-400 transition-colors shrink-0">
+                        <button onClick={() => deleteSection(section.id)} className="text-[#8b949e] hover:text-red-400 transition-colors shrink-0">
                           <X size={12} />
                         </button>
                       </div>
@@ -427,7 +448,7 @@ export default function VideoListSection({
                             ))}
                             {provided.placeholder}
                             {sectionVideos.length === 0 && !snapshot.isDraggingOver && (
-                              <p className="col-span-4 sm:col-span-6 text-[10px] text-[#484f58] py-2 text-center">ここにドラッグして追加</p>
+                              <p className="col-span-4 sm:col-span-6 text-[10px] text-[#8b949e] py-2 text-center">ここにドラッグして追加</p>
                             )}
                           </div>
                         )}
@@ -448,7 +469,7 @@ export default function VideoListSection({
           type="text"
           value={newSectionTitle}
           onChange={e => setNewSectionTitle(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && addSection()}
+          onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && addSection()}
           placeholder="新しいセクション名を追加..."
           className="flex-1 px-3 py-1.5 rounded-lg bg-[#161b22] border border-[#30363d] focus:border-violet-500/60 outline-none text-xs text-[#e6edf3] placeholder-[#484f58]"
         />
@@ -465,7 +486,7 @@ export default function VideoListSection({
       {/* 未分類 */}
       <div className="rounded-xl border border-[#21262d] bg-[#0d1117]">
         <div className="px-3 py-2 border-b border-[#21262d]">
-          <span className="text-xs font-bold text-[#484f58]">未分類</span>
+          <span className="text-xs font-bold text-[#8b949e]">未分類</span>
         </div>
         <Droppable droppableId="uncategorized" type="VIDEO" direction="horizontal">
           {(provided, snapshot) => (
@@ -481,7 +502,7 @@ export default function VideoListSection({
               ))}
               {provided.placeholder}
               {uncategorized.length === 0 && !snapshot.isDraggingOver && (
-                <p className="col-span-4 sm:col-span-6 text-[10px] text-[#484f58] py-2 text-center">未分類の作品はありません</p>
+                <p className="col-span-4 sm:col-span-6 text-[10px] text-[#8b949e] py-2 text-center">未分類の作品はありません</p>
               )}
             </div>
           )}
@@ -492,7 +513,7 @@ export default function VideoListSection({
 }
 
 function CompactCard({ video, index, isRanked }: { video: Video; index: number; isRanked: boolean }) {
-  const thumb = getThumb(video);
+  const { thumb, fallback } = getThumb(video);
   return (
     <Draggable draggableId={video.id} index={index}>
       {(provided, snapshot) => (
@@ -507,14 +528,15 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
               : 'border-[#30363d] hover:border-[#8b949e]'
           }`}
         >
-          {thumb ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb} alt="" className="w-full aspect-video object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full aspect-video bg-[#21262d] flex items-center justify-center">
-              <span className="text-[#484f58] text-[9px]">No Image</span>
-            </div>
-          )}
+          <WorkCardThumb>
+            {thumb ? (
+              <FallbackImg primary={thumb} fallback={fallback} className={WORK_CARD_IMAGE} loading="lazy" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-[#8b949e] text-[9px]">No Image</span>
+              </div>
+            )}
+          </WorkCardThumb>
           {isRanked && (
             <div className="absolute top-0.5 left-0.5 min-w-[16px] h-[16px] px-0.5 rounded bg-black/70 flex items-center justify-center">
               <span className="text-[9px] font-black text-violet-300">#{index + 1}</span>
@@ -529,30 +551,35 @@ function CompactCard({ video, index, isRanked }: { video: Video; index: number; 
   );
 }
 
-function NormalCard({ video, affiliateUrl, rank, onPlay }: {
+function NormalCard({ video, affiliateUrl, delisted, rank, onPlay }: {
   video: Video;
   affiliateUrl: string;
+  delisted: boolean;
   rank: number | null;
   onPlay: (v: Video) => void;
 }) {
-  const thumb = getThumb(video);
-  const hasSample = !!video.sample_video_url && video.source !== 'vr';
+  const { thumb, fallback } = getThumb(video);
+  const hasSample = !delisted && !!video.sample_video_url && video.source !== 'vr';
 
   const cardContent = (
     <>
       <div className="relative">
-        {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt={video.title ?? ''} className="w-full h-auto group-hover:opacity-90 transition-opacity" loading="lazy" />
-        ) : (
-          <div className="w-full aspect-video bg-[#21262d] flex items-center justify-center">
-            <span className="text-[#484f58] text-xs">No Image</span>
-          </div>
-        )}
+        <WorkCardThumb>
+          {thumb ? (
+            <FallbackImg primary={thumb} fallback={fallback} alt={video.title ?? ''} className={`${WORK_CARD_IMAGE} group-hover:opacity-90 transition-opacity`} loading="lazy" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-[#8b949e] text-xs">No Image</span>
+            </div>
+          )}
+        </WorkCardThumb>
         {rank !== null && (
           <div className="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1.5 rounded-md bg-black/70 backdrop-blur flex items-center justify-center">
             <span className="text-[11px] font-black text-violet-300">#{rank}</span>
           </div>
+        )}
+        {delisted && (
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">配信終了</span>
         )}
         {hasSample && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
@@ -570,7 +597,15 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 
   return (
     <div className="group relative mb-3 break-inside-avoid">
-      {hasSample ? (
+      {delisted ? (
+        // 購入先が無いので、配信終了の案内がある作品ページへ送る
+        <a
+          href={`/videos/${video.id}`}
+          className="block rounded-lg overflow-hidden border border-[#21262d] opacity-60 bg-[#161b22]"
+        >
+          {cardContent}
+        </a>
+      ) : hasSample ? (
         <button
           onClick={() => onPlay(video)}
           className="w-full text-left rounded-lg overflow-hidden border border-[#21262d] hover:border-violet-500/50 transition-colors bg-[#161b22]"
@@ -579,6 +614,7 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
         </button>
       ) : (
         <a
+          data-aff-placement="public_list_card"
           href={affiliateUrl || '#'}
           target="_blank"
           rel="noopener noreferrer"
@@ -592,19 +628,11 @@ function NormalCard({ video, affiliateUrl, rank, onPlay }: {
 }
 
 function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliateUrl: string; onClose: () => void }) {
-  const [showVideo, setShowVideo] = useState(false);
-  const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const thumb = getThumb(video);
-  const embed = resolveEmbedUrl({
-    source: video.source,
-    externalId: video.external_id,
-    sampleVideoUrl: video.sample_video_url,
-  });
-
   useEffect(() => {
-    return () => { if (overlayTimer.current) clearTimeout(overlayTimer.current); };
-  }, []);
-
+    trackViewItem(affiliateUrl, 'modal');
+  }, [video, affiliateUrl]);
+  const resolved = getThumb(video);
+  const thumb = useBackgroundThumbnail(resolved.thumb, resolved.fallback);
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
@@ -621,55 +649,24 @@ function SampleModal({ video, affiliateUrl, onClose }: { video: Video; affiliate
           <X size={16} />
         </button>
 
-        {/* グリッドと同じ 4:3 動画エリア */}
-        <div className="relative w-full aspect-[4/3] bg-black/90 flex items-center justify-center rounded-t-2xl overflow-hidden">
-          {showVideo === false && (
-            <div
-              className="absolute inset-0 w-full h-full bg-contain bg-no-repeat bg-center flex items-center justify-center z-10 cursor-pointer"
-              style={{
-                backgroundImage: thumb ? `url(${thumb})` : undefined,
-                backgroundColor: thumb ? undefined : '#1f2937',
-              }}
-              onClick={() => setShowVideo(true)}
-            >
-              <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-                <Play className="text-white w-16 h-16 opacity-80" fill="white" />
-              </div>
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-white/80 bg-black/40 px-2 py-0.5 rounded whitespace-nowrap">
-                注: 再生には最大2回のクリックが必要な場合があります
-              </div>
-            </div>
-          )}
-          {embed?.type === 'mp4' ? (
-            <video
-              src={embed.url}
-              controls
-              autoPlay
-              playsInline
-              onCanPlay={() => setShowVideo(true)}
-              className="absolute top-0 left-0 w-full h-full bg-black"
-            />
-          ) : embed?.type === 'iframe' ? (
-            <iframe
-              scrolling="no"
-              referrerPolicy="no-referrer"
-              src={embed.url}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              loading="eager"
-              onLoad={() => {
-                if (overlayTimer.current) clearTimeout(overlayTimer.current);
-                overlayTimer.current = setTimeout(() => setShowVideo(true), 1500);
-              }}
-              className="absolute top-0 left-0 w-full h-full overflow-hidden"
-            />
-          ) : null}
+        <SamplePlayer
+          key={video.id}
+          source={video.source}
+          externalId={video.external_id}
+          sampleVideoUrl={video.sample_video_url}
+          poster={thumb}
+          overlayDelayMs={1500}
+        />
+
+        <div className="px-3 pt-3">
+          <VideoEntities videoId={video.id} placement="public_list_modal" linkClassName="self-start text-violet-400" />
         </div>
 
         <div className="p-3 flex items-center justify-between gap-3">
           <p className="text-xs text-[#8b949e] line-clamp-2 flex-1">{video.title ?? ''}</p>
           {affiliateUrl && (
             <a
+              data-aff-placement="public_list_sample_modal"
               href={affiliateUrl}
               target="_blank"
               rel="noopener noreferrer"

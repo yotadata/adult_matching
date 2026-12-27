@@ -34,6 +34,8 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
 
 ## カスタムイベント設計（スワイプ画面）
 
+`source` / `medium` / `campaign` / `term` / `content` は GA4 が流入元として扱うため、`trackEvent` が `app_source` のように名前を変えて送る。下の表の `source` は GA4 上では `app_source`。2026-12-25 の修正より前は `source` のまま送っていたため、流入元に `videos_feed` や `grid` が混ざっている。
+
 カスタムイベントの対象は `/swipe` 画面のみです。AIレコメンド画面や `ai-recommend` API 経由の計測は行っていません。
 
 実装ファイル: `frontend/src/app/swipe/page.tsx`（イベント送信）, `frontend/src/lib/analytics.ts`（`trackEvent` ヘルパー）。
@@ -99,3 +101,7 @@ Google Analytics (GA4) を用いたトラッキング方針と実装手順を整
 - 計測 ID やタグ設定を変更した場合は Pull Request / 変更履歴に記録します。
 - 重要指標（UU、セッション、コンバージョンなど）のダッシュボード URL を別途 `docs/analytics/` 配下で管理するとオンボーディングが容易になります。
 - 将来的に BigQuery 連携やサーバーサイド計測を追加する場合は、本ドキュメントを更新しデータフローの図示や責任範囲を明確にしてください。
+
+## アフィリエイト計測
+
+全ページ共通のアフィリエイト計測と KPI 定義は [event-spec.md](./event-spec.md) を参照。
