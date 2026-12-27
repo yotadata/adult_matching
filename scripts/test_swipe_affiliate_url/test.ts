@@ -81,6 +81,14 @@ Deno.test({ name: 'videos-feed: product_url を返し、VR を除外し、欠け
       ['exploitation', 'exploitation_tag', 'exploration', 'popularity'],
     )
     for (const v of videos) assertEquals(v.product_url, `https://example.test/${v.id}`)
+    // 受け取り済みとして送った作品は返さない
+    const next = await handler(new Request('http://localhost/videos-feed', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
+      body: JSON.stringify({ exclude_ids: ['rec-1', 'pop-1', 'explore-1'] }),
+    }))
+    const ids = (await next.json() as { videos: { id: string }[] }).videos.map((v) => v.id)
+    assertEquals(ids, ['rec-2'])
   } finally {
     globalThis.fetch = realFetch
     ;(Deno as any).serve = realServe

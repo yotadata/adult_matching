@@ -51,6 +51,10 @@ interface VideosFeedMetadata {
 const ORIGINAL_GRADIENT = '#0D1117';
 const LEFT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
 const RIGHT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
+// 残りがこの枚数になったら、次の作品を先に取りに行く
+const PREFETCH_REMAINING = 5;
+// サーバーに「もう受け取った」と伝える作品数の上限
+const MAX_EXCLUDE_IDS = 200;
 function SwipePage() {
 
   const searchParams = useSearchParams();
@@ -82,6 +86,11 @@ function SwipePage() {
   const likeButtonRef = useRef<HTMLButtonElement | null>(null);
   const skipButtonRef = useRef<HTMLButtonElement | null>(null);
   const likedListButtonRef = useRef<HTMLButtonElement | null>(null);
+  // 取得の世代。作り直し（replace）より前に始めた取得の結果は捨てる
+  const fetchGenerationRef = useRef(0);
+  const receivedIdsRef = useRef(new Set<string>());
+  // 同じ枚数のまま先読みを繰り返さない（失敗や新着0件のときに呼び続けないため）
+  const prefetchedAtLengthRef = useRef(0);
 
   const toIsoString = useCallback((ms: number | null) => (ms != null ? new Date(ms).toISOString() : undefined), []);
 
@@ -200,7 +209,8 @@ function SwipePage() {
     });
   }, [isLoggedIn, toIsoString]);
  
-  const refetchVideos = useCallback(async () => {
+  const refetchVideos = useCallback(async (mode: 'replace' | 'append' = 'replace') => {
+    const generation = mode === 'replace' ? ++fetchGenerationRef.current : fetchGenerationRef.current;
     const requestStartedAt = Date.now();
     try {
       setIsFetchingVideos(true);
@@ -214,7 +224,10 @@ function SwipePage() {
       const preferredTagIds = savedTags ? (() => { try { return JSON.parse(savedTags); } catch { return []; } })() : [];
       const invokePromise = supabase.functions.invoke('videos-feed', {
         headers,
-        body: preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {},
+        body: {
+          ...(preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {}),
+          exclude_ids: Array.from(receivedIdsRef.current).slice(-MAX_EXCLUDE_IDS),
+        },
       });
       const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
       if (error) {
@@ -238,6 +251,8 @@ function SwipePage() {
       }
 
       const normalizeHttps = (u?: string) => u?.startsWith('http://') ? u.replace('http://', 'https://') : u;
+      if (generation !== fetchGenerationRef.current) return;
+
       const fetchedCards: CardData[] = fetchedVideos.map((video) => {
         const normalizedSampleUrl = normalizeHttps(video.sample_video_url);
         const normalizedPreviewUrl = normalizeHttps(video.preview_video_url);
@@ -262,8 +277,15 @@ function SwipePage() {
           externalId: video.external_id ?? null,
         };
       });
-      setCards(fetchedCards);
-      setActiveIndex(0);
+      if (mode === 'append') {
+        const newCards = fetchedCards.filter((card) => !receivedIdsRef.current.has(String(card.id)));
+        setCards((prev) => [...prev, ...newCards]);
+      } else {
+        prefetchedAtLengthRef.current = 0;
+        setCards(fetchedCards);
+        setActiveIndex(0);
+      }
+      fetchedCards.forEach((card) => receivedIdsRef.current.add(String(card.id)));
 
       trackEvent('recommend_fetch', {
         status: 'success',
@@ -285,7 +307,7 @@ function SwipePage() {
         error_message: message,
       });
     } finally {
-      setIsFetchingVideos(false);
+      if (generation === fetchGenerationRef.current) setIsFetchingVideos(false);
     }
   }, [isLoggedIn]);
 
@@ -517,8 +539,15 @@ function SwipePage() {
   };
 
   useEffect(() => {
-    if (cards.length > 0 && activeIndex >= cards.length && !isFetchingVideos) {
+    if (cards.length === 0 || isFetchingVideos) return;
+    const remaining = cards.length - activeIndex;
+    if (remaining <= 0) {
       refetchVideos();
+      return;
+    }
+    if (remaining <= PREFETCH_REMAINING && prefetchedAtLengthRef.current !== cards.length) {
+      prefetchedAtLengthRef.current = cards.length;
+      refetchVideos('append');
     }
   }, [activeIndex, cards.length, isFetchingVideos, refetchVideos]);
 
@@ -645,7 +674,7 @@ function SwipePage() {
               <div className="flex flex-col items-center justify-center w-full h-full text-white/90">
                 <p className="mb-3">おすすめ候補は以上です。</p>
                 <button
-                  onClick={refetchVideos}
+                  onClick={() => refetchVideos()}
                   className="px-4 py-2 rounded-md bg-white/20 hover:bg-white/30 backdrop-blur border border-white/40"
                 >
                   おすすめを再取得
