@@ -56,19 +56,26 @@ export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<Ca
   return entry;
 }
 
-export type CatalogListItem = { id: string; name: string; total: number };
+export type CatalogCover = { source: string; thumbnail_url: string | null; image_urls: string[] | null };
+export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null };
 
 // 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
 export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
   const SIZE = 1000;
   const items: CatalogListItem[] = [];
   for (let from = 0; ; from += SIZE) {
-    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count)')
+    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at))')
       .eq('kind', kind).eq('status', 'published').order('id').range(from, from + SIZE - 1);
     if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
-    const rows = data as unknown as { id: string; name: string; catalog_stats: { video_count: number } | null }[];
+    const rows = data as unknown as {
+      id: string; name: string;
+      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null }) | null } | null;
+    }[];
     for (const r of rows) {
-      if (r.catalog_stats) items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count) });
+      if (!r.catalog_stats) continue;
+      // 集計の後に配信終了した作品の画像は出さない
+      const video = r.catalog_stats.videos;
+      items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null });
     }
     if (rows.length < SIZE) break;
   }
@@ -98,13 +105,15 @@ export async function getCatalogVideoPage(id: string, page: number): Promise<Lis
   return ids.flatMap((videoId) => byId.get(videoId) ?? []);
 }
 
-/** 作品ページから張るリンク。取れなければリンクを出さない（作品ページは落とさない） */
-export async function getCatalogLinks(videoId: string): Promise<Partial<Record<CatalogKind, string>>> {
-  const { data, error } = await supabase.from('catalog_video_order').select('catalog_entities(id, kind)').eq('video_id', videoId);
+export type CatalogLinkMap = Partial<Record<CatalogKind, { id: string; name: string; href: string }>>;
+
+/** 作品から張るリンク。取れなければリンクを出さない（作品の表示は止めない） */
+export async function getCatalogLinks(videoId: string): Promise<CatalogLinkMap> {
+  const { data, error } = await supabase.from('catalog_video_order').select('catalog_entities(id, kind, name)').eq('video_id', videoId);
   if (error) {
     console.error(`Failed to load catalog links (${error.code})`);
     return {};
   }
-  const rows = data as unknown as { catalog_entities: { id: string; kind: CatalogKind } | null }[];
-  return Object.fromEntries(rows.flatMap(({ catalog_entities: e }) => (e ? [[e.kind, `${CATALOG[e.kind].path}/${e.id}`]] : [])));
+  const rows = data as unknown as { catalog_entities: { id: string; kind: CatalogKind; name: string } | null }[];
+  return Object.fromEntries(rows.flatMap(({ catalog_entities: c }) => (c ? [[c.kind, { id: c.id, name: c.name, href: `${CATALOG[c.kind].path}/${c.id}` }]] : [])));
 }

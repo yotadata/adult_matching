@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import EntityLinks from '@/components/EntityLinks';
 import VideoPageLink from '@/components/VideoPageLink';
+import CatalogLinks from '@/components/CatalogLinks';
 
 type Entity = { id: string; name: string };
 type Joined = Entity | Entity[] | null;
@@ -32,6 +33,7 @@ export default function VideoEntities({ videoId, placement, linkClassName }: { v
   return (
     <div className="flex flex-col gap-1.5">
       <VideoPageLink videoId={videoId} placement={placement} className={linkClassName} />
+      <CatalogLinks videoId={videoId} placement={placement} className="rounded-full bg-violet-600/70 px-2 py-1 text-[11px] font-bold text-white" />
       {performers.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           <EntityLinks items={performers} kind="performers" placement={placement} className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white" />

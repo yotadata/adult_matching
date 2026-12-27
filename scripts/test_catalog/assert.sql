@@ -45,3 +45,24 @@ do $$ begin
   end;
 end $$;
 reset role;
+-- 代表作: ランキング最上位、なければ発売日が新しいもの。未発売とサムネイルなしは選ばない
+do $$
+declare m uuid := (select id from catalog_entities where key = 'makera');
+  cover text := 'select cover_video_id from catalog_stats where entity_id = $1';
+  got uuid;
+begin
+  update catalog_entities set status = 'published' where id = m;
+  update videos set delisted_at = null where id in (select vid(i) from generate_series(1, 30) i);
+  perform refresh_catalog();
+  perform refresh_catalog_covers();
+  execute cover into got using m;
+  if got <> vid(1) then raise exception '最新作が代表にならない: %', got; end if;
+  insert into fanza_rankings values (vid(5), 2), (vid(7), 9);
+  perform refresh_catalog_covers();
+  execute cover into got using m;
+  if got <> vid(5) then raise exception 'ランキング上位が代表にならない: %', got; end if;
+  update videos set thumbnail_url = '' where id = vid(5);
+  perform refresh_catalog_covers();
+  execute cover into got using m;
+  if got <> vid(7) then raise exception 'サムネイルなしが代表になった: %', got; end if;
+end $$;

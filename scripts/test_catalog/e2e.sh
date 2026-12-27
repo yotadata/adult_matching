@@ -17,6 +17,8 @@ p -c "alter table videos add column delisted_at timestamptz" >/dev/null
 p < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
 p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
 p < supabase/migrations/20261231150000_auto_publish_catalog.sql >/dev/null
+p -c "create table if not exists fanza_rankings (video_id uuid, rank int); grant select on fanza_rankings to anon" >/dev/null
+p < supabase/migrations/20261231190000_add_catalog_cover.sql >/dev/null
 p -c "alter table videos add column if not exists thumbnail_url text; alter table videos add column if not exists product_url text; alter table videos add column if not exists sample_video_url text; alter table performers add column if not exists fanza_actress_id text" >/dev/null
 p >/dev/null <<'SQL'
 update videos set maker = 'テストメーカー', series = 'テストシリーズ';
@@ -24,6 +26,8 @@ insert into catalog_entities (id, kind, key, maker_key, name, status) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'maker', catalog_key('テストメーカー'), '', 'テストメーカー', 'published'),
   ('aaaaaaaa-0000-4000-8000-000000000002', 'series', catalog_key('テストシリーズ'), catalog_key('テストメーカー'), 'テストシリーズ', 'draft');
 select refresh_catalog();
+update videos set thumbnail_url = 'https://pics.dmm.co.jp/test/cover.jpg';
+select refresh_catalog_covers();
 SQL
 docker run -d --name catalog-e2e-rest-$WT_ID --network $NET --network-alias rest -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon postgrest/postgrest:v13.0.7 >/dev/null
 docker run -d --name catalog-e2e-proxy-$WT_ID --network $NET --network-alias proxy -v "$PWD/$D/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine >/dev/null
@@ -40,6 +44,7 @@ M=aaaaaaaa-0000-4000-8000-000000000001
 S=aaaaaaaa-0000-4000-8000-000000000002
 V=00000000-0000-4000-8000-000000000001
 expect /makers 200 "/makers/$M"
+expect /makers 200 "cover.jpg"
 expect /makers/$M 200 'テストメーカーの作品一覧'
 expect "/makers/$M?page=1" 308
 expect "/makers/$M?page=999" 404

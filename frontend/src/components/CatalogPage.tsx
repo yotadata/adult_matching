@@ -2,6 +2,8 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import VideoListing from '@/components/VideoListing';
+import VideoThumbnail from '@/components/VideoThumbnail';
+import { WorkCardThumb } from '@/components/WorkCard';
 import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage } from '@/lib/catalog';
 import { PAGE_SIZE, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
@@ -143,12 +145,26 @@ export async function CatalogIndex({ kind }: { kind: CatalogKind }) {
       <p className="text-sm text-[#8b949e] mb-4">
         <Link href={other.path} className="underline">{other.label}一覧を見る</Link>
       </p>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+      <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         {entries.map((e) => (
           <li key={e.id}>
-            <Link href={`${path}/${e.id}`} prefetch={false} className="flex justify-between gap-2 rounded-md border border-[#30363d] px-3 py-2 text-sm text-[#e6edf3] hover:text-violet-400">
-              <span>{e.name}</span>
-              <span className="text-[#8b949e]">{e.total.toLocaleString()}</span>
+            <Link href={`${path}/${e.id}`} prefetch={false} className="group block">
+              {e.cover && (
+                <WorkCardThumb className="rounded-lg">
+                  {/* 名前を下に出すので、画像は読み上げない */}
+                  <VideoThumbnail
+                    source={e.cover.source}
+                    thumbnailUrl={e.cover.thumbnail_url}
+                    imageUrls={e.cover.image_urls}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-200"
+                  />
+                </WorkCardThumb>
+              )}
+              <p className="mt-1.5 text-sm text-[#e6edf3] line-clamp-2 group-hover:text-violet-400">{e.name}</p>
+              <p className="text-xs text-[#8b949e]">{e.total.toLocaleString()} 作品</p>
             </Link>
           </li>
         ))}
