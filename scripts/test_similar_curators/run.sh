@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
 DIR="$PWD/scripts/test_similar_curators"
-cleanup() { docker rm -f sc-db-$WT_ID >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v sc-db-$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

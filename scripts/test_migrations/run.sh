@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 # 番号が同じマイグレーションがあると、本番への適用が失敗する
 duplicated=$(ls supabase/migrations/*.sql | sed 's|.*/||; s/_.*//' | sort | uniq -d)
 [ -z "$duplicated" ] || { echo "FAILED: マイグレーションの番号が重複しています: $duplicated"; exit 1; }
-cleanup() { docker rm -f mig-db-$WT_ID >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v mig-db-$WT_ID >/dev/null 2>&1 || true; docker rmi mig-db:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 docker build -q -t mig-db:$WT_ID scripts/test_migrations >/dev/null
