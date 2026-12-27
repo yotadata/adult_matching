@@ -16,6 +16,8 @@ p < supabase/migrations/20261225090000_add_get_related_videos.sql >/dev/null
 p -c "alter table videos add column delisted_at timestamptz" >/dev/null
 p < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
 p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
+p < supabase/migrations/20261231130000_auto_publish_catalog.sql >/dev/null
+p -c "alter table videos add column if not exists thumbnail_url text; alter table videos add column if not exists product_url text; alter table videos add column if not exists sample_video_url text; alter table performers add column if not exists fanza_actress_id text" >/dev/null
 p >/dev/null <<'SQL'
 update videos set maker = 'テストメーカー', series = 'テストシリーズ';
 insert into catalog_entities (id, kind, key, maker_key, name, status) values
