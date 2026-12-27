@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 承認済みの対象を catalog_entities に入れる。既定は SQL を表示するだけで、本番には書き込まない。
+# 選定した公開対象を catalog_entities に入れる。既定は SQL を表示するだけで、本番には書き込まない。
 # 使い方: SELECTED=docs/seo/pilot/runs/<基準日>/selected.csv [PUBLISH=1] [APPLY=1 ENV_FILE=docker/env/prd.env] bash scripts/load_catalog/run.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
