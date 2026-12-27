@@ -89,6 +89,18 @@ jobs:
           cat ingestion-status.txt
           state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fanza-ingest-daily.yml" --jq .state)
           test "$state" = active || { echo "::error::FANZA ingestion workflow is not active"; exit 1; }
+      - name: Check popular videos for guests
+        if: always()
+        run: psql -X "$REMOTE_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f scripts/data_quality/check-popular-videos.sql
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -z "$DISCORD_WEBHOOK_URL" ] && exit 0
+          jq -n --arg content "❌ Data quality monitor が失敗しました: $RUN_URL" '{content:$content}' \
+            | curl -fsS -X POST -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
