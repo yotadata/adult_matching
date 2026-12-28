@@ -1,9 +1,9 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
+import CatalogCard from '@/components/CatalogCard';
+import SeriesBrowser from '@/components/SeriesBrowser';
 import VideoListing from '@/components/VideoListing';
-import VideoThumbnail from '@/components/VideoThumbnail';
-import { WorkCardThumb } from '@/components/WorkCard';
 import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage } from '@/lib/catalog';
 import { PAGE_SIZE, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
@@ -137,38 +137,28 @@ export async function CatalogIndex({ kind }: { kind: CatalogKind }) {
   const entries = await getCatalogList(kind);
   // 公開中の対象がないうちは、一覧も出さない
   if (entries.length === 0) notFound();
-  const other = CATALOG[kind === 'maker' ? 'series' : 'maker'];
   return (
     <div className="max-w-5xl mx-auto px-4 py-6">
       <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{label}一覧</h1>
-      <p className="text-sm text-[#8b949e] mb-4">
-        <Link href={other.path} className="underline">{other.label}一覧を見る</Link>
-      </p>
-      <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        {entries.map((e) => (
-          <li key={e.id}>
-            <Link href={`${path}/${e.id}`} prefetch={false} className="group block">
-              {e.cover && (
-                <WorkCardThumb className="rounded-lg">
-                  {/* 名前を下に出すので、画像は読み上げない */}
-                  <VideoThumbnail
-                    source={e.cover.source}
-                    thumbnailUrl={e.cover.thumbnail_url}
-                    imageUrls={e.cover.image_urls}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                </WorkCardThumb>
-              )}
-              <p className="mt-1.5 text-sm text-[#e6edf3] line-clamp-2 group-hover:text-violet-400">{e.name}</p>
-              {e.makerName && <p className="text-xs text-[#8b949e] truncate">{e.makerName}</p>}
-              <p className="text-xs text-[#8b949e]">{e.total.toLocaleString()} 作品</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {kind === 'series' ? (
+        <>
+          <p className="text-sm text-[#8b949e] mb-4">メーカーごとに、収録の多い順で並べています。</p>
+          <SeriesBrowser items={entries} />
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-[#8b949e] mb-4">
+            <Link href={CATALOG.series.path} className="underline">シリーズ一覧を見る</Link>
+          </p>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {entries.map((e) => (
+              <li key={e.id}>
+                <CatalogCard href={`${path}/${e.id}`} name={e.name} total={e.total} cover={e.cover} sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw" />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

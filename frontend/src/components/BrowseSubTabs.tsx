@@ -1,21 +1,22 @@
 import Link from 'next/link';
-import { Sparkles, Compass, User, Tags, Building2, Library } from 'lucide-react';
+import { Sparkles, Compass, User, Tags, Library } from 'lucide-react';
 
 const TABS = [
   { key: 'recommend', href: '/grid', label: 'おすすめ', Icon: Sparkles },
   { key: 'explore', href: '/explore', label: '検索', Icon: Compass },
   { key: 'performers', href: '/performers', label: '女優', Icon: User },
   { key: 'tags', href: '/tags', label: 'ジャンル', Icon: Tags },
-  { key: 'makers', href: '/makers', label: 'メーカー', Icon: Building2 },
   { key: 'series', href: '/series', label: 'シリーズ', Icon: Library },
 ] as const;
 
 // タブを出すのは一覧の画面だけ（詳細ページには出さない）
 export function subTabFor(pathname: string | null) {
+  // メーカー一覧にはタブがないが、他の探し方に移れるように、選択なしで出す
+  if (pathname === '/makers') return 'none' as const;
   return TABS.find((tab) => tab.href === pathname)?.key;
 }
 
-export default function BrowseSubTabs({ active }: { active: (typeof TABS)[number]['key'] }) {
+export default function BrowseSubTabs({ active }: { active: (typeof TABS)[number]['key'] | 'none' }) {
   return (
     <nav aria-label="さがす方法" data-nav-placement="browse_tabs" className="flex h-11 items-center gap-1 overflow-x-auto px-4">
       {TABS.map(({ key, href, label, Icon }) => (

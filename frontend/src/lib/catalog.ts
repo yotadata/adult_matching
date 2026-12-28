@@ -1,3 +1,4 @@
+import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { supabase } from '@/lib/supabase';
 import { PAGE_SIZE, type ListedVideo } from '@/lib/videoListing';
 
@@ -57,27 +58,41 @@ export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<Ca
 }
 
 export type CatalogCover = { source: string; thumbnail_url: string | null; image_urls: string[] | null };
-// makerName はシリーズだけに付ける
-export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null; makerName: string | null };
+// makerKey 以下はシリーズの一覧で使う。makerId はメーカーのページがあるときだけ
+export type CatalogListItem = {
+  id: string; name: string; total: number; cover: CatalogCover | null;
+  makerKey: string; makerId: string | null; makerName: string | null; genres: string[];
+};
+
+// シリーズのジャンルは、収録作品の半分以上に付くタグ（画質や配信形態を除く）
+const genresOf = (tags: Related[], total: number) => tags.filter((t) => t.count * 2 >= total && !SPEC_TAG_NAMES.has(t.name)).map((t) => t.name);
+
+// ブラウザに渡すので、画像の URL は表示に使う分だけにする
+const toCover = (v: CatalogCover): CatalogCover => ({
+  source: v.source, thumbnail_url: v.thumbnail_url,
+  image_urls: v.source === 'FANZA_AMATEUR' ? v.image_urls?.slice(0, 1) ?? null : null,
+});
 
 // 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
 export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
   const SIZE = 1000;
-  const items: (CatalogListItem & { makerKey: string })[] = [];
+  const items: CatalogListItem[] = [];
   for (let from = 0; ; from += SIZE) {
-    const { data, error } = await supabase.from('catalog_entities').select('id, name, maker_key, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at, maker))')
+    const { data, error } = await supabase.from('catalog_entities').select('id, name, maker_key, catalog_stats(video_count, top_tags, videos(source, thumbnail_url, image_urls, delisted_at, maker))')
       .eq('kind', kind).eq('status', 'published').order('id').range(from, from + SIZE - 1);
     if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
     const rows = data as unknown as {
       id: string; name: string; maker_key: string;
-      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null; maker: string | null }) | null } | null;
+      catalog_stats: { video_count: number; top_tags: Related[]; videos: (CatalogCover & { delisted_at: string | null; maker: string | null }) | null } | null;
     }[];
     for (const r of rows) {
       if (!r.catalog_stats) continue;
       // 集計の後に配信終了した作品の画像は出さない
       const video = r.catalog_stats.videos;
-      items.push({ id: r.id, makerKey: r.maker_key, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null,
-        makerName: kind === 'series' ? video?.maker ?? null : null });
+      const total = Number(r.catalog_stats.video_count);
+      items.push({ id: r.id, name: r.name, total, cover: video && !video.delisted_at ? toCover(video) : null,
+        makerKey: r.maker_key, makerId: null, makerName: kind === 'series' ? video?.maker ?? null : null,
+        genres: kind === 'series' ? genresOf(r.catalog_stats.top_tags, total) : [] });
     }
     if (rows.length < SIZE) break;
   }
@@ -87,11 +102,15 @@ export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem
 
 // メーカー名は、メーカーのページの名前にそろえる。ページがなければ代表作、
 // 代表作もまだなければ（公開直後）収録作品のどれか 1 本から取る
-async function addMakerNames(items: (CatalogListItem & { makerKey: string })[]): Promise<void> {
-  const makers = await supabase.from('catalog_entities').select('key, name').eq('kind', 'maker').eq('status', 'published');
+async function addMakerNames(items: CatalogListItem[]): Promise<void> {
+  const makers = await supabase.from('catalog_entities').select('id, key, name').eq('kind', 'maker').eq('status', 'published');
   if (makers.error) throw new Error(`catalog_entities query failed: ${makers.error.message}`);
-  const names = new Map(makers.data.map((m) => [m.key as string, m.name as string]));
-  for (const item of items) item.makerName = names.get(item.makerKey) ?? item.makerName;
+  const byKey = new Map(makers.data.map((m) => [m.key as string, { id: m.id as string, name: m.name as string }]));
+  for (const item of items) {
+    const maker = byKey.get(item.makerKey);
+    item.makerId = maker?.id ?? null;
+    item.makerName = maker?.name ?? item.makerName;
+  }
 
   const missing = items.filter((i) => !i.makerName);
   const SIZE = 100;
