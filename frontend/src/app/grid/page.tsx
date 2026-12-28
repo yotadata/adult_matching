@@ -400,7 +400,7 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <WorkCardThumb>
+            <WorkCardThumb mode="natural">
               <GridImg
                 video={video}
                 className={WORK_CARD_IMAGE}
@@ -480,7 +480,7 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <WorkCardThumb className="group">
+            <WorkCardThumb mode="natural" className="group">
               <GridImg
                 video={video}
                 className={WORK_CARD_IMAGE}

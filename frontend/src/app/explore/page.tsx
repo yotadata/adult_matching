@@ -122,7 +122,7 @@ function VideoCard({ video, likedIds, onLike, lists, onClick, addToListId, added
         className={`block rounded-lg overflow-hidden border transition-colors bg-[#161b22] cursor-pointer ${addedToList ? 'border-green-500/60' : 'border-[#21262d] group-hover:border-violet-500/40'}`}
         onClick={() => onClick(video)}
       >
-        <WorkCardThumb>
+        <WorkCardThumb mode="natural">
           {thumb && (
             <FallbackImg
               primary={thumb}
