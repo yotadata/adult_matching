@@ -11,7 +11,7 @@ const STORAGE_KEY = 'series-filter';
 
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().trim();
 
-// 広い画面で、閉じている行に出す件数（sm は 3、lg 以上は 4。4 件は 804px ないと 2 行になる）
+// 広い画面で、閉じている行に出す件数（sm は 3、lg 以上は 4。4 件は 772px ないと 2 行になる）
 const hiddenClass = (index: number) => (index >= 4 ? 'sm:hidden' : index === 3 ? 'sm:hidden lg:block' : '');
 
 // メーカーごとにまとめる。並びは、シリーズの人気の合計、次に作品数の合計が多い順
@@ -121,8 +121,8 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
             {/* スマホは横に流す。広い画面は 1 行だけ出し、残りはボタンで開く（リンクは HTML に残る） */}
             <ul className="flex gap-3 overflow-x-auto pb-1 sm:flex-wrap">
               {group.items.map((item, index) => (
-                <li key={item.id} className={`w-40 shrink-0 sm:w-48 ${expanded ? '' : hiddenClass(index)}`}>
-                  <CatalogCard href={`/series/${item.id}`} name={item.name} total={item.total} cover={item.cover} sizes="(max-width: 640px) 160px, 192px" />
+                <li key={item.id} className={`w-40 shrink-0 sm:w-[11.5rem] ${expanded ? '' : hiddenClass(index)}`}>
+                  <CatalogCard href={`/series/${item.id}`} name={item.name} total={item.total} cover={item.cover} sizes="(max-width: 640px) 160px, 184px" />
                 </li>
               ))}
             </ul>
