@@ -11,10 +11,12 @@ const TABS = [
 
 // タブを出すのは一覧の画面だけ（詳細ページには出さない）
 export function subTabFor(pathname: string | null) {
+  // メーカー一覧にはタブがないが、他の探し方に移れるように、選択なしで出す
+  if (pathname === '/makers') return 'none' as const;
   return TABS.find((tab) => tab.href === pathname)?.key;
 }
 
-export default function BrowseSubTabs({ active }: { active: (typeof TABS)[number]['key'] }) {
+export default function BrowseSubTabs({ active }: { active: (typeof TABS)[number]['key'] | 'none' }) {
   return (
     <nav aria-label="さがす方法" data-nav-placement="browse_tabs" className="flex h-11 items-center gap-1 overflow-x-auto px-4">
       {TABS.map(({ key, href, label, Icon }) => (

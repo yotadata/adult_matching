@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 . scripts/lib/worktree.sh
 D=scripts/test_related_videos
 NET=catalog-e2e-$WT_ID
-cleanup() { docker rm -f -v catalog-e2e-db-$WT_ID catalog-e2e-rest-$WT_ID catalog-e2e-proxy-$WT_ID catalog-e2e-app-$WT_ID >/dev/null 2>&1 || true; docker network rm $NET >/dev/null 2>&1 || true; docker rmi catalog-e2e-app:$WT_ID >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v catalog-e2e-db-$WT_ID catalog-e2e-rest-$WT_ID catalog-e2e-proxy-$WT_ID catalog-e2e-app-$WT_ID >/dev/null 2>&1 || true; docker network rm $NET >/dev/null 2>&1 || true; docker rmi catalog-e2e-app:$WT_ID catalog-e2e-browser:$WT_ID >/dev/null 2>&1 || true; }
 trap cleanup EXIT; cleanup
 docker network create $NET >/dev/null
 docker run -d --name catalog-e2e-db-$WT_ID --network $NET --network-alias db -e POSTGRES_PASSWORD=test --tmpfs /var/lib/postgresql/data postgres:15-alpine >/dev/null
@@ -32,7 +32,7 @@ SQL
 docker run -d --name catalog-e2e-rest-$WT_ID --network $NET --network-alias rest -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon postgrest/postgrest:v13.0.7 >/dev/null
 docker run -d --name catalog-e2e-proxy-$WT_ID --network $NET --network-alias proxy -v "$PWD/$D/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine >/dev/null
 docker build -q -t catalog-e2e-app:$WT_ID -f $D/app.Dockerfile . >/dev/null
-docker run -d --name catalog-e2e-app-$WT_ID --network $NET catalog-e2e-app:$WT_ID >/dev/null
+docker run -d --name catalog-e2e-app-$WT_ID --network $NET --network-alias app catalog-e2e-app:$WT_ID >/dev/null
 for _ in $(seq 60); do docker exec catalog-e2e-app-$WT_ID curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
 get() { docker exec catalog-e2e-app-$WT_ID curl -s -w '\nHTTP %{http_code}' "http://localhost:3000$1"; }
 fail=0
@@ -80,4 +80,13 @@ grep -qF 'href="/series"' <<<"$home" && echo "ok   トップにシリーズの�
 # 代表作がまだないシリーズにもメーカー名を出す
 p -c "update catalog_stats set cover_video_id = null" >/dev/null
 expect /series 200 "テストメーカー"
+# 絞り込みはブラウザで動くので、実際の画面で確認する。ジャンルのないシリーズを 1 つ足す
+p >/dev/null <<SQL
+insert into catalog_entities (id, kind, key, maker_key, name, status)
+  select 'aaaaaaaa-0000-4000-8000-000000000003', 'series', 'other', maker_key, '別のシリーズ', 'published' from catalog_entities where id = '$S';
+insert into catalog_stats (entity_id, video_count, content_hash) values ('aaaaaaaa-0000-4000-8000-000000000003', 1, 'x');
+insert into catalog_video_order (entity_id, video_id, released_at) values ('aaaaaaaa-0000-4000-8000-000000000003', '$V', now());
+SQL
+docker build -q -t catalog-e2e-browser:$WT_ID -f $D/e2e.Dockerfile . >/dev/null
+docker run --rm --network $NET -v "$PWD/scripts/test_catalog/e2e.mjs:/test/catalog.mjs:ro" catalog-e2e-browser:$WT_ID node catalog.mjs || fail=1
 exit $fail
