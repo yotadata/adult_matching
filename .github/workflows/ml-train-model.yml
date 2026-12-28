@@ -267,4 +267,4 @@ jobs:
               {name:"Actor", value:$actor, inline:true},
               {name:"Commit", value:$commit, inline:true}
             ],timestamp:(now|todate)}]}' \
-          | curl -fsSL -X POST -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
+          | curl -fsSL -X POST -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL" || echo "::warning::Discord への通知に失敗しました"
