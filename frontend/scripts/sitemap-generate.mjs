@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { isIndexable, profileVideoCount } from '../src/lib/indexing.mjs';
 
 export const SITE = 'https://www.seihekilab.com';
 export const BUCKET = 'seo-sitemaps';
@@ -42,7 +43,7 @@ function scan(client, table, fields, filter = q => q) {
 }
 const entry = (path, lastmod) => ({url:SITE+path,lastmod:date(lastmod)});
 const segment = v => encodeURIComponent(v);
-async function collect(client) {
+export async function collect(client) {
   const groups = Object.fromEntries(KEYS.map(k => [k,[]]));
   groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
   for await (const v of scan(client,'videos','id',q=>q.is('delisted_at',null))) groups.videos.push(entry('/videos/'+segment(v.id)));
@@ -57,13 +58,21 @@ async function collect(client) {
   }
   const users = new Set();
   for await (const l of scan(client,'public_lists','id,token,user_id,updated_at',q=>q.eq('is_active',true))) {
-    if (l.token) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
+    // ページが noindex にする条件と同じになるよう、ページと同じ DB 関数で数える
+    if (l.token) {
+      const data = checked(await client.rpc('get_public_list_data',{p_token:l.token}),'get_public_list_data');
+      if (isIndexable(data?.videos?.length ?? 0)) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
+    }
     if (l.user_id) users.add(l.user_id);
   }
   const ids = [...users].sort();
   for (let i=0;i<ids.length;i+=100) {
     const rows = checked(await client.from('profiles').select('username,user_id').in('user_id',ids.slice(i,i+100)).not('username','is',null),'profiles');
-    for (const p of rows) if (p.username) groups.profiles.push(entry('/u/'+segment(p.username)));
+    for (const p of rows) {
+      if (!p.username) continue;
+      const data = checked(await client.rpc('get_user_public_lists',{p_username:p.username}),'get_user_public_lists');
+      if (isIndexable(profileVideoCount(data?.lists ?? []))) groups.profiles.push(entry('/u/'+segment(p.username)));
+    }
   }
   return groups;
 }

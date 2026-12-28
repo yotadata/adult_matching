@@ -15,6 +15,9 @@ if (process.argv.includes('--fallback')) {
   process.exit(0);
 }
 for (const p of PLACEMENTS) assert.ok(html.includes(`data-rec-placement="${p}"`), `SSR ${p}`);
+assert.match(html, /<title>[^<]*の出演AV動画一覧（全[0-9,]+作品・[0-9]{4}(〜[0-9]{4})?年/, 'title に作品数と配信時期');
+assert.match(html, /<meta name="description" content="[^"]*主なジャンルは/, 'description に主なジャンル');
+assert.ok(html.includes('きじゅんじょゆう'), '読み仮名');
 
 const browser = await chromium.launch();
 for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', devices['iPhone 13']]]) {

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { fetchDelistedIds } from '@/lib/delisted';
+import { isIndexable } from '@/lib/indexing.mjs';
 import CopyLinkButton from './CopyLinkButton';
 import ListEditMode from './ListEditMode';
 import ListStats from './ListStats';
@@ -146,7 +147,8 @@ export async function generateMetadata(
       title: ogTitle,
       description,
     },
-    robots: { index: true, follow: true },
+    // 作品が少ないリストは中身が薄いので索引させない
+    robots: { index: isIndexable(data.videos.length), follow: true },
   };
 }
 

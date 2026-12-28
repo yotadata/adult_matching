@@ -2,6 +2,7 @@ import CreateListButton from '@/components/CreateListButton';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { isIndexable, profileVideoCount } from '@/lib/indexing.mjs';
 import SimilarCurators, { type SimilarCurator } from '@/components/SimilarCurators';
 import UserListsClient, { type ListItem } from './UserListsEditMode';
 
@@ -57,7 +58,8 @@ export async function generateMetadata(
       description,
       ...(ogImage ? { images: [ogImage] } : {}),
     },
-    robots: { index: true, follow: true },
+    // 作品が少ないプロフィールは中身が薄いので索引させない
+    robots: { index: isIndexable(profileVideoCount(data.lists)), follow: true },
   };
 }
 

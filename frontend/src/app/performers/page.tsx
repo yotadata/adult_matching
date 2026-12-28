@@ -50,7 +50,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 
   const suffix = `${row ? `（${row}行）` : ''}${page > 1 ? `（${page}ページ目）` : ''}`;
   const title = `AV女優一覧${suffix} | ${SITE_NAME}`;
-  const description = `7,000人以上のAV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`;
+  const description = `AV女優一覧。波多野結衣・葵つかさ・三上悠亜など人気女優の出演作品を${SITE_NAME}でまとめてチェックできます。`;
   // 行とページ送りは固定の区分なので、それぞれを正規の URL にする。検索結果は索引させない
   const url = `${SITE_URL}${q ? '/performers' : listHref({ row, page })}`;
 
@@ -121,7 +121,7 @@ export default async function PerformersPage({ searchParams }: { searchParams: S
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: 'AV女優一覧',
-    description: '7,000人以上のAV女優の出演作品一覧',
+    description: 'AV女優の出演作品一覧',
     url: `${SITE_URL}${q ? '/performers' : listHref({ row: activeRow, page })}`,
   };
 

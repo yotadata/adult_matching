@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cursor,build,publish,urlset,SITE,SHARD } from './sitemap-generate.mjs';
+import { collect,cursor,build,publish,urlset,SITE,SHARD } from './sitemap-generate.mjs';
 const e=(kind,n)=>Array.from({length:n},(_,i)=>({url:SITE+'/'+kind+'/'+i}));
 const groups={static:e('static',1),videos:e('videos',SHARD+1),tags:e('tags',1),performers:e('performers',1),lists:[],profiles:[],makers:[],series:[]};
 test('keyset pagination and terminal page',async()=>{
@@ -32,4 +32,27 @@ test('メーカー・シリーズは公開がなければ空でよく、あれ�
  const snapshot=build({...groups,makers:e('makers',2)},{counts:{makers:0}},'v');
  assert.equal(snapshot.manifest.counts.makers,2);
  assert.ok(snapshot.files.has('makers-001.xml'));
+});
+
+// どの表も空で、公開リストとプロフィールだけがある架空の DB
+function fakeClient(tables, rpc) {
+  const query = rows => { const q = { then: resolve => resolve({ data: rows, error: null }) };
+    for (const m of ['select','order','limit','gt','eq','is','in','not']) q[m] = () => q; return q; };
+  return { from: t => query(tables[t] ?? []), rpc: async (name, args) => rpc(name, args) };
+}
+const tables = {
+  public_lists: [{id:'1',token:'two',user_id:'u1'},{id:'2',token:'three',user_id:'u2'}],
+  profiles: [{user_id:'u1',username:'few'},{user_id:'u2',username:'enough'}],
+};
+
+test('作品が 3 件未満の公開リストとプロフィールは載せない', async () => {
+  const groups = await collect(fakeClient(tables, (name, args) => ({ error: null, data: name === 'get_public_list_data'
+    ? { videos: Array(args.p_token === 'three' ? 3 : 2).fill({}) }
+    : { lists: args.p_username === 'enough' ? [{video_count:1},{video_count:2}] : [{video_count:2}] } })));
+  assert.deepEqual(groups.lists.map(e => e.url), [SITE+'/list/three']);
+  assert.deepEqual(groups.profiles.map(e => e.url), [SITE+'/u/enough']);
+});
+
+test('作品数が取れないときは生成を失敗させる', async () => {
+  await assert.rejects(collect(fakeClient(tables, () => ({ data: null, error: { message: 'timeout' } }))), /get_public_list_data: timeout/);
 });
