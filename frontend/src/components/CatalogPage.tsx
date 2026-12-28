@@ -142,7 +142,7 @@ export async function CatalogIndex({ kind }: { kind: CatalogKind }) {
       <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{label}一覧</h1>
       {kind === 'series' ? (
         <>
-          <p className="text-sm text-[#8b949e] mb-4">メーカーごとに、収録の多い順で並べています。</p>
+          <p className="text-sm text-[#8b949e] mb-4">メーカーごとに、人気のシリーズから並べています。</p>
           <SeriesBrowser items={entries} />
         </>
       ) : (

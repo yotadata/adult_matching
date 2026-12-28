@@ -62,6 +62,7 @@ export type CatalogCover = { source: string; thumbnail_url: string | null; image
 export type CatalogListItem = {
   id: string; name: string; total: number; cover: CatalogCover | null;
   makerKey: string; makerId: string | null; makerName: string | null; genres: string[];
+  popularity: number;
 };
 
 // シリーズのジャンルは、収録作品の半分以上に付くタグ（画質や配信形態を除く）
@@ -92,12 +93,44 @@ export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem
       const total = Number(r.catalog_stats.video_count);
       items.push({ id: r.id, name: r.name, total, cover: video && !video.delisted_at ? toCover(video) : null,
         makerKey: r.maker_key, makerId: null, makerName: kind === 'series' ? video?.maker ?? null : null,
-        genres: kind === 'series' ? genresOf(r.catalog_stats.top_tags, total) : [] });
+        genres: kind === 'series' ? genresOf(r.catalog_stats.top_tags, total) : [], popularity: 0 });
     }
     if (rows.length < SIZE) break;
   }
-  if (kind === 'series') await addMakerNames(items);
-  return items.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
+  if (kind === 'series') await Promise.all([addMakerNames(items), addPopularity(items)]);
+  return items.sort((a, b) => b.popularity - a.popularity || b.total - a.total || a.id.localeCompare(b.id));
+}
+
+// 人気は、収録作品の FANZA ランキングの順位から出す（上位の作品が多いほど大きい）。
+// ランキングに作品がないシリーズは 0 で、作品数の多い順（定番）に並ぶ。
+// サイトのいいねは件数が少ないので使わない
+async function addPopularity(items: CatalogListItem[]): Promise<void> {
+  const ranking = await supabase.from('fanza_rankings').select('video_id, rank');
+  // 順位が取れなくても、作品数の順で一覧は出す
+  if (ranking.error) {
+    console.error(`Failed to load rankings (${ranking.error.code})`);
+    return;
+  }
+  const best = new Map<string, number>();
+  for (const r of ranking.data as { video_id: string | null; rank: number }[]) {
+    if (r.video_id) best.set(r.video_id, Math.min(r.rank, best.get(r.video_id) ?? r.rank));
+  }
+
+  const scores = new Map<string, number>();
+  const ids = [...best.keys()];
+  const SIZE = 100;
+  const chunks = Array.from({ length: Math.ceil(ids.length / SIZE) }, (_, i) => ids.slice(i * SIZE, (i + 1) * SIZE));
+  await Promise.all(chunks.map(async (chunk) => {
+    const { data, error } = await supabase.from('catalog_video_order').select('entity_id, video_id').in('video_id', chunk);
+    if (error) {
+      console.error(`Failed to load ranked works (${error.code})`);
+      return;
+    }
+    for (const r of data as { entity_id: string; video_id: string }[]) {
+      scores.set(r.entity_id, (scores.get(r.entity_id) ?? 0) + Math.max(501 - best.get(r.video_id)!, 1));
+    }
+  }));
+  for (const item of items) item.popularity = scores.get(item.id) ?? 0;
 }
 
 // メーカー名は、メーカーのページの名前にそろえる。ページがなければ代表作、

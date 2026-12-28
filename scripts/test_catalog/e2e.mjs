@@ -19,11 +19,12 @@ const search = page.getByRole('searchbox');
 const genre = page.getByRole('button', { name: 'テストジャンル' });
 
 await page.goto('http://app:3000/series', { waitUntil: 'networkidle' });
-check('絞り込む前は全シリーズ', await only('テストシリーズ', '別のシリーズ'));
+const all = ['テストシリーズ', '別のシリーズ', '大型シリーズ', '追加シリーズ1', '追加シリーズ2', '追加シリーズ3'];
+check('絞り込む前は全シリーズ', await only(...all));
 await search.fill('別の');
 check('名前で検索', await only('別のシリーズ'));
 await search.fill('テストメーカー');
-check('メーカー名で検索', await only('テストシリーズ', '別のシリーズ'));
+check('メーカー名で検索', await only(...all));
 await genre.click();
 check('ジャンルと検索の併用', await only('テストシリーズ'));
 await page.locator('section ul > li a').first().click();
@@ -31,6 +32,23 @@ await page.waitForURL(/\/series\/.+/);
 await page.goBack({ waitUntil: 'networkidle' });
 await genre.and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 5000 }).catch(() => {});
 check('戻ると絞り込みが残る', (await search.inputValue()) === 'テストメーカー' && (await only('テストシリーズ')));
+
+await search.fill('どれにも一致しない');
+check('0 件の表示', (await names()).length === 0 && (await page.getByText('条件に合うシリーズがありません').count()) === 1);
+await page.getByRole('button', { name: '条件を解除' }).click();
+check('条件を解除', (await search.inputValue()) === '' && (await only(...all)));
+check('人気、作品数の順に並ぶ', JSON.stringify((await names()).slice(0, 3)) === JSON.stringify(['別のシリーズ', '大型シリーズ', 'テストシリーズ']));
+
+const wide = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+await wide.route('**/*', (route) => (new URL(route.request().url()).hostname === 'app' && !route.request().url().includes('/_next/image') ? route.continue() : route.abort()));
+await wide.goto('http://app:3000/series', { waitUntil: 'networkidle' });
+const cards = wide.locator('section ul > li');
+const visible = async () => (await cards.evaluateAll((list) => list.filter((el) => el.offsetParent).length));
+check('広い画面は 1 行だけ', (await cards.count()) === 6 && (await visible()) === 4);
+const more = wide.getByRole('button', { name: /残り.*件を表示/ });
+check('残りの件数', (await more.innerText()) === '残り2件を表示');
+await more.click();
+check('残りを開く', (await visible()) === 6);
 
 await page.goto('http://app:3000/makers', { waitUntil: 'networkidle' });
 const tabs = page.getByRole('navigation', { name: 'さがす方法' });

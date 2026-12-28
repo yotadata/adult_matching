@@ -86,6 +86,13 @@ insert into catalog_entities (id, kind, key, maker_key, name, status)
   select 'aaaaaaaa-0000-4000-8000-000000000003', 'series', 'other', maker_key, '別のシリーズ', 'published' from catalog_entities where id = '$S';
 insert into catalog_stats (entity_id, video_count, content_hash) values ('aaaaaaaa-0000-4000-8000-000000000003', 1, 'x');
 insert into catalog_video_order (entity_id, video_id, released_at) values ('aaaaaaaa-0000-4000-8000-000000000003', '$V', now());
+-- 作品数が 1 本でもランキングにある「別のシリーズ」が、作品数だけ多いシリーズより先に並ぶ
+delete from catalog_video_order where entity_id = '$S' and video_id = '$V';
+insert into fanza_rankings (video_id, rank) values ('$V', 1);
+insert into catalog_entities (kind, key, maker_key, name, status)
+  select 'series', n, maker_key, n, 'published' from catalog_entities, unnest(array['大型シリーズ', '追加シリーズ1', '追加シリーズ2', '追加シリーズ3']) n where id = '$S';
+insert into catalog_stats (entity_id, video_count, content_hash)
+  select id, case when name = '大型シリーズ' then 9999 else 2 end, 'x' from catalog_entities where name = '大型シリーズ' or name like '追加シリーズ%';
 SQL
 docker build -q -t catalog-e2e-browser:$WT_ID -f $D/e2e.Dockerfile . >/dev/null
 docker run --rm --network $NET -v "$PWD/scripts/test_catalog/e2e.mjs:/test/catalog.mjs:ro" catalog-e2e-browser:$WT_ID node catalog.mjs || fail=1
