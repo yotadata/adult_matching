@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { supabase } from '@/lib/supabase';
 import { PAGE_SIZE, type ListedVideo } from '@/lib/videoListing';
@@ -74,8 +75,30 @@ const toCover = (v: CatalogCover): CatalogCover => ({
   image_urls: v.source === 'FANZA_AMATEUR' ? v.image_urls?.slice(0, 1) ?? null : null,
 });
 
-// 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
+// 一覧は問い合わせが多く、中身は 1 日に数回しか変わらないので、保存して使い回す。
+// 期限が切れた直後のアクセスには前の値を返し、裏で読み直す。失敗した結果は保存されない
+const CACHE_SECONDS = 3600;
+// デプロイをまたいで保存が残るので、形の違う古い値を読まないように分ける
+const CACHE_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
+const cachedList = unstable_cache(loadCatalogList, ['catalog-list', CACHE_VERSION], { revalidate: CACHE_SECONDS });
+const cachedPopularity = unstable_cache(loadPopularity, ['series-popularity', CACHE_VERSION], { revalidate: CACHE_SECONDS });
+
 export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
+  // 順位が取れなくても、作品数の順で一覧は出す
+  const [items, scores] = await Promise.all([
+    cachedList(kind),
+    kind === 'series' ? cachedPopularity().catch((e: Error): [string, number][] => {
+      console.error(e.message);
+      return [];
+    }) : [],
+  ]);
+  const byId = new Map(scores);
+  return items.map((i) => ({ ...i, popularity: byId.get(i.id) ?? 0 }))
+    .sort((a, b) => b.popularity - a.popularity || b.total - a.total || a.id.localeCompare(b.id));
+}
+
+// 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
+async function loadCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
   const SIZE = 1000;
   const items: CatalogListItem[] = [];
   for (let from = 0; ; from += SIZE) {
@@ -97,22 +120,18 @@ export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem
     }
     if (rows.length < SIZE) break;
   }
-  if (kind === 'series') await Promise.all([addMakerNames(items), addPopularity(items)]);
-  return items.sort((a, b) => b.popularity - a.popularity || b.total - a.total || a.id.localeCompare(b.id));
+  if (kind === 'series') await addMakerNames(items);
+  return items;
 }
 
 // 人気は、収録作品の FANZA ランキングの順位から出す（上位の作品が多いほど大きい）。
 // ランキングに作品がないシリーズは 0 で、作品数の多い順（定番）に並ぶ。
 // サイトのいいねは件数が少ないので使わない
-async function addPopularity(items: CatalogListItem[]): Promise<void> {
+async function loadPopularity(): Promise<[string, number][]> {
   // 1 回で返るのは 1,000 行まで。使う 2 つのランキング（各 500 位）に絞る
   const ranking = await supabase.from('fanza_rankings').select('video_id, rank')
     .in('source', ['fanza_videoa', 'fanza_videoc']).not('video_id', 'is', null);
-  // 順位が取れなくても、作品数の順で一覧は出す
-  if (ranking.error) {
-    console.error(`Failed to load rankings (${ranking.error.code})`);
-    return;
-  }
+  if (ranking.error) throw new Error(`Failed to load rankings (${ranking.error.code})`);
   const best = new Map<string, number>();
   for (const r of ranking.data as { video_id: string | null; rank: number }[]) {
     if (r.video_id) best.set(r.video_id, Math.min(r.rank, best.get(r.video_id) ?? r.rank));
@@ -124,15 +143,12 @@ async function addPopularity(items: CatalogListItem[]): Promise<void> {
   const chunks = Array.from({ length: Math.ceil(ids.length / SIZE) }, (_, i) => ids.slice(i * SIZE, (i + 1) * SIZE));
   await Promise.all(chunks.map(async (chunk) => {
     const { data, error } = await supabase.from('catalog_video_order').select('entity_id, video_id').in('video_id', chunk);
-    if (error) {
-      console.error(`Failed to load ranked works (${error.code})`);
-      return;
-    }
+    if (error) throw new Error(`Failed to load ranked works (${error.code})`);
     for (const r of data as { entity_id: string; video_id: string }[]) {
       scores.set(r.entity_id, (scores.get(r.entity_id) ?? 0) + Math.max(501 - best.get(r.video_id)!, 1));
     }
   }));
-  for (const item of items) item.popularity = scores.get(item.id) ?? 0;
+  return [...scores];
 }
 
 // メーカー名は、メーカーのページの名前にそろえる。ページがなければ代表作、

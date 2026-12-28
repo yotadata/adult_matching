@@ -40,6 +40,12 @@ expect() { # パス、期待する状態、含むはずの文字列
   body="$(get "$1")"; code="${body##*HTTP }"
   if [ "$code" = "$2" ] && { [ -z "${3:-}" ] || grep -qF "$3" <<<"$body"; }; then echo "ok   $1 $2 ${3:-}"; else echo "FAIL $1 $code (期待 $2 ${3:-})"; fail=1; fi
 }
+# 一覧は保存して使い回すので、DB を変えた後は保存を消してから確認する
+fresh() {
+  docker exec catalog-e2e-app-$WT_ID rm -rf /app/.next/cache/fetch-cache
+  docker restart catalog-e2e-app-$WT_ID >/dev/null
+  for _ in $(seq 60); do docker exec catalog-e2e-app-$WT_ID curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
+}
 M=aaaaaaaa-0000-4000-8000-000000000001
 S=aaaaaaaa-0000-4000-8000-000000000002
 V=00000000-0000-4000-8000-000000000001
@@ -55,6 +61,7 @@ expect /makers/not-a-uuid 404
 expect /videos/$V 200 "href=\"/makers/$M\""
 if get /videos/$V | grep -qF "/series/$S"; then echo "FAIL 未公開のシリーズへのリンクがある"; fail=1; else echo "ok   未公開にはリンクしない"; fi
 p -c "update catalog_entities set status = 'published'" >/dev/null
+fresh
 expect /series/$S 200 'テストシリーズの作品一覧'
 expect /series/$S 200 "href=\"/makers/$M\""
 # シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
@@ -62,15 +69,18 @@ expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""
 expect /series/$S 200 "<a href=\"/makers/$M\">テストメーカー</a><span>/</span><span>テストシリーズ</span>"
 p -c "update catalog_entities set status = 'draft' where id = '$M'" >/dev/null
+fresh
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"シリーズ一覧\""
 expect /series/$S 200 "<a href=\"/series\">シリーズ一覧</a><span>/</span><span>テストシリーズ</span>"
 # メーカーのページがあるときは、一覧の見出しからつなぐ
 p -c "update catalog_entities set status = 'published' where id = '$M'" >/dev/null
+fresh
 expect /series 200 "href=\"/makers/$M\">テストメーカー</a></h2>"
 expect /series 200 "シリーズ名・メーカー名で検索"
 # ジャンルの絞り込みには、画質や配信形態のタグを出さない
 p -c "update catalog_stats set top_tags = '[{\"id\":\"1\",\"name\":\"テストジャンル\",\"count\":9999},{\"id\":\"2\",\"name\":\"ハイビジョン\",\"count\":9999}]'" >/dev/null
+fresh
 expect /series 200 ">テストジャンル</button>"
 if get /series | grep -qF ">ハイビジョン</button>"; then echo "FAIL 画質のタグが絞り込みに出る"; fail=1; else echo "ok   画質のタグは出さない"; fi
 # 選ぶ入り口はシリーズだけ
@@ -79,6 +89,9 @@ if grep -qF 'href="/makers"' <<<"$home"; then echo "FAIL トップにメーカ�
 grep -qF 'href="/series"' <<<"$home" && echo "ok   トップにシリーズの入り口" || { echo "FAIL トップにシリーズの入り口がない"; fail=1; }
 # 代表作がまだないシリーズにもメーカー名を出す
 p -c "update catalog_stats set cover_video_id = null" >/dev/null
+# 保存がある間は、DB を変えても前の一覧のまま
+expect /series 200 "cover.jpg"
+fresh
 expect /series 200 "テストメーカー"
 # 絞り込みはブラウザで動くので、実際の画面で確認する。ジャンルのないシリーズを 1 つ足す
 p >/dev/null <<SQL
@@ -98,6 +111,7 @@ insert into catalog_entities (kind, key, maker_key, name, status) values
   ('maker', 'big', '', '別会社', 'published'), ('series', 'bigs', 'big', '別会社のシリーズ', 'published');
 insert into catalog_stats (entity_id, video_count, content_hash) select id, 100000, 'x' from catalog_entities where key in ('big', 'bigs');
 SQL
+fresh
 docker build -q -t catalog-e2e-browser:$WT_ID -f $D/e2e.Dockerfile . >/dev/null
 docker run --rm --network $NET -v "$PWD/scripts/test_catalog/e2e.mjs:/test/catalog.mjs:ro" catalog-e2e-browser:$WT_ID node catalog.mjs || fail=1
 exit $fail
