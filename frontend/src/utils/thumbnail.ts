@@ -35,6 +35,15 @@ function amateurFallback(thumbnailUrl: string): ThumbnailFallback {
 }
 
 /**
+ * MGS のジャケット（pb_e_）は半分ほどがタイトル面なので、サンプル画像1枚目（cap_e_0_）を使う。
+ * サンプルが無い作品は 403 になるため、ジャケットを予備にする。それ以外の URL は null。
+ */
+function mgsSampleFor(url: string): string | null {
+  const match = url.match(/^(https:\/\/image\.mgstage\.com\/images\/.+\/)pb_e_([^/]+\.jpg)$/);
+  return match ? `${match[1]}cap_e_0_${match[2]}` : null;
+}
+
+/**
  * 動画データから表示用サムネイルURLを返す。
  * FANZA_AMATEUR は thumbnail_url が now_printing にリダイレクトされるケースが多いため、
  * image_urls[0] から生成した大サイズ（jp）URLを primary、thumbnail_url 由来の画像を fallback として返す。
@@ -65,6 +74,9 @@ export function resolveThumbnail(params: {
       };
     }
   }
+
+  const mgsSample = thumbnail_url ? mgsSampleFor(thumbnail_url) : null;
+  if (mgsSample) return { primary: mgsSample, fallback: thumbnail_url ?? null };
 
   return { primary: thumbnail_url ?? null, fallback: null };
 }
