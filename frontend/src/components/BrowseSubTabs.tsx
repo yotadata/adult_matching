@@ -1,12 +1,11 @@
 import Link from 'next/link';
-import { Sparkles, Compass, User, Tags, Building2, Library } from 'lucide-react';
+import { Sparkles, Compass, User, Tags, Library } from 'lucide-react';
 
 const TABS = [
   { key: 'recommend', href: '/grid', label: 'おすすめ', Icon: Sparkles },
   { key: 'explore', href: '/explore', label: '検索', Icon: Compass },
   { key: 'performers', href: '/performers', label: '女優', Icon: User },
   { key: 'tags', href: '/tags', label: 'ジャンル', Icon: Tags },
-  { key: 'makers', href: '/makers', label: 'メーカー', Icon: Building2 },
   { key: 'series', href: '/series', label: 'シリーズ', Icon: Library },
 ] as const;
 

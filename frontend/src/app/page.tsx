@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Building2, ChevronRight, Library, Tags, User } from 'lucide-react';
+import { ChevronRight, Library, Tags, User } from 'lucide-react';
 import CreateListButton from '@/components/CreateListButton';
 import FallbackImg from '@/components/FallbackImg';
 import Footer from '@/components/Footer';
@@ -89,11 +89,10 @@ export default async function HomePage() {
         )}
 
         <section className="px-4 pb-12">
-          <div className="mx-auto grid max-w-5xl gap-2 sm:grid-cols-2">
+          <div className="mx-auto grid max-w-5xl gap-2 sm:grid-cols-3">
             {[
               { href: '/performers', Icon: User, title: '女優から探す', body: '名前や50音順でたどれます。' },
               { href: '/tags', Icon: Tags, title: 'ジャンルから探す', body: '気になるジャンルの作品を一覧で。' },
-              { href: '/makers', Icon: Building2, title: 'メーカーから探す', body: 'メーカーごとの作品を新しい順に。' },
               { href: '/series', Icon: Library, title: 'シリーズから探す', body: '気に入ったシリーズの続きをまとめて。' },
             ].map(({ href, Icon, title, body }) => (
               <Link key={href} href={href} data-nav-placement="home_entrance" className="flex items-center gap-4 rounded-2xl border border-[#30363d] bg-[#161b22] p-4 transition-colors hover:border-violet-500/50">

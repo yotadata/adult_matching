@@ -65,6 +65,18 @@ p -c "update catalog_entities set status = 'draft' where id = '$M'" >/dev/null
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"シリーズ一覧\""
 expect /series/$S 200 "<a href=\"/series\">シリーズ一覧</a><span>/</span><span>テストシリーズ</span>"
+# メーカーのページがあるときは、一覧の見出しからつなぐ
+p -c "update catalog_entities set status = 'published' where id = '$M'" >/dev/null
+expect /series 200 "href=\"/makers/$M\">テストメーカー</a></h2>"
+expect /series 200 "シリーズ名・メーカー名で検索"
+# ジャンルの絞り込みには、画質や配信形態のタグを出さない
+p -c "update catalog_stats set top_tags = '[{\"id\":\"1\",\"name\":\"テストジャンル\",\"count\":9999},{\"id\":\"2\",\"name\":\"ハイビジョン\",\"count\":9999}]'" >/dev/null
+expect /series 200 ">テストジャンル</button>"
+if get /series | grep -qF ">ハイビジョン</button>"; then echo "FAIL 画質のタグが絞り込みに出る"; fail=1; else echo "ok   画質のタグは出さない"; fi
+# 選ぶ入り口はシリーズだけ
+home="$(get /)"
+if grep -qF 'href="/makers"' <<<"$home"; then echo "FAIL トップにメーカーの入り口がある"; fail=1; else echo "ok   トップにメーカーの入り口はない"; fi
+grep -qF 'href="/series"' <<<"$home" && echo "ok   トップにシリーズの入り口" || { echo "FAIL トップにシリーズの入り口がない"; fail=1; }
 # 代表作がまだないシリーズにもメーカー名を出す
 p -c "update catalog_stats set cover_video_id = null" >/dev/null
 expect /series 200 "テストメーカー"
