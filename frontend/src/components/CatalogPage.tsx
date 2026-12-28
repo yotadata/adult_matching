@@ -12,8 +12,6 @@ const SITE_NAME = '性癖ラボ';
 
 type DetailProps = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
-const date = (v: string | null) => (v ? new Date(v).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' }) : null);
-
 export async function catalogMetadata(kind: CatalogKind, { params, searchParams }: DetailProps): Promise<Metadata> {
   const { id } = await params;
   const page = parsePage((await searchParams).page);
@@ -88,8 +86,6 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
       ],
     },
   ];
-  const sources = Object.entries(entry.bySource).map(([s, n]) => `${s} ${Number(n).toLocaleString()}`).join('、');
-  const period = [date(entry.firstReleased), date(entry.latestReleased)].filter(Boolean).join(' 〜 ');
 
   return (
     <>
@@ -105,12 +101,9 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
         </nav>
 
         <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{heading(entry.name)}</h1>
-        <p className="text-sm text-[#8b949e]">
+        <p className="text-sm text-[#8b949e] mb-4">
           当サイトの収録 {entry.total.toLocaleString()} 作品
           {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
-        </p>
-        <p className="text-xs text-[#8b949e] mt-1 mb-4">
-          {period && `発売日 ${period} ／ `}情報源 {sources} ／ 更新日 {date(entry.refreshedAt)}
         </p>
 
         <Chips label={kind === 'maker' ? 'シリーズ' : 'メーカー'}

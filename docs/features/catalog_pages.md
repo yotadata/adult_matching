@@ -5,7 +5,7 @@
 | URL | 内容 |
 |---|---|
 | `/makers`、`/series` | 公開中の対象の一覧（収録数の多い順）。公開中がなければ 404 |
-| `/makers/[id]`、`/series/[id]` | 作品一覧（発売日の新しい順 24 件）、収録数、発売期間、情報源、更新日、関連 |
+| `/makers/[id]`、`/series/[id]` | 作品一覧（発売日の新しい順 24 件）、収録数、関連 |
 
 - 公開するのは `catalog_entities.status = 'published'` だけ。未公開と存在しない ID は 404、DB の失敗は 5xx。
 - 2 ページ目以降は `noindex, follow`。`?page=1` は 308、範囲外は 404。
