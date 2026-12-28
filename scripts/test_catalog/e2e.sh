@@ -60,7 +60,12 @@ expect /series/$S 200 "href=\"/makers/$M\""
 # シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""
+expect /series/$S 200 "<a href=\"/makers/$M\">テストメーカー</a><span>/</span><span>テストシリーズ</span>"
 p -c "update catalog_entities set status = 'draft' where id = '$M'" >/dev/null
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"シリーズ一覧\""
+expect /series/$S 200 "<a href=\"/series\">シリーズ一覧</a><span>/</span><span>テストシリーズ</span>"
+# 代表作がまだないシリーズにもメーカー名を出す
+p -c "update catalog_stats set cover_video_id = null" >/dev/null
+expect /series 200 "テストメーカー"
 exit $fail
