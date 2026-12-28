@@ -87,9 +87,10 @@ export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem
   // 順位が取れなくても、作品数の順で一覧は出す
   const [items, scores] = await Promise.all([
     cachedList(kind),
-    kind === 'series' ? cachedPopularity().catch((e: Error): [string, number][] => {
+    kind === 'series' ? cachedPopularity().catch((e: Error & { partial?: [string, number][] }) => {
       console.error(e.message);
-      return [];
+      // 取れた分の順位は表示に使う（保存はしない）
+      return e.partial ?? [];
     }) : [],
   ]);
   const byId = new Map(scores);
@@ -138,16 +139,22 @@ async function loadPopularity(): Promise<[string, number][]> {
   }
 
   const scores = new Map<string, number>();
+  let failure: string | undefined;
   const ids = [...best.keys()];
   const SIZE = 100;
   const chunks = Array.from({ length: Math.ceil(ids.length / SIZE) }, (_, i) => ids.slice(i * SIZE, (i + 1) * SIZE));
   await Promise.all(chunks.map(async (chunk) => {
     const { data, error } = await supabase.from('catalog_video_order').select('entity_id, video_id').in('video_id', chunk);
-    if (error) throw new Error(`Failed to load ranked works (${error.code})`);
+    if (error) {
+      failure = `Failed to load ranked works (${error.code})`;
+      return;
+    }
     for (const r of data as { entity_id: string; video_id: string }[]) {
       scores.set(r.entity_id, (scores.get(r.entity_id) ?? 0) + Math.max(501 - best.get(r.video_id)!, 1));
     }
   }));
+  // 欠けた結果は保存させない
+  if (failure) throw Object.assign(new Error(failure), { partial: [...scores] });
   return [...scores];
 }
 
