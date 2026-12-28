@@ -42,8 +42,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const performer = await getPerformer(id);
   if (!performer || page === null || page > lastPageOf(performer.total)) return { title: { absolute: `女優が見つかりません | ${SITE_NAME}` } };
 
-  // 回遊枠の取得は 1 ページ目だけ。2 ページ目以降と取得に失敗したときは、作品数だけを入れる
-  const discovery = page === 1 && performer.total > 0 ? await getDiscovery(id) : null;
+  // 取得に失敗したときは、作品数だけを入れる
+  const discovery = performer.total > 0 ? await getDiscovery(id) : null;
   const { title, description } = performerMeta({
     name: performer.name,
     siteName: SITE_NAME,
