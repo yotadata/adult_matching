@@ -57,4 +57,10 @@ if get /videos/$V | grep -qF "/series/$S"; then echo "FAIL 未公開のシリー
 p -c "update catalog_entities set status = 'published'" >/dev/null
 expect /series/$S 200 'テストシリーズの作品一覧'
 expect /series/$S 200 "href=\"/makers/$M\""
+# シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
+expect /series 200 "テストメーカー"
+expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""
+p -c "update catalog_entities set status = 'draft' where id = '$M'" >/dev/null
+expect /series 200 "テストメーカー"
+expect /series/$S 200 "\"position\":2,\"name\":\"シリーズ一覧\""
 exit $fail

@@ -66,6 +66,12 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
   // 件数があるのに一覧が空なら不整合。空のページを 200 で返さない
   if (videos.length === 0) throw new Error('catalog listing is inconsistent with its count');
 
+  // シリーズの親はメーカー。メーカーのページがないときは一覧を親にする
+  const maker = kind === 'series' ? relatives[0] : undefined;
+  const parent = maker
+    ? { name: maker.name, path: `${CATALOG.maker.path}/${maker.id}` }
+    : { name: `${label}一覧`, path };
+
   const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
   const jsonLd = [
     {
@@ -81,7 +87,7 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'ホーム', item: SITE_URL },
-        { '@type': 'ListItem', position: 2, name: `${label}一覧`, item: `${SITE_URL}${path}` },
+        { '@type': 'ListItem', position: 2, name: parent.name, item: `${SITE_URL}${parent.path}` },
         { '@type': 'ListItem', position: 3, name: entry.name, item: `${SITE_URL}${basePath}` },
       ],
     },
@@ -95,7 +101,7 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/">ホーム</Link>
           <span>/</span>
-          <Link href={path}>{label}一覧</Link>
+          <Link href={parent.path} prefetch={false}>{parent.name}</Link>
           <span>/</span>
           <span>{entry.name}</span>
         </nav>
@@ -157,6 +163,7 @@ export async function CatalogIndex({ kind }: { kind: CatalogKind }) {
                 </WorkCardThumb>
               )}
               <p className="mt-1.5 text-sm text-[#e6edf3] line-clamp-2 group-hover:text-violet-400">{e.name}</p>
+              {e.makerName && <p className="text-xs text-[#8b949e] truncate">{e.makerName}</p>}
               <p className="text-xs text-[#8b949e]">{e.total.toLocaleString()} 作品</p>
             </Link>
           </li>

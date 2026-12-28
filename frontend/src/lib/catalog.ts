@@ -57,25 +57,28 @@ export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<Ca
 }
 
 export type CatalogCover = { source: string; thumbnail_url: string | null; image_urls: string[] | null };
-export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null };
+// makerName はシリーズだけに付ける
+export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null; makerName: string | null };
 
 // 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
 export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
   const SIZE = 1000;
   const items: CatalogListItem[] = [];
   for (let from = 0; ; from += SIZE) {
-    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at))')
+    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at, maker))')
       .eq('kind', kind).eq('status', 'published').order('id').range(from, from + SIZE - 1);
     if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
     const rows = data as unknown as {
       id: string; name: string;
-      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null }) | null } | null;
+      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null; maker: string | null }) | null } | null;
     }[];
     for (const r of rows) {
       if (!r.catalog_stats) continue;
       // 集計の後に配信終了した作品の画像は出さない
       const video = r.catalog_stats.videos;
-      items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null });
+      items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null,
+        // メーカーのページがないシリーズもあるので、名前は代表作から取る
+        makerName: kind === 'series' ? video?.maker ?? null : null });
     }
     if (rows.length < SIZE) break;
   }
