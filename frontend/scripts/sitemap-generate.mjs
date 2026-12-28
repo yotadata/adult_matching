@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { isIndexable, profileVideoCount } from '../src/lib/indexing.mjs';
 
@@ -148,6 +149,8 @@ async function main() {
   const allowDecrease=(process.env.SITEMAP_ALLOW_DECREASE??'').split(',').map(s=>s.trim()).filter(Boolean);
   const snapshot=build(groups,previous,Date.now()+'-'+randomUUID(),allowDecrease);
   await publish(store,snapshot);
+  // 公開確認が、今回生成した版を検査できるように残す
+  if (process.env.SITEMAP_VERSION_FILE) await writeFile(process.env.SITEMAP_VERSION_FILE,snapshot.manifest.version);
   console.log(JSON.stringify({event:'sitemap_published',...snapshot.manifest,shards:snapshot.manifest.shards.length}));
   try { await prune(store,new Set([snapshot.manifest.version,previous?.version])); } catch(e) { console.warn('Sitemap retention cleanup failed',e.message); }
 }
