@@ -20,7 +20,9 @@ const genre = page.getByRole('button', { name: 'テストジャンル' });
 
 await page.goto('http://app:3000/series', { waitUntil: 'networkidle' });
 const all = ['テストシリーズ', '別のシリーズ', '大型シリーズ', '追加シリーズ1', '追加シリーズ2', '追加シリーズ3'];
-check('絞り込む前は全シリーズ', await only(...all));
+const everything = [...all, '別会社のシリーズ'];
+check('絞り込む前は全シリーズ', await only(...everything));
+check('人気のあるメーカーが先', JSON.stringify(await page.locator('section h2').allInnerTexts()) === JSON.stringify(['テストメーカー', '別会社']));
 await search.fill('別の');
 check('名前で検索', await only('別のシリーズ'));
 await search.fill('テストメーカー');
@@ -36,7 +38,7 @@ check('戻ると絞り込みが残る', (await search.inputValue()) === 'テス�
 await search.fill('どれにも一致しない');
 check('0 件の表示', (await names()).length === 0 && (await page.getByText('条件に合うシリーズがありません').count()) === 1);
 await page.getByRole('button', { name: '条件を解除' }).click();
-check('条件を解除', (await search.inputValue()) === '' && (await only(...all)));
+check('条件を解除', (await search.inputValue()) === '' && (await only(...everything)));
 check('人気、作品数の順に並ぶ', JSON.stringify((await names()).slice(0, 3)) === JSON.stringify(['別のシリーズ', '大型シリーズ', 'テストシリーズ']));
 
 const wide = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -44,11 +46,19 @@ await wide.route('**/*', (route) => (new URL(route.request().url()).hostname ===
 await wide.goto('http://app:3000/series', { waitUntil: 'networkidle' });
 const cards = wide.locator('section ul > li');
 const visible = async () => (await cards.evaluateAll((list) => list.filter((el) => el.offsetParent).length));
-check('広い画面は 1 行だけ', (await cards.count()) === 6 && (await visible()) === 4);
+check('広い画面は 1 行だけ', (await cards.count()) === 7 && (await visible()) === 5);
 const more = wide.getByRole('button', { name: /残り.*件を表示/ });
 check('残りの件数', (await more.innerText()) === '残り2件を表示');
 await more.click();
-check('残りを開く', (await visible()) === 6);
+check('残りを開く', (await visible()) === 7);
+// どの幅でも、閉じた行は 1 行に収まる
+await wide.evaluate(() => sessionStorage.clear());
+for (const width of [640, 768, 835, 1023, 1024]) {
+  await wide.setViewportSize({ width, height: 800 });
+  await wide.reload({ waitUntil: 'networkidle' });
+  const tops = await wide.locator('section').first().locator('ul > li').evaluateAll((l) => l.filter((el) => el.offsetParent).map((el) => el.offsetTop));
+  check(`幅 ${width}px は 1 行`, tops.length >= 3 && new Set(tops).size === 1);
+}
 
 await page.goto('http://app:3000/makers', { waitUntil: 'networkidle' });
 const tabs = page.getByRole('navigation', { name: 'さがす方法' });

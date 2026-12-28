@@ -11,8 +11,8 @@ const STORAGE_KEY = 'series-filter';
 
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().trim();
 
-// 広い画面で、閉じている行に出す件数（sm は 3、md 以上は 4）
-const hiddenClass = (index: number) => (index >= 4 ? 'sm:hidden' : index === 3 ? 'sm:hidden md:block' : '');
+// 広い画面で、閉じている行に出す件数（sm は 3、lg 以上は 4。4 件は 804px ないと 2 行になる）
+const hiddenClass = (index: number) => (index >= 4 ? 'sm:hidden' : index === 3 ? 'sm:hidden lg:block' : '');
 
 // メーカーごとにまとめる。並びは、シリーズの人気の合計、次に作品数の合計が多い順
 function groupByMaker(items: CatalogListItem[]) {
@@ -130,9 +130,9 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
               <button
                 type="button"
                 onClick={() => change({ open: [...open, group.key] })}
-                className={`mt-2 hidden text-sm font-semibold text-violet-300 hover:text-violet-200 sm:block ${count === 4 ? 'md:hidden' : ''}`}
+                className={`mt-2 hidden text-sm font-semibold text-violet-300 hover:text-violet-200 sm:block ${count === 4 ? 'lg:hidden' : ''}`}
               >
-                残り<span className="md:hidden">{count - 3}</span><span className="hidden md:inline">{count - 4}</span>件を表示
+                残り<span className="lg:hidden">{count - 3}</span><span className="hidden lg:inline">{count - 4}</span>件を表示
               </button>
             )}
           </section>

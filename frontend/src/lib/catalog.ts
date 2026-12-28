@@ -105,7 +105,9 @@ export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem
 // ランキングに作品がないシリーズは 0 で、作品数の多い順（定番）に並ぶ。
 // サイトのいいねは件数が少ないので使わない
 async function addPopularity(items: CatalogListItem[]): Promise<void> {
-  const ranking = await supabase.from('fanza_rankings').select('video_id, rank');
+  // 1 回で返るのは 1,000 行まで。使う 2 つのランキング（各 500 位）に絞る
+  const ranking = await supabase.from('fanza_rankings').select('video_id, rank')
+    .in('source', ['fanza_videoa', 'fanza_videoc']).not('video_id', 'is', null);
   // 順位が取れなくても、作品数の順で一覧は出す
   if (ranking.error) {
     console.error(`Failed to load rankings (${ranking.error.code})`);
