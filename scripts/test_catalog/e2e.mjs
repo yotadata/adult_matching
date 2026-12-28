@@ -13,6 +13,11 @@ const check = (label, ok) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
   failed ||= !ok;
 };
+// 画面の操作が固まると、何時間も終わらないことがあった
+setTimeout(() => {
+  console.log('FAIL 5 分たっても終わらないので打ち切る');
+  process.exit(1);
+}, 300_000).unref();
 const names = () => page.locator('section ul > li p:first-of-type').allInnerTexts();
 const only = async (...expected) => JSON.stringify((await names()).sort()) === JSON.stringify(expected.sort());
 const search = page.getByRole('searchbox');
