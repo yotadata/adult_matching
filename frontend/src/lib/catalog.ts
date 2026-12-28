@@ -57,29 +57,56 @@ export async function getCatalogEntry(kind: CatalogKind, id: string): Promise<Ca
 }
 
 export type CatalogCover = { source: string; thumbnail_url: string | null; image_urls: string[] | null };
-export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null };
+// makerName はシリーズだけに付ける
+export type CatalogListItem = { id: string; name: string; total: number; cover: CatalogCover | null; makerName: string | null };
 
 // 1 回の問い合わせで返る行数には上限があるので、分けて全件を読む
 export async function getCatalogList(kind: CatalogKind): Promise<CatalogListItem[]> {
   const SIZE = 1000;
-  const items: CatalogListItem[] = [];
+  const items: (CatalogListItem & { makerKey: string })[] = [];
   for (let from = 0; ; from += SIZE) {
-    const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at))')
+    const { data, error } = await supabase.from('catalog_entities').select('id, name, maker_key, catalog_stats(video_count, videos(source, thumbnail_url, image_urls, delisted_at, maker))')
       .eq('kind', kind).eq('status', 'published').order('id').range(from, from + SIZE - 1);
     if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
     const rows = data as unknown as {
-      id: string; name: string;
-      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null }) | null } | null;
+      id: string; name: string; maker_key: string;
+      catalog_stats: { video_count: number; videos: (CatalogCover & { delisted_at: string | null; maker: string | null }) | null } | null;
     }[];
     for (const r of rows) {
       if (!r.catalog_stats) continue;
       // 集計の後に配信終了した作品の画像は出さない
       const video = r.catalog_stats.videos;
-      items.push({ id: r.id, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null });
+      items.push({ id: r.id, makerKey: r.maker_key, name: r.name, total: Number(r.catalog_stats.video_count), cover: video && !video.delisted_at ? video : null,
+        makerName: kind === 'series' ? video?.maker ?? null : null });
     }
     if (rows.length < SIZE) break;
   }
+  if (kind === 'series') await addMakerNames(items);
   return items.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
+}
+
+// メーカー名は、メーカーのページの名前にそろえる。ページがなければ代表作、
+// 代表作もまだなければ（公開直後）収録作品のどれか 1 本から取る
+async function addMakerNames(items: (CatalogListItem & { makerKey: string })[]): Promise<void> {
+  const makers = await supabase.from('catalog_entities').select('key, name').eq('kind', 'maker').eq('status', 'published');
+  if (makers.error) throw new Error(`catalog_entities query failed: ${makers.error.message}`);
+  const names = new Map(makers.data.map((m) => [m.key as string, m.name as string]));
+  for (const item of items) item.makerName = names.get(item.makerKey) ?? item.makerName;
+
+  const missing = items.filter((i) => !i.makerName);
+  const SIZE = 100;
+  for (let from = 0; from < missing.length; from += SIZE) {
+    const chunk = missing.slice(from, from + SIZE);
+    const order = await supabase.from('catalog_entities').select('id, catalog_video_order(video_id)')
+      .in('id', chunk.map((i) => i.id)).limit(1, { referencedTable: 'catalog_video_order' });
+    if (order.error) throw new Error(`catalog_entities query failed: ${order.error.message}`);
+    const first = new Map((order.data as unknown as { id: string; catalog_video_order: { video_id: string }[] }[])
+      .map((r) => [r.id, r.catalog_video_order[0]?.video_id]));
+    const videos = await supabase.from('videos').select('id, maker').in('id', [...first.values()].filter(Boolean));
+    if (videos.error) throw new Error(`videos query failed: ${videos.error.message}`);
+    const makerOf = new Map(videos.data.map((v) => [v.id as string, v.maker as string | null]));
+    for (const item of chunk) item.makerName = makerOf.get(first.get(item.id) ?? '') ?? null;
+  }
 }
 
 /** シリーズならそのメーカー、メーカーならそのシリーズのうち、公開中のもの */
