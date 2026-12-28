@@ -37,6 +37,13 @@ jobs:
       - name: Run ranking update
         run: INGEST_FANZA_ENV_FILE=docker/env/prd.ci.env bash scripts/ingest_fanza/run.sh
 
+      # 実行記録はコンテナの root が 0600 で作るため、所有者を変えないと保存できない
+      - name: Make run journal readable
+        if: always()
+        run: |
+          [ -d scripts/data_quality/.tmp ] || exit 0
+          sudo chown -R "$(id -u):$(id -g)" scripts/data_quality/.tmp
+
       - name: Retain aggregate run journal
         if: always()
         uses: actions/upload-artifact@v4
