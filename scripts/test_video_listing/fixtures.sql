@@ -4,7 +4,7 @@ grant usage on schema public to anon, authenticated, service_role;
 
 create table videos (id uuid primary key, title text not null, thumbnail_url text, image_urls text[], source text not null default 'FANZA', product_released_at timestamptz);
 create table tags (id uuid primary key, name text not null);
-create table performers (id uuid primary key, name text not null, merged_into uuid);
+create table performers (id uuid primary key, name text not null, merged_into uuid, ruby text);
 create table video_tags (video_id uuid references videos on delete cascade, tag_id uuid references tags on delete cascade, primary key (video_id, tag_id));
 create index on video_tags (tag_id, video_id);
 create table video_performers (video_id uuid references videos on delete cascade, performer_id uuid references performers on delete cascade, primary key (video_id, performer_id));
