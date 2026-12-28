@@ -29,9 +29,15 @@ test('サンプルURLが無ければどの提供元でもプレビューを出�
   }
 });
 
-test('MGS のサムネイルはそのまま使い、欠損は null', () => {
+test('MGS はサンプル1枚目を使い、ジャケットを予備にする。欠損は null', () => {
   const url = 'https://image.mgstage.com/images/a/b/pb_e_c.jpg';
-  assert.deepEqual(resolveThumbnail({ source: 'mgs', thumbnail_url: url }), { primary: url, fallback: null });
+  const sample = 'https://image.mgstage.com/images/a/b/cap_e_0_c.jpg';
+  // source が欠けた応答でも URL の形で判定する
+  for (const source of ['mgs', null]) {
+    assert.deepEqual(resolveThumbnail({ source, thumbnail_url: url }), { primary: sample, fallback: url });
+  }
+  const other = 'https://image.mgstage.com/images/a/b/pf_o1_c.jpg';
+  assert.deepEqual(resolveThumbnail({ source: 'mgs', thumbnail_url: other }), { primary: other, fallback: null });
   assert.deepEqual(resolveThumbnail({ source: 'mgs', thumbnail_url: null }), { primary: null, fallback: null });
 });
 
