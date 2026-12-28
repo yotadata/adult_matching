@@ -12,6 +12,8 @@ assert.ok(html.includes(`<link rel="canonical" href="https://www.seihekilab.com$
 assert.ok(html.includes('application/ld+json'), '構造化データ');
 assert.equal((html.match(/<title>[^<]*<\/title>/)?.[0] ?? '').split('性癖ラボ').length - 1, 1, 'title のサイト名は 1 回');
 assert.ok(html.includes('全編を見る'), 'CTA');
+assert.match(html, /<meta name="description" content="[^"]*発売日: 2026\//, 'description は作品ごとの事実');
+assert.match(html, /"@type":"ListItem","position":3/, 'パンくずの中間の階層');
 if (fallbackOnly) {
   assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');
   console.log('PASS | RPC が失敗しても作品ページは表示できる');

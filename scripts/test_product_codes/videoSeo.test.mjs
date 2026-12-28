@@ -10,6 +10,9 @@ test('短い作品名にだけ出演者かメーカーを足す', () => {
   assert.equal(titleWithContext('架空花子', ['架空花子'], null), '架空花子');
   const long = 'これは十分に長い架空の作品名です';
   assert.equal(titleWithContext(long, ['架空花子'], '架空社'), long);
+  assert.equal(titleWithContext('あ'.repeat(14), ['架空花子'], null), `${'あ'.repeat(14)}（架空花子）`);
+  assert.equal(titleWithContext('あ'.repeat(15), ['架空花子'], null), 'あ'.repeat(15));
+  assert.equal(titleWithContext('架空花子の一日', ['架空花子', '架空桃子'], null), '架空花子の一日（架空桃子）');
 });
 
 const base = { title: '架空の作品', code: null, performers: [], maker: null, releasedAt: null, durationSeconds: null };

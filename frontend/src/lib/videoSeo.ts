@@ -8,8 +8,12 @@ export const hasValue = (value: string | null | undefined): value is string => !
 
 export function titleWithContext(title: string, performers: string[], maker: string | null): string {
   if ([...title].length >= SHORT_TITLE) return title;
-  const context = performers.length > 0 ? performers.slice(0, 2).join('・') : hasValue(maker) ? maker : null;
-  return context && !title.includes(context) ? `${title}（${context}）` : title;
+  // 作品名にすでにある名前は重ねない
+  if (performers.length > 0) {
+    const added = performers.filter(name => !title.includes(name)).slice(0, 2);
+    return added.length > 0 ? `${title}（${added.join('・')}）` : title;
+  }
+  return hasValue(maker) && !title.includes(maker) ? `${title}（${maker}）` : title;
 }
 
 // 長い作品名は検索結果で切れるので、作品ごとに違う事実を先に置く

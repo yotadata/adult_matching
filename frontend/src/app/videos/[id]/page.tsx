@@ -272,7 +272,7 @@ export default async function VideoPage(
           <div className="text-xs text-[#8b949e] space-y-1">
             {video.product_released_at && (
               <div className="flex items-center gap-2">
-                <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP')}</span>
+                <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })}</span>
                 {isUpcomingRelease(video.product_released_at) && (
                   <span className="inline-flex items-center rounded-full bg-amber-100/20 border border-amber-400/40 px-2 py-0.5 text-xs text-amber-400">
                     予約作品
