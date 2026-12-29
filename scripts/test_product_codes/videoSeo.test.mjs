@@ -40,7 +40,7 @@ test('動画がある作品は、出演者名の書き出しで伝える', () =>
     '架空花子の出演作を動画でチェック。メーカー: 架空社。架空の作品',
   );
   assert.equal(videoDescription({ ...base, hasVideo: true, performers: ['a', 'b', 'c', 'd', 'e'] }), 'a、b、c ほか2人の出演作を動画でチェック。架空の作品');
-  assert.equal(videoDescription({ ...base, hasVideo: true }), '動画でチェック。架空の作品');
+  assert.equal(videoDescription({ ...base, hasVideo: true }), '動画をチェック。架空の作品');
   assert.equal(videoDescription({ ...base, hasVideo: false }), '架空の作品');
   assert.equal(withVideoLead('あ'.repeat(200), ['架空花子']).length, 120);
 });

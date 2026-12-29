@@ -50,7 +50,7 @@ function performerList(performers: string[]): string {
 // ページで動画を再生できることを、説明文の書き出しで伝える。
 // 「サンプル」は有料の印象を与えるので使わない
 export function withVideoLead(description: string, performers: string[]): string {
-  const lead = performers.length > 0 ? `${performerList(performers)}の出演作を動画でチェック。` : '動画でチェック。';
+  const lead = performers.length > 0 ? `${performerList(performers)}の出演作を動画でチェック。` : '動画をチェック。';
   return `${lead}${description}`.slice(0, 120);
 }
 
