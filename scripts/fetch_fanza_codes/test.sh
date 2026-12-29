@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 通信なしで単体テストを実行する
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/lib/worktree.sh
+docker run --rm --network none --name "test-fanza-codes-$WT_ID" \
+  -v "$PWD/scripts/fetch_fanza_codes:/app:ro" node:24-alpine node --test /app/fetch.test.mjs

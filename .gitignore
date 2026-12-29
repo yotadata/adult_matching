@@ -6,6 +6,7 @@ scripts/**/.tmp/
 # ML pipeline outputs (dumps, processed datasets, artifacts)
 ml/data/raw/db_dumps/
 ml/data/raw/reviews/
+ml/data/raw/fanza_codes/
 ml/data/processed/
 ml/artifacts/
 __pycache__/
