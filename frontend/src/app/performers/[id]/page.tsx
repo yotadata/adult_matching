@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache, Suspense } from 'react';
 import { PerformerRecirculation, PerformerSummary } from '@/components/PerformerDiscovery';
 import VideoListing from '@/components/VideoListing';
+import PerformerGenreLinks from '@/components/PerformerGenreLinks';
 import { getPerformerDiscovery } from '@/lib/performerDiscovery';
 import { performerMeta, performerNames } from '@/lib/performerMeta';
 import { supabase } from '@/lib/supabase';
@@ -167,6 +168,12 @@ export default async function PerformerPage({ params, searchParams }: Props) {
             現在、掲載している作品はありません。
             <Link href="/performers" className="ml-2 text-violet-400 hover:underline">女優一覧を見る</Link>
           </p>
+        )}
+
+        {page === 1 && total > 0 && (
+          <Suspense fallback={null}>
+            <PerformerGenreLinks performerId={id} />
+          </Suspense>
         )}
 
         {discovery && (

@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import CatalogCard from '@/components/CatalogCard';
+import LinkChips from '@/components/LinkChips';
 import SeriesBrowser from '@/components/SeriesBrowser';
 import VideoListing from '@/components/VideoListing';
 import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage, getSiblingSeries, releasePeriod, type CatalogListItem } from '@/lib/catalog';
@@ -34,20 +35,6 @@ export async function catalogMetadata(kind: CatalogKind, { params, searchParams 
     openGraph: { title, description, url, siteName: SITE_NAME, type: 'website', locale: 'ja_JP' },
     twitter: { card: 'summary', title, description },
   };
-}
-
-function Chips({ label, items }: { label: string; items: { href: string; name: string }[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-[#8b949e]">{label}</span>
-      {items.map((i) => (
-        <Link key={i.href} href={i.href} prefetch={false} className="rounded-full border border-[#30363d] px-3 py-1 text-[#e6edf3] hover:text-violet-400">
-          {i.name}
-        </Link>
-      ))}
-    </div>
-  );
 }
 
 export async function CatalogDetail({ kind, params, searchParams }: DetailProps & { kind: CatalogKind }) {
@@ -120,17 +107,17 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
           {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
         </p>
 
-        <Chips label={kind === 'maker' ? 'シリーズ' : 'メーカー'}
+        <LinkChips label={kind === 'maker' ? 'シリーズ' : 'メーカー'}
           items={relatives.map((r) => ({ href: `${CATALOG[kind === 'maker' ? 'series' : 'maker'].path}/${r.id}`, name: r.name }))} />
-        <Chips label="多い出演者" items={entry.topPerformers.map((p) => ({ href: `/performers/${p.id}`, name: p.name }))} />
-        <Chips label="多いジャンル" items={entry.topTags.map((t) => ({ href: `/tags/${t.id}`, name: t.name }))} />
+        <LinkChips label="多い出演者" items={entry.topPerformers.map((p) => ({ href: `/performers/${p.id}`, name: p.name }))} />
+        <LinkChips label="多いジャンル" items={entry.topTags.map((t) => ({ href: `/tags/${t.id}`, name: t.name }))} />
 
         <div className="mt-4">
           <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
         </div>
 
         <div className="mt-6">
-          <Chips label="同じメーカーのシリーズ" items={siblings.map((s) => ({ href: `${CATALOG.series.path}/${s.id}`, name: s.name }))} />
+          <LinkChips label="同じメーカーのシリーズ" items={siblings.map((s) => ({ href: `${CATALOG.series.path}/${s.id}`, name: s.name }))} />
         </div>
       </div>
     </>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { collect,cursor,build,publish,urlset,SITE,SHARD,QUIZ_TYPE_KEYS } from './sitemap-generate.mjs';
 const e=(kind,n)=>Array.from({length:n},(_,i)=>({url:SITE+'/'+kind+'/'+i}));
-const groups={static:e('static',1),videos:e('videos',SHARD+1),tags:e('tags',1),performers:e('performers',1),lists:[],profiles:[],makers:[],series:[]};
+const groups={static:e('static',1),videos:e('videos',SHARD+1),tags:e('tags',1),performers:e('performers',1),lists:[],profiles:[],makers:[],series:[],combos:[]};
 test('keyset pagination and terminal page',async()=>{
  const rows=[];for await(const r of cursor(async(a)=>a===undefined?[{id:'a'},{id:'b'}]:[{id:'c'}],2)) rows.push(r.id);
  assert.deepEqual(rows,['a','b','c']);
