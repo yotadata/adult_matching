@@ -18,13 +18,14 @@ create role anon; create role authenticated; create role service_role bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 create table public.videos (id uuid primary key default gen_random_uuid(), source text not null, external_id text not null,
-  maker_code text, delisted_at timestamptz, product_released_at timestamptz);
+  maker_code text, delisted_at timestamptz, product_released_at timestamptz, created_at timestamptz default now());
 create table public.tags (id uuid primary key default gen_random_uuid(), name text not null);
 create table public.video_tags (video_id uuid references public.videos(id) on delete cascade, tag_id uuid references public.tags(id), primary key (video_id, tag_id));
 grant select on public.videos, public.tags, public.video_tags to service_role;
 SQL
 q < supabase/migrations/20261231230000_add_video_identifiers.sql
 q < supabase/migrations/20261231240000_add_identifier_fetch.sql
+q < supabase/migrations/20261231250000_speed_up_identifier_fetch.sql
 q <<'SQL'
 insert into public.videos (source, external_id, maker_code, delisted_at, product_released_at) values
  ('FANZA', 'old001', 'old001', null, '2020-01-01'), ('FANZA', 'new001', 'new001', null, '2026-01-01'),
@@ -38,6 +39,7 @@ insert into public.video_identifier_checks (video_id, status, attempts, checked_
     ('soon001', 'no_field', 1, interval '8 days'), ('wait001', 'error', 1, interval '1 day'),
     ('thrice001', 'error', 3, interval '8 days'), ('nofield001', 'no_field', 1, interval '8 days')
   ) x(external_id, status, attempts, age) using (external_id);
+insert into public.videos (source, external_id, delisted_at, created_at) values ('FANZA', 'longago001', now(), now() - interval '30 days');
 insert into public.tags (name) values ('VR');
 insert into public.video_tags select v.id, t.id from public.videos v, public.tags t where v.external_id = 'vr001';
 insert into public.video_identifier_checks (video_id, status, attempts, checked_at)
@@ -57,3 +59,4 @@ eq "$(q -c "select value, source from video_identifiers where id_type='retailer'
 q -c "insert into public.videos (source, external_id) select 'FANZA', 'fill' || g from generate_series(1, 1000) g;
   insert into public.video_identifier_checks (video_id, status) select id, 'ok' from public.videos where external_id like 'fill%'"
 eq "$(q -c 'select count(*) from fanza_code_fetch_targets(1000)')" 0 "1 日の合計は 1,000 件まで"
+eq "$(q -c "select count(*) from video_identifiers i join videos v on v.id = i.video_id where v.external_id = 'longago001'")" 0 "14 日より前に取り込んだ作品は足さない"
