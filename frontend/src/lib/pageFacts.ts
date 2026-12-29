@@ -81,12 +81,16 @@ export async function getVideoFacts(client: SupabaseClient, context: VideoFactsC
     const base = () => client.from(table).select('video_id', { count: 'exact', head: true }).eq(column, id);
     const at = context.releasedAt && new Date(context.releasedAt).toISOString();
     try {
-      const [all, upTo] = await Promise.all([
+      const [all, older, sameDate, undated] = await Promise.all([
         base().abortSignal(signal),
-        at ? base().or(`released_at.lt.${at},and(released_at.eq.${at},video_id.lte.${context.videoId})`).abortSignal(signal) : null,
+        at ? base().lt('released_at', at).abortSignal(signal) : null,
+        at ? base().eq('released_at', at).abortSignal(signal) : null,
+        at ? base().eq('released_at', '-infinity').abortSignal(signal) : null,
       ]);
       if (all.error || !all.count) return null;
-      return { total: all.count, position: upTo && !upTo.error && upTo.count ? upTo.count : null };
+      // 発売日のない作品や、同じ日の作品があると順番が決まらないので、何本目かは出さない
+      const ordered = older && !older.error && sameDate?.count === 1 && !undated?.error && undated?.count === 0;
+      return { total: all.count, position: ordered ? (older.count ?? 0) + 1 : null };
     } catch {
       return null;
     }

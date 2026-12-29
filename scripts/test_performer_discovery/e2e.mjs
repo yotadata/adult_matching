@@ -35,6 +35,10 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   await page.goto(APP + BASE);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横スクロールが出ない');
 
+  // 後から差し込む区分は、差し込み中の一瞬だけ DOM に 2 つ見えることがある。落ち着いてから 1 つだけかを確かめる
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1000);
+  for (const p of PLACEMENTS) assert.equal(await page.locator(`[data-rec-placement="${p}"]`).count(), 1, `1 つだけ ${p}`);
   for (const p of PLACEMENTS) {
     await page.locator(`[data-rec-placement="${p}"]`).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);

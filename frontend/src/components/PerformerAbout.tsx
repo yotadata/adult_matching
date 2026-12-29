@@ -9,7 +9,7 @@ const FEW_WORKS = 4;
 
 async function getWorks(ids: string[]): Promise<Work[]> {
   const { data, error } = await supabase.from('videos')
-    .select('id, title, maker, series, duration_seconds, product_released_at').in('id', ids);
+    .select('id, title, maker, series, duration_seconds, product_released_at').in('id', ids).abortSignal(AbortSignal.timeout(2500));
   if (error) {
     console.error(`Failed to load works (${error.code})`);
     return [];

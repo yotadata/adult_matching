@@ -63,7 +63,9 @@ export async function getTagPerformers(tagId: string, excludeId?: string): Promi
   const { data, error } = await (excludeId ? query.neq('performer_id', excludeId) : query)
     .order('video_count', { ascending: false })
     .order('performer_id')
-    .limit(10);
+    .limit(10)
+    // 一覧と一緒に待つので、返らないときは出さない
+    .abortSignal(AbortSignal.timeout(2500));
   if (error) {
     console.error(`Failed to load tag performers (${error.code})`);
     return [];

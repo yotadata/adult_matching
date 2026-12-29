@@ -46,4 +46,8 @@ create table catalog_stats (entity_id uuid primary key references catalog_entiti
 insert into catalog_stats values ('00000000-0000-4000-9000-000000000001', 1234);
 update videos set duration_seconds = 7200 where id = vid(1);
 
+-- 同じ日の作品がある並びでは「何本目」を出さないことの確認用
+insert into performer_video_order select p.id, vid(61), v.product_released_at
+  from performers p, videos v where p.name = 'Q2' and v.id = vid(60);
+
 grant select on all tables in schema public to anon;

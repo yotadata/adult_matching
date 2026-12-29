@@ -148,11 +148,12 @@ export default async function TagPage({ params, searchParams }: Props) {
 
         {performers.length > 0 && (
           <section className="mb-6">
+            {/* 元の表は、そのジャンルが出演作の 8 割以上を占める女優を含まない。多い順とは書かない */}
             <p className="mb-3 text-sm leading-relaxed text-[#8b949e]">
               当サイトに収録している「{tag.name}」の作品は{total.toLocaleString()}本です。
-              このジャンルの出演作が多い女優は、{performers.slice(0, 3).map((p) => `${p.name}（${p.count.toLocaleString()}本）`).join('、')}などです。
+              このジャンルの作品がある女優には、{performers.slice(0, 3).map((p) => p.name).join('、')}などがいます。
             </p>
-            <LinkChips label={`「${tag.name}」の作品が多い女優`} items={performers.map((p) => ({ href: performerTagPath(p.id, id), name: p.name }))} />
+            <LinkChips label={`「${tag.name}」の作品がある女優`} items={performers.map((p) => ({ href: performerTagPath(p.id, id), name: p.name }))} />
           </section>
         )}
 

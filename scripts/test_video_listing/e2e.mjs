@@ -84,9 +84,9 @@ assert.match(few, /当サイトに収録している少数の女優の出演作�
 assert.match(few, /2025年4月発売、収録60分、メーカー: テストメーカー/);
 assert.doesNotMatch(await body(PERFORMER), /収録60分/);
 // ジャンルは 1 ページ目にだけ、出演作が多い女優を出す
-assert.match(await body(TAG), /このジャンルの出演作が多い女優は、テスト女優（30本）などです。/);
+assert.match(await body(TAG), /このジャンルの作品がある女優には、テスト女優などがいます。/);
 assert.equal(await page.locator(`a[href="${PERFORMER}/tags/10000000-0000-4000-8000-000000000001"]`).count(), 1);
-assert.doesNotMatch(await body(`${TAG}?page=2`), /このジャンルの出演作が多い女優/);
+assert.doesNotMatch(await body(`${TAG}?page=2`), /このジャンルの作品がある女優/);
 
 // ジャンル一覧とサイトマップ用の問い合わせは、作品があるジャンルだけ
 await open('/tags');

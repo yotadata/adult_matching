@@ -54,6 +54,10 @@ for (const fact of ['P1が出演する作品で、2026年1月2日に発売され
 }
 
 const shared = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000060')).text();
+const about = shared.replaceAll('<!-- -->', '');
+assert.ok(about.includes('当サイトにはQ1の出演作が2本あります。この作品は発売日の古い順で1本目です。'), '順番が決まるときは何本目かを出す');
+assert.ok(about.includes('当サイトにはQ2の出演作が2本あります。'), '同じ日の作品があるときは本数だけ');
+assert.ok(!about.includes('Q2の出演作が2本あります。この作品は'), '同じ日の作品があるときは順番を出さない');
 const pick = (p) => shared.match(new RegExp(`<section aria-labelledby="${p}".*?</section>`, 's'))?.[0] ?? '';
 assert.ok(pick('related_performer').includes('同じ出演者の作品'), '出演者が複数の見出し');
 for (const name of ['Q1', 'Q2']) assert.ok(pick('related_performer').includes(`${name}の作品をもっと見る`), `${name} へのリンク`);
