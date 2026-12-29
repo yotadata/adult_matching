@@ -23,6 +23,9 @@ type Input = {
   genres?: string[];
 };
 
+// 少ない件数は検索結果で見劣りするので、title にはこの数から入れる
+const MIN_COUNT_IN_TITLE = 10;
+
 const yearMonth = (value: string) => {
   const parts = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'numeric', timeZone: 'Asia/Tokyo' })
     .formatToParts(new Date(value));
@@ -36,7 +39,7 @@ export function performerMeta({ name, siteName, page, total, firstReleasedAt, la
   const count = total > 0 ? `全${total.toLocaleString('ja-JP')}作品` : null;
   const period = firstReleasedAt && latestReleasedAt ? [yearMonth(firstReleasedAt), yearMonth(latestReleasedAt)] : null;
   const summary = [
-    count,
+    total >= MIN_COUNT_IN_TITLE && count,
     period && range(period[0].year, period[1].year, '年'),
     ...genres.slice(0, 2),
   ].filter(Boolean).join('・');

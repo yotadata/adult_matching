@@ -161,23 +161,6 @@ export default async function VideoPage(
     sampleVideoUrl: video.sample_video_url,
   });
 
-  // Product は offers / review / aggregateRating のいずれかが必須。
-  // レビュー情報は持っていないため、価格がない作品と配信終了作品では Product 自体を出さない。
-  const productJsonLd = !delisted && video.price != null ? {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: video.title,
-    description: video.description ?? undefined,
-    image: video.thumbnail_url ?? undefined,
-    url: canonicalUrl,
-    offers: {
-      '@type': 'Offer',
-      price: video.price,
-      priceCurrency: 'JPY',
-      url: affiliateUrl ?? canonicalUrl,
-    },
-  } : null;
-
   const videoJsonLd = videoObjectJsonLd({
     title: video.title,
     description: video.description,
@@ -189,7 +172,6 @@ export default async function VideoPage(
 
   const jsonLd = [
     ...(videoJsonLd ? [videoJsonLd] : []),
-    ...(productJsonLd ? [productJsonLd] : []),
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -302,8 +284,9 @@ export default async function VideoPage(
                 )}
               </div>
             )}
+            {/* 価格は有料の印象を与えるので、検索結果の説明文に使わせない。画面には出す */}
             {meta.map(([label, value]) => (
-              <div key={label}>
+              <div key={label} data-nosnippet={label === '価格' ? '' : undefined}>
                 {label}: {metaLinks[label] ? <Link href={metaLinks[label]} prefetch={false} className="underline hover:text-violet-400">{value}</Link> : value}
               </div>
             ))}
