@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breadcrumbParent, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '../../frontend/src/lib/videoSeo.ts';
+import { breadcrumbParent, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLead } from '../../frontend/src/lib/videoSeo.ts';
 
 test('短い作品名にだけ出演者かメーカーを足す', () => {
   assert.equal(titleWithContext('うに', ['架空花子'], '架空社'), 'うに（架空花子）');
@@ -34,10 +34,15 @@ test('パンくずは出演者が 1 人ならその人、そうでなければ�
   assert.equal(breadcrumbParent([], undefined), null);
 });
 
-test('動画がある作品は、説明文の先頭で伝える', () => {
-  assert.equal(videoDescription({ ...base, hasVideo: true }), '動画あり。架空の作品');
+test('動画がある作品は、出演者名の書き出しで伝える', () => {
+  assert.equal(
+    videoDescription({ ...base, hasVideo: true, performers: ['架空花子'], maker: '架空社' }),
+    '架空花子の出演作を動画でチェック。メーカー: 架空社。架空の作品',
+  );
+  assert.equal(videoDescription({ ...base, hasVideo: true, performers: ['a', 'b', 'c', 'd', 'e'] }), 'a、b、c ほか2人の出演作を動画でチェック。架空の作品');
+  assert.equal(videoDescription({ ...base, hasVideo: true }), '動画でチェック。架空の作品');
   assert.equal(videoDescription({ ...base, hasVideo: false }), '架空の作品');
-  assert.equal(withVideoLabel('あ'.repeat(200), true).length, 120);
+  assert.equal(withVideoLead('あ'.repeat(200), ['架空花子']).length, 120);
 });
 
 test('動画の構造化データは、必須項目がそろうときだけ出す', () => {

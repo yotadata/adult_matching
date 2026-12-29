@@ -11,7 +11,7 @@ import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
 import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
-import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '@/lib/videoSeo';
+import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLead } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -96,7 +96,9 @@ export async function generateMetadata(
   const title = `${titleWithCode(titleWithContext(video.title, performers, video.maker), code)} | ${SITE_NAME}`;
   const hasVideo = previewForSearch(video) !== null;
   const description = video.description
-    ? withVideoLabel(`${code ? `品番: ${code}。` : ''}${video.description}`, hasVideo)
+    ? (hasVideo
+      ? withVideoLead(`${code ? `品番: ${code}。` : ''}${video.description}`, performers)
+      : `${code ? `品番: ${code}。` : ''}${video.description}`.slice(0, 120))
     : videoDescription({
       hasVideo,
       title: video.title,
