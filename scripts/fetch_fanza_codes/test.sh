@@ -69,3 +69,19 @@ q -c "insert into public.videos (source, external_id) select 'FANZA', 'fill' || 
   insert into public.video_identifier_checks (video_id, status) select id, 'ok' from public.videos where external_id like 'fill%'"
 eq "$(q -c 'select count(*) from fanza_code_fetch_targets(1000)')" 0 "1 日の合計は 1,000 件まで"
 eq "$(q -c "select count(*) from video_identifiers i join videos v on v.id = i.video_id where v.external_id = 'longago001'")" 0 "14 日より前に取り込んだ作品は足さない"
+# 本物の 2 関数に制限時間があること
+eq "$(q -c "select count(*) from pg_proc where proname in ('fanza_code_fetch_targets','add_delivery_identifiers') and 'statement_timeout=120s' = any(proconfig)")" 2 "2 つの関数に制限時間がある"
+# 件数がそろった所で止まる計画（索引をたどり、並べ替えがない）
+plan="$(q <<'SQL' 2>&1
+delete from public.video_identifier_checks;
+insert into public.videos (source, external_id, product_released_at) select 'FANZA', 'plan' || g, now() - g * interval '1 hour' from generate_series(1, 20000) g;
+analyze;
+load 'auto_explain';
+set auto_explain.log_min_duration = 0;
+set auto_explain.log_nested_statements = on;
+set auto_explain.log_level = notice;
+select count(*) from public.fanza_code_fetch_targets(5);
+SQL
+)"
+eq "$(grep -c 'Index Scan using videos_fanza_code_targets_idx' <<<"$plan")" 1 "発売日の索引をたどる"
+eq "$(grep -c 'Sort' <<<"$plan")" 0 "全件を並べ替えない"
