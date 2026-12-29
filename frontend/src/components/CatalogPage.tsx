@@ -4,7 +4,8 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import CatalogCard from '@/components/CatalogCard';
 import SeriesBrowser from '@/components/SeriesBrowser';
 import VideoListing from '@/components/VideoListing';
-import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage, getSiblingSeries, releasePeriod } from '@/lib/catalog';
+import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage, getSiblingSeries, releasePeriod, type CatalogListItem } from '@/lib/catalog';
+import { groupByMaker, paginateGroups } from '@/lib/seriesGroups';
 import { PAGE_SIZE, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -136,25 +137,36 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
   );
 }
 
-export function catalogIndexMetadata(kind: CatalogKind): Metadata {
-  const { path, label } = CATALOG[kind];
-  const title = `${label}一覧 | ${SITE_NAME}`;
-  const description = `${SITE_NAME}に収録している作品の${label}一覧です。`;
-  return { title: { absolute: title }, description, alternates: { canonical: `${SITE_URL}${path}` } };
+const GENRE_LIMIT = 16;
+
+// 該当するシリーズが多い順のジャンル
+function topGenres(entries: CatalogListItem[]): string[] {
+  const counts = new Map<string, number>();
+  for (const entry of entries) for (const g of entry.genres) counts.set(g, (counts.get(g) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, GENRE_LIMIT).map(([g]) => g);
 }
 
-export async function CatalogIndex({ kind }: { kind: CatalogKind }) {
+export function catalogIndexMetadata(kind: CatalogKind, page = 1): Metadata {
+  const { path, label } = CATALOG[kind];
+  const title = `${label}一覧${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
+  const description = `${SITE_NAME}に収録している作品の${label}一覧です。`;
+  return { title: { absolute: title }, description, alternates: { canonical: `${SITE_URL}${pageHref(path, page)}` } };
+}
+
+export async function CatalogIndex({ kind, page = 1 }: { kind: CatalogKind; page?: number }) {
   const { path, label } = CATALOG[kind];
   const entries = await getCatalogList(kind);
   // 公開中の対象がないうちは、一覧も出さない
   if (entries.length === 0) notFound();
+  const pages = kind === 'series' ? paginateGroups(groupByMaker(entries)) : [];
+  if (kind === 'series' && page > pages.length) notFound();
   return (
     <div className="max-w-5xl mx-auto px-4 py-6">
       <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{label}一覧</h1>
       {kind === 'series' ? (
         <>
           <p className="text-sm text-[#8b949e] mb-4">メーカーごとに、人気のシリーズから並べています。</p>
-          <SeriesBrowser items={entries} />
+          <SeriesBrowser items={pages[page - 1].flatMap((g) => g.items)} genres={topGenres(entries)} page={page} lastPage={pages.length} />
         </>
       ) : (
         <>
