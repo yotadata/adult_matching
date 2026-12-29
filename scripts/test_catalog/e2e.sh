@@ -19,6 +19,7 @@ p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
 p < supabase/migrations/20261231150000_auto_publish_catalog.sql >/dev/null
 p -c "create table if not exists fanza_rankings (source text not null default 'fanza_videoa', video_id uuid, rank int); grant select on fanza_rankings to anon" >/dev/null
 p < supabase/migrations/20261231190000_add_catalog_cover.sql >/dev/null
+p < supabase/migrations/20261231290000_lower_catalog_threshold.sql >/dev/null
 p -c "alter table videos add column if not exists thumbnail_url text; alter table videos add column if not exists product_url text; alter table videos add column if not exists sample_video_url text; alter table performers add column if not exists fanza_actress_id text" >/dev/null
 p >/dev/null <<'SQL'
 update videos set maker = 'テストメーカー', series = 'テストシリーズ';
@@ -64,6 +65,17 @@ p -c "update catalog_entities set status = 'published'" >/dev/null
 fresh
 expect /series/$S 200 'テストシリーズの作品一覧'
 expect /series/$S 200 "href=\"/makers/$M\""
+# 発売の期間を出す。同じメーカーのシリーズがほかになければ、その枠は出さない
+expect /series/$S 200 '発売）'
+if get /series/$S | grep -qF '同じメーカーのシリーズ'; then echo "FAIL ほかにないのに枠が出る"; fail=1; else echo "ok   ほかになければ枠を出さない"; fi
+p >/dev/null <<SQL
+insert into catalog_entities (id, kind, key, maker_key, name, status)
+  select 'aaaaaaaa-0000-4000-8000-000000000004', 'series', 'sibling', maker_key, '姉妹シリーズ', 'published' from catalog_entities where id = '$S';
+insert into catalog_stats (entity_id, video_count, content_hash) values ('aaaaaaaa-0000-4000-8000-000000000004', 1, 'x');
+SQL
+expect /series/$S 200 '同じメーカーのシリーズ'
+expect /series/$S 200 'href="/series/aaaaaaaa-0000-4000-8000-000000000004"'
+p -c "delete from catalog_entities where id = 'aaaaaaaa-0000-4000-8000-000000000004'" >/dev/null
 # シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""
