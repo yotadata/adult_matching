@@ -57,6 +57,11 @@ test('作品が 3 件未満の公開リストとプロフィールは載せな�
 test('作品数が取れないときは生成を失敗させる', async () => {
   await assert.rejects(collect(fakeClient(tables, () => ({ data: null, error: { message: 'timeout' } }))), /get_public_list_data: timeout/);
 });
+test('女優×ジャンルは索引の表の行から載せる', async () => {
+  const groups = await collect(fakeClient({ performer_tag_index: [{ id: '1', performer_id: 'p', tag_id: 't', content_updated_at: '2026-12-29T00:00:00Z' }] }));
+  assert.deepEqual(groups.combos.map(e => e.url), [SITE + '/performers/p/tags/t']);
+  assert.ok(groups.combos[0].lastmod.startsWith('2026-12-29'));
+});
 test('quiz result pages match the quiz types',()=>{
  const source=readFileSync(new URL('../src/app/quiz/data.ts',import.meta.url),'utf8');
  const union=source.match(/export type QuizTypeKey =([^;]+);/)[1];

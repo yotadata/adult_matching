@@ -27,6 +27,8 @@
 
 - ページと女優ページのリンクは、表示のたびに `get_performer_tag_page` と `get_performer_genres` で集計する。
 - 検索に出す組み合わせは `performer_tag_index` に保存し、毎日 JST 4:55 に `refresh_performer_tag_index()` で作り直す。サイトマップ（`combos-*.xml`）と「作品が多い女優」に使う。
+- サイトマップの生成は、表の作り直しより後（UTC 20:27）に動かす。日中の変化（配信終了の反映など）は翌日の生成まで反映されず、その間は `noindex` のページがサイトマップに残ることがある。
+- 8 割の条件の分母は、VR を除いた作品数。女優ページの「全 N 作品」とは一致しないことがある。
 - 本番へ反映した直後は表が空なので、`refresh_performer_tag_index()` を 1 回実行する。
 
 ## 確認

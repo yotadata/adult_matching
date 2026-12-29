@@ -13,7 +13,7 @@ docker run -d --name pt-db-$WT_ID --network "$NET" --network-alias db -e POSTGRE
 until docker exec pt-db-$WT_ID pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 p() { docker exec -i pt-db-$WT_ID psql -q -X -U postgres -v ON_ERROR_STOP=1 "$@" >/dev/null; }
 for f in $L/fixtures.sql $D/fixtures.sql supabase/migrations/20261225140000_add_video_listing_order.sql \
-  supabase/migrations/20261231120000_add_catalog_entities.sql supabase/migrations/20261231300000_add_performer_tag_pages.sql \
+  supabase/migrations/20261231120000_add_catalog_entities.sql supabase/migrations/20261231310000_add_performer_tag_pages.sql \
   $D/data.sql $D/assert.sql; do
   p < "$f"
 done
@@ -48,6 +48,7 @@ expect $FIVE 200 'href="/series/aaaaaaaa-0000-4000-8000-000000000002"'
 expect $FIVE 200 'href="/performers/20000000-0000-4000-8000-000000000004"'
 expect $FIVE 200 'href="/performers/20000000-0000-4000-8000-000000000005/tags/10000000-0000-4000-8000-000000000014"'
 expect $FOUR 200 "$NOINDEX"
+expect ${B}15 200 "$NOINDEX"
 expect $MANY 200 "$NOINDEX"
 expect "$MANY?page=2" 200 "$NOINDEX"
 expect "$MANY?page=1" 308

@@ -5,7 +5,12 @@ begin if ok is not true then raise exception 'FAIL %', label; end if; end $$;
 set role anon;
 select check_that('VR と画質のタグは出さない',
   (select array_agg(name order by name collate "C") from get_performer_genres(:'p'))
-  = (select array_agg(n order by n collate "C") from unnest(array['多いタグ', '少ないタグ', 'ほぼ全部', '四本', '五本']) n));
+  = (select array_agg(n order by n collate "C") from unnest(array['多いタグ', '少ないタグ', 'ほぼ全部', '四本', '五本', '一本']) n));
+select check_that('1 本でもページは作る', (select (r->>'total')::int = 1 and jsonb_array_length(r->'video_ids') = 1 and not (r->>'indexable')::boolean
+  from get_performer_tag_page(:'p', '10000000-0000-4000-8000-000000000015', 0, 24) r));
+select check_that('境界: 5 本は出し 4 本は出さない。ちょうど 8 割は出さない',
+  performer_tag_indexable(5, 100) and not performer_tag_indexable(4, 100)
+  and performer_tag_indexable(79, 100) and not performer_tag_indexable(8, 10));
 -- 対象 29 本。多いタグは 29 本（10 割）、ほぼ全部は 25 本（86%）、五本は 5 本、四本は 4 本
 select check_that('検索に出すのは 5 本以上かつ 8 割未満',
   (select array_agg(name) from get_performer_genres(:'p') where indexable) = array['五本']);

@@ -2,7 +2,8 @@ name: "[SEO] Refresh Sitemap"
 
 on:
   schedule:
-    - cron: '17 19 * * *'
+    # 公開の表の作り直し（19:40 と 19:55 UTC の pg_cron）が終わってから生成する
+    - cron: '27 20 * * *'
   workflow_dispatch:
     inputs:
       allow_decrease:
