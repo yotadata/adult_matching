@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,6 +79,39 @@ esac
       const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0',INGEST_SKIP_FAILURE_WAIT:skip}});
       assert.equal(run.stdout.includes('paused_for_capacity_or_recent_failure'),paused,run.stdout+run.stderr);
       assert.equal(run.stdout.includes('"source":"FANZA"'),!paused);
+    } finally {rmSync(dir,{recursive:true,force:true});}
+  }
+});
+
+test('reconciliation adds missing works only, but rewrites all after an unfinished one',()=>{
+  for(const [unfinished,flag] of [['[]','1'],['[{"source":"FANZA","release_date":"2026-09-07"}]','0']]) {
+    const dir=mkdtempSync(join(tmpdir(),'ingest-reconcile-'));
+    try {
+      const bin=join(dir,'bin'); mkdirSync(bin);
+      const done=JSON.stringify([{source:'FANZA',release_date:'2026-09-07',last_success:'2026-12-01T00:00:00',verified:false},{source:'FANZA_AMATEUR',release_date:'2026-09-07',last_success:'2026-12-01T00:00:00',verified:true}]);
+      writeFileSync(join(bin,'psql'), `#!/bin/sh
+q=$(cat)
+case "$q" in
+ *information_schema*) echo 2;;
+ *"SELECT DISTINCT"*) printf '%s\\n' '${unfinished}';;
+ *bool_or*) printf '%s\\n' '${done}';;
+ *SELECT*) echo '[]';;
+esac
+`,{mode:0o700});
+      writeFileSync(join(bin,'docker'),`#!/bin/sh
+for arg in "$@"; do
+ case "$arg" in
+ INGEST_AUDIT_PATH=*) journal=\${arg#*=} ;;
+ RECONCILE=*) echo "$arg" >> flags ;;
+ esac
+done
+printf '{"source":"FANZA","mode":"ingest","status":"success","counts":{"fetched":2,"success":2,"failure":0,"total":3}}\\n' >> "$journal"
+`,{mode:0o700});
+      const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
+      const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'0',INGEST_RECOVERY:'0',INGEST_RECONCILE_DAYS:'1'}});
+      assert.equal(readFileSync(join(dir,'flags'),'utf8').trim(),'RECONCILE='+flag);
+      // 取得元の総件数に届かなければ成功にしない
+      assert.equal(JSON.parse(run.stdout.trim().split('\n').at(-1)).status,'failed');
     } finally {rmSync(dir,{recursive:true,force:true});}
   }
 });

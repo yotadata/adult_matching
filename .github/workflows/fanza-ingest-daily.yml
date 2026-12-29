@@ -8,6 +8,10 @@ on:
         description: '直近4時間の失敗による待ちを外す(原因を確認してから使う)'
         type: boolean
         default: false
+      reconcile_days:
+        description: '取り込み済みの日を取得元の総件数と照合する日数(0〜14)'
+        type: string
+        default: '0'
 permissions:
   contents: read
   actions: read
@@ -31,6 +35,8 @@ jobs:
       INGEST_SKIP_FAILURE_WAIT: ${{ inputs.skip_failure_wait || false }}
       INGEST_RECOVERY: '0'
       INGEST_MAX_DAYS: '1'
+      # 定期実行では照合しない。手動実行で日数を指定する
+      INGEST_RECONCILE_DAYS: ${{ inputs.reconcile_days || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
