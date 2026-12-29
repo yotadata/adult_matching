@@ -62,7 +62,8 @@ esac
 });
 
 test('skip_failure_wait ignores only the recent failure, not lock waiters',()=>{
-  for(const [waiters,paused] of [[0,false],[1,true]]) {
+  // ワークフローの env を引き継ぐので、値は毎回明示する。定期実行は 'false' を渡す
+  for(const [skip,waiters,paused] of [['true',0,false],['true',1,true],['false',0,true],['',0,true]]) {
     const dir=mkdtempSync(join(tmpdir(),'ingest-skip-'));
     try {
       const bin=join(dir,'bin'); mkdirSync(bin);
@@ -75,7 +76,7 @@ esac
 `,{mode:0o700});
       writeFileSync(join(bin,'docker'),'#!/bin/sh\nexit 1\n',{mode:0o700});
       const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
-      const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0',INGEST_SKIP_FAILURE_WAIT:'true'}});
+      const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0',INGEST_SKIP_FAILURE_WAIT:skip}});
       assert.equal(run.stdout.includes('paused_for_capacity_or_recent_failure'),paused,run.stdout+run.stderr);
       assert.equal(run.stdout.includes('"source":"FANZA"'),!paused);
     } finally {rmSync(dir,{recursive:true,force:true});}
