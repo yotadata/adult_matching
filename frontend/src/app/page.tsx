@@ -133,7 +133,7 @@ export default async function HomePage() {
             <div className="text-center lg:text-left">
               <h2 className="mb-3 text-2xl font-black">好きな作品を、リストにしよう。</h2>
               <p className="mb-6 text-sm leading-loose text-[#c9d1d9]">
-                性癖ラボなら、作品や女優を選んで、タイトルをつけて公開。
+                性癖ラボでは、作品や女優を選んで、タイトルをつけて公開。
                 <br />
                 URLひとつで紹介できます。
               </p>
