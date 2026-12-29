@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breadcrumbParent, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '../../frontend/src/lib/videoSeo.ts';
+import { breadcrumbParent, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '../../frontend/src/lib/videoSeo.ts';
 
 test('短い作品名にだけ出演者かメーカーを足す', () => {
   assert.equal(titleWithContext('うに', ['架空花子'], '架空社'), 'うに（架空花子）');
@@ -42,7 +42,7 @@ test('動画がある作品は、説明文の先頭で伝える', () => {
 
 test('動画の構造化データは、必須項目がそろうときだけ出す', () => {
   const video = {
-    title: '架空の作品', description: null, thumbnailUrl: 'https://example.com/t.jpg',
+    title: '架空の作品', description: null, source: 'FANZA', thumbnailUrl: 'https://example.com/t.jpg',
     releasedAt: '2026-01-01T00:00:00+09:00', preview: { type: 'iframe', url: 'https://example.com/embed' },
   };
   const now = new Date('2026-06-01T00:00:00Z');
@@ -52,7 +52,13 @@ test('動画の構造化データは、必須項目がそろうときだけ出�
   assert.equal(json.description, '架空の作品');
   assert.equal('duration' in json, false);
   assert.equal(videoObjectJsonLd({ ...video, preview: { type: 'mp4', url: 'https://example.com/v.mp4' } }, now).contentUrl, 'https://example.com/v.mp4');
-  for (const missing of [{ preview: null }, { thumbnailUrl: null }, { releasedAt: null }, { releasedAt: '2027-01-01T00:00:00Z' }]) {
+  for (const missing of [{ preview: null }, { source: 'FANZA_AMATEUR' }, { thumbnailUrl: null }, { releasedAt: null }, { releasedAt: '2027-01-01T00:00:00Z' }]) {
     assert.equal(videoObjectJsonLd({ ...video, ...missing }, now), null);
   }
+});
+
+test('配信終了と VR の作品は、動画があると扱わない', () => {
+  assert.equal(searchablePreview('p', false, false), 'p');
+  assert.equal(searchablePreview('p', true, false), null);
+  assert.equal(searchablePreview('p', false, true), null);
 });

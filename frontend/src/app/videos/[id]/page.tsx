@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { isUpcomingRelease, isVrContent, resolvePreview } from '@/lib/videoMeta';
-import { resolveThumbnail } from '@/utils/thumbnail';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
@@ -12,7 +11,7 @@ import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
 import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
-import { breadcrumbParent, hasValue, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '@/lib/videoSeo';
+import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -74,14 +73,14 @@ const getProductCode = cache(async (id: string): Promise<string | null> => {
   return data?.code ?? null;
 });
 
-// 検索向けに「動画がある」と言える作品のプレビュー。配信終了と VR（サイト上で再生できない）は除く
-function searchablePreview(video: VideoDetailWithRelations) {
-  if (video.delisted_at || isVrContent(video.video_tags.flatMap(r => r.tags ? [r.tags] : []))) return null;
-  return resolvePreview({
+function previewForSearch(video: VideoDetailWithRelations) {
+  const preview = resolvePreview({
     source: video.source,
     externalId: video.external_id,
     sampleVideoUrl: video.sample_video_url,
   });
+  const vr = isVrContent(video.video_tags.flatMap(r => r.tags ? [r.tags] : []));
+  return searchablePreview(preview, video.delisted_at != null, vr);
 }
 
 export async function generateMetadata(
@@ -95,7 +94,7 @@ export async function generateMetadata(
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers.name] : []);
 
   const title = `${titleWithCode(titleWithContext(video.title, performers, video.maker), code)} | ${SITE_NAME}`;
-  const hasVideo = searchablePreview(video) !== null;
+  const hasVideo = previewForSearch(video) !== null;
   const description = video.description
     ? withVideoLabel(`${code ? `品番: ${code}。` : ''}${video.description}`, hasVideo)
     : videoDescription({
@@ -182,9 +181,10 @@ export default async function VideoPage(
   const videoJsonLd = videoObjectJsonLd({
     title: video.title,
     description: video.description,
-    thumbnailUrl: resolveThumbnail(video).primary,
+    source: video.source,
+    thumbnailUrl: video.thumbnail_url,
     releasedAt: video.product_released_at,
-    preview: searchablePreview(video),
+    preview: previewForSearch(video),
   });
 
   const jsonLd = [

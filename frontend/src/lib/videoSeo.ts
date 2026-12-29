@@ -47,16 +47,24 @@ export function withVideoLabel(description: string, hasVideo?: boolean): string 
   return `${hasVideo ? '動画あり。' : ''}${description}`.slice(0, 120);
 }
 
+// 検索向けに「動画がある」と言えるプレビュー。配信終了と VR（サイト上で再生できない）は除く
+export function searchablePreview<T>(preview: T, delisted: boolean, vr: boolean): T | null {
+  return delisted || vr ? null : preview;
+}
+
 // 動画の構造化データ。name・thumbnailUrl・uploadDate は Google の必須項目なので、欠けたら出さない。
 // duration は本編の長さしか持っていないため、ページの動画の値としては出さない
 export function videoObjectJsonLd(video: {
   title: string;
   description: string | null;
+  source: string | null;
   thumbnailUrl: string | null;
   releasedAt: string | null;
   preview: { type: 'mp4' | 'iframe'; url: string } | null;
 }, now: Date = new Date()) {
   const { preview, thumbnailUrl, releasedAt } = video;
+  // 素人作品の画像は、存在せず代わりの画像に転送されるものが多く、実在を確かめられないので出さない
+  if (video.source === 'FANZA_AMATEUR') return null;
   // 公開日が未来の作品（予約）は、公開日として出せない
   if (!preview || !thumbnailUrl || !releasedAt || new Date(releasedAt) > now) return null;
   return {
