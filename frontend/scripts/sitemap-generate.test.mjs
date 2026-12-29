@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { collect,cursor,build,publish,urlset,SITE,SHARD,QUIZ_TYPE_KEYS } from './sitemap-generate.mjs';
 const e=(kind,n)=>Array.from({length:n},(_,i)=>({url:SITE+'/'+kind+'/'+i}));
-const groups={static:e('static',1),videos:e('videos',SHARD+1),tags:e('tags',1),performers:e('performers',1),lists:[],profiles:[],makers:[],series:[]};
+const groups={static:e('static',1),videos:e('videos',SHARD+1),tags:e('tags',1),performers:e('performers',1),lists:[],profiles:[],makers:[],series:[],combos:[]};
 test('keyset pagination and terminal page',async()=>{
  const rows=[];for await(const r of cursor(async(a)=>a===undefined?[{id:'a'},{id:'b'}]:[{id:'c'}],2)) rows.push(r.id);
  assert.deepEqual(rows,['a','b','c']);
@@ -56,6 +56,11 @@ test('作品が 3 件未満の公開リストとプロフィールは載せな�
 
 test('作品数が取れないときは生成を失敗させる', async () => {
   await assert.rejects(collect(fakeClient(tables, () => ({ data: null, error: { message: 'timeout' } }))), /get_public_list_data: timeout/);
+});
+test('女優×ジャンルは索引の表の行から載せる', async () => {
+  const groups = await collect(fakeClient({ performer_tag_index: [{ id: '1', performer_id: 'p', tag_id: 't', content_updated_at: '2026-12-29T00:00:00Z' }] }));
+  assert.deepEqual(groups.combos.map(e => e.url), [SITE + '/performers/p/tags/t']);
+  assert.ok(groups.combos[0].lastmod.startsWith('2026-12-29'));
 });
 test('quiz result pages match the quiz types',()=>{
  const source=readFileSync(new URL('../src/app/quiz/data.ts',import.meta.url),'utf8');

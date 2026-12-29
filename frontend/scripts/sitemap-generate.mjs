@@ -7,7 +7,7 @@ export const SITE = 'https://www.seihekilab.com';
 export const BUCKET = 'seo-sitemaps';
 export const SHARD = 10000;
 const PAGE = 1000;
-const KEYS = ['static','videos','tags','performers','lists','profiles','makers','series'];
+const KEYS = ['static','videos','tags','performers','lists','profiles','makers','series','combos'];
 // 診断の 16 タイプ（src/app/quiz/data.ts の QuizTypeKey と同じ。テストで突き合わせる）
 export const QUIZ_TYPE_KEYS = ['spnc','spnw','senc','senw','spxc','spxw','sexc','sexw','mpnc','mpnw','menc','menw','mpxc','mpxw','mexc','mexw'];
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -58,6 +58,10 @@ export async function collect(client) {
     for await (const e of scan(client,'catalog_entities','id,catalog_stats!inner(content_updated_at)',q=>q.eq('kind',kind).eq('status','published'))) {
       groups[group].push(entry('/'+group+'/'+segment(e.id),e.catalog_stats.content_updated_at));
     }
+  }
+  // 女優×ジャンルは、検索に出す条件を満たす組み合わせだけが表にある
+  for await (const c of scan(client,'performer_tag_index','id,performer_id,tag_id,content_updated_at')) {
+    groups.combos.push(entry('/performers/'+segment(c.performer_id)+'/tags/'+segment(c.tag_id),c.content_updated_at));
   }
   const users = new Set();
   for await (const l of scan(client,'public_lists','id,token,user_id,updated_at',q=>q.eq('is_active',true))) {
@@ -123,7 +127,7 @@ async function prune(store, keep) {
     // Version folders contain only XML shard files and never other bucket objects.
     const objects=checked(await store.list(name,{limit:1000}),'list old snapshot');
     if(objects.length>=1000) throw Error('Unexpected snapshot size');
-    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles|makers|series)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
+    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles|makers|series|combos)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
     if(paths.length) checked(await store.remove(paths),'prune old snapshot');
   }
 }
