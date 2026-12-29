@@ -116,11 +116,3 @@ Base64 エンコード例: `base64 -w0 docker/env/supabase-ca.crt`
 - 手動トリガー時の入力（workflow_dispatch inputs）は、空を許容するものが多いため必要時のみ指定すれば問題ありません。  
 - 複数ワークフローで同じ Secrets を参照する場合は、組織レベルの Secrets を使うと管理コストを下げられます。
 
-## `.github/workflows/fanza-codes-daily.yml`
-- **Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-- **Variables**: `FANZA_CODES_ENABLED`（`1` で定期実行する。未設定なら手動実行だけ）
-- **workflow_dispatch inputs**
-  | 入力名 | 説明 | 既定値 |
-  | --- | --- | --- |
-  | `limit` | 読む件数（最大 1000。書かない実行は 20 まで） | `5` |
-  | `apply` | `1` で DB に書く | `0` |

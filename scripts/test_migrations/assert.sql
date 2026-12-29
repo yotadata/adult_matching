@@ -126,3 +126,35 @@ begin
   if n > 0 then raise exception 'ランキング上位100件の外の作品が出ます: %件', n; end if;
   if liked_only = any(first_ids || second_ids) then raise exception 'いいねだけの作品が出ます'; end if;
 end $$;
+
+-- 作品を取り込むと、番号の表に配信品番（MGS は販売店の品番も）が入ること
+do $$
+declare
+  fanza uuid;
+  mgs uuid;
+  got text;
+begin
+  insert into videos (source, external_id, maker_code, title) values ('FANZA', 'idt00001', 'idt00001', 't') returning id into fanza;
+  insert into videos (source, external_id, maker_code, title) values ('mgs', 'mgs_300IDT-001', '300IDT-001', 't') returning id into mgs;
+  update videos set maker_code = '300IDT-001' where id = mgs;
+  select string_agg(id_type || ':' || value || ':' || source, ',' order by value collate "C", id_type) into got
+  from video_identifiers where video_id in (fanza, mgs);
+  if got is distinct from 'delivery:300IDT-001:mgs,retailer:300IDT-001:mgs,delivery:idt00001:fanza_api' then
+    raise exception '番号が足されません: %', got;
+  end if;
+  update videos set maker_code = '300IDT-002' where id = mgs;
+  if not exists (select 1 from video_identifiers where video_id = mgs and value = '300IDT-002') then
+    raise exception '変わった品番が足されません';
+  end if;
+  delete from videos where id in (fanza, mgs);
+end $$;
+
+-- 作品ページの取得のためのものが残っていないこと
+do $$
+begin
+  if to_regclass('public.video_identifier_checks') is not null or to_regprocedure('public.fanza_code_fetch_targets(int)') is not null
+    or to_regprocedure('public.add_delivery_identifiers()') is not null or to_regclass('public.videos_fanza_code_targets_idx') is not null
+    or to_regclass('public.videos_created_at_idx') is not null then
+    raise exception '取得のためのものが残っています';
+  end if;
+end $$;
