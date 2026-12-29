@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         // Exclude only the high-volume SEO and AI crawlers.
         // Other agents retain the existing wildcard policy below.
-        userAgent: ['AhrefsBot', 'SemrushBot', 'GPTBot', 'ClaudeBot'],
+        userAgent: ['AhrefsBot', 'SemrushBot', 'GPTBot', 'ClaudeBot', 'SERankingBacklinksBot', 'Amazonbot'],
         disallow: '/',
       },
       {

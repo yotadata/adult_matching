@@ -69,7 +69,7 @@
 | `/quiz` 系 | 混在 | — | 一部 | |
 | `/sitemap.xml` | 保存済み XML を配信 | — | — | 失敗時は 503 |
 
-- robots: AhrefsBot・SemrushBot・GPTBot・ClaudeBot を全拒否。他は `/api/`、`/contact` 以外を許可。
+- robots: AhrefsBot・SemrushBot・GPTBot・ClaudeBot を全拒否（2026-12-29 に SERankingBacklinksBot・Amazonbot を追加）。他は `/api/`、`/contact` 以外を許可。
 - 構造化データ: 作品は `Product` + `BreadcrumbList`、出演者・ジャンルは `CollectionPage` + `ItemList` + `BreadcrumbList`、トップは `WebSite`。
 - サイトマップ: 毎日 GitHub Actions が生成し、非公開の Storage（`seo-sitemaps`）に版ごとに保存。種類ごとの件数が 2 割以上減ると公開を止める。作品の `lastmod` はない。
 - 内部リンク: 作品 → 出演者・ジャンル・関連作品。出演者 → 作品・ジャンル・共演者・近い女優。ジャンル → 作品。**メーカー・シリーズ・レーベルは作品詳細に文字で出るだけでリンクがない。**
