@@ -6,6 +6,42 @@
 
 作品を指す番号を、1つの表に種類ごとに集める。将来、同じ作品（通常版と特典版、配信サービス違い）をまとめるための土台にする。作品をまとめる処理は、この設計の対象外。
 
+## 図
+
+番号の流れ:
+
+```mermaid
+flowchart LR
+  api["DMM の API"] -->|content_id| v[("videos")]
+  mgs["MGS の作品ページ"] -->|"商品 ID、品番"| v
+  site["メーカー公式サイト"] -->|"DVD、Blu-ray、UHD の番号"| file["確認スクリプトの結果"]
+  v -->|"配信品番、販売店の品番"| t[("video_identifiers")]
+  file -->|"メーカー品番"| t
+  est["推定の品番"] --> old[("video_product_codes")]
+  old -->|"official の行だけ"| t
+  old --> screen["画面"]
+  v --> screen
+```
+
+表の関係:
+
+```mermaid
+erDiagram
+  videos ||--o{ video_identifiers : "番号を持つ"
+  videos ||--o| video_product_codes : "画面表示に使う（今のまま）"
+  video_identifiers {
+    bigint id PK
+    uuid video_id FK
+    text id_type "delivery, maker, retailer, mail_order, jan"
+    text value "取得元の表記のまま"
+    text search_key "ハイフンを除いた検索用"
+    text edition "DVD, Blu-ray など"
+    text source "fanza_api, fanza_page, maker_official, mgs"
+    text source_url
+    timestamptz checked_at
+  }
+```
+
 ## 守ること
 
 1. 取得元に書かれた値を、そのまま保存する。
