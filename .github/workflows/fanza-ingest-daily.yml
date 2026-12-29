@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '13 19 * * *' # 04:13 JST: normal daily ingestion
   workflow_dispatch:
+    inputs:
+      skip_failure_wait:
+        description: '直近4時間の失敗による待ちを外す(原因を確認してから使う)'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -23,6 +28,7 @@ jobs:
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       INGEST_GUARD: '1'
+      INGEST_SKIP_FAILURE_WAIT: ${{ inputs.skip_failure_wait || false }}
       INGEST_RECOVERY: '0'
       INGEST_MAX_DAYS: '1'
     steps:

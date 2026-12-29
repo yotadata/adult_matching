@@ -8,6 +8,8 @@ const db = process.env.REMOTE_DATABASE_URL;
 if (!db) throw new Error('Missing database connection');
 const recovery = process.env.INGEST_RECOVERY === '1';
 const guarded = process.env.INGEST_GUARD === '1';
+// 手動実行だけで使う。直近の失敗による待ちを外す(ロック待ちと DB サイズの確認は残す)
+const skipFailureWait = process.env.INGEST_SKIP_FAILURE_WAIT === 'true';
 const end = recovery ? '2026-12-18' : (process.env.INGEST_END_DATE || jstYesterday());
 const maxDays = Number(process.env.INGEST_MAX_DAYS || '7');
 const batchStart=Date.now();
@@ -29,7 +31,7 @@ let failed=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function safeToStart() {
   const health=JSON.parse(sql(`SELECT json_build_object('lock_waiters',(SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'),'database_bytes',pg_database_size(current_database()),'recent_failure',EXISTS (SELECT 1 FROM ingestion_ops.date_runs r WHERE r.status='failed' AND r.finished_at>now()-interval '4 hours' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.finished_at>r.finished_at)));`));
-  return health.lock_waiters===0 && health.database_bytes<6000000000 && !health.recent_failure;
+  return health.lock_waiters===0 && health.database_bytes<6000000000 && (skipFailureWait || !health.recent_failure);
 }
 for(const {source,day} of plan) {
   if(guarded && (Date.now()-batchStart>105*60*1000 || !safeToStart())) {
