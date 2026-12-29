@@ -268,7 +268,10 @@ export default async function VideoPage(
         )}
 
         <Suspense fallback={null}>
-          <RelatedVideos related={relatedPromise} seriesHref={catalogLinks.series?.href} />
+          <RelatedVideos
+            related={relatedPromise}
+            context={{ videoId: video.id, title: video.title, performers, tags, series: catalogLinks.series, maker: catalogLinks.maker }}
+          />
         </Suspense>
 
         {/* 作品情報。価格はここに小さく出す */}

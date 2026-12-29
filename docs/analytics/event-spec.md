@@ -23,7 +23,7 @@
 | `list_item_add` | 作品のリスト追加の成功 | なし |
 | `favorite_add` | ログイン中の「いいね」の保存成功 | `favorite_source`(swipe/grid/explore) |
 
-`recommendation_click` は `select_item` と同じ操作を推薦枠に限って送るもの。合算しない。推薦枠の `placement_id` は `related_series` / `related_performer` / `related_similar`。ジャンルへのリンクは 2026-12-25 の変更より前は `select_item` に含まれないので、前後の件数を比べるときは `item_type` で分ける。
+`recommendation_click` は `select_item` と同じ操作を推薦枠に限って送るもの。合算しない。作品ページの推薦枠の `placement_id` は `related_series` / `related_performer` / `related_performer_tag` / `related_maker` / `related_genre` / `related_similar`。各枠の「もっと見る」は `placement_id` に `_all` を付けた `select_item` で、`recommendation_click` には含めない。ジャンルへのリンクは 2026-12-25 の変更より前は `select_item` に含まれないので、前後の件数を比べるときは `item_type` で分ける。
 
 全イベントに `page_type` と `login_status`(logged_in/anonymous) が付く。
 
