@@ -35,7 +35,10 @@ const completed=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SE
 const optional=name=>process.env[name] ? Number(process.env[name]) : undefined;
 const backlogDays=optional('INGEST_BACKLOG_DAYS');
 const reconcileDays=optional('INGEST_RECONCILE_DAYS') ?? 0;
-const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
+const reconcileFailures=hasTotals ? ", count(*) FILTER (WHERE kind='reconcile') AS reconcile_count" : '';
+const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count"+reconcileFailures+" FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
+// 再照合が途中で終わった日は、タグや出演者が欠けた作品が残り得るので、次は全件を書き直す
+const unfinished=hasTotals ? JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT DISTINCT source, release_date FROM ingestion_ops.date_runs r WHERE r.kind='reconcile' AND r.status<>'success' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.started_at>r.started_at)) x;")) : [];
 const plan=planDays({end,maxDays,completed,backlogDays,reconcileDays:hasTotals?reconcileDays:0,failures});
 console.log(JSON.stringify({planned:plan.length,days:new Set(plan.map(x=>x.day)).size,through:end}));
 let failed=0;
@@ -62,7 +65,7 @@ for(const {source,day,kind='ingest'} of plan) {
     // Otherwise the container creates a root-owned 0600 file that the runner cannot read.
     writeFileSync(resolve(root,journal),'',{flag:'wx',mode:0o600});
     const container='fanza-day-'+id;
-    const args=['run','--rm','--name',container,'--env-file','docker/env/prd.ci.env','--env','GTE_RELEASE_DATE='+day,'--env','LTE_RELEASE_DATE='+day,'--env','FLOOR='+floor,'--env','RANKING_ONLY=false','--env','RECONCILE='+(kind==='reconcile'?'1':'0'),'--env','INGEST_GUARD='+(guarded?'1':'0'),'--env','INGEST_AUDIT_PATH='+journal,'-v',root+':/workspace','-w','/workspace','adult-matching-ingest-fanza:daily'];
+    const args=['run','--rm','--name',container,'--env-file','docker/env/prd.ci.env','--env','GTE_RELEASE_DATE='+day,'--env','LTE_RELEASE_DATE='+day,'--env','FLOOR='+floor,'--env','RANKING_ONLY=false','--env','RECONCILE='+(kind==='reconcile' && !unfinished.some(x=>x.source===source && x.release_date===day)?'1':'0'),'--env','INGEST_GUARD='+(guarded?'1':'0'),'--env','INGEST_AUDIT_PATH='+journal,'-v',root+':/workspace','-w','/workspace','adult-matching-ingest-fanza:daily'];
     const r=spawnSync('docker',args,{stdio:['ignore','ignore','ignore'],timeout:30*60*1000});
     containerExit=r.status;
     if(r.status!==0) spawnSync('docker',['rm','-f',container],{stdio:'ignore',timeout:30000});

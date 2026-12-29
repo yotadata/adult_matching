@@ -36,7 +36,9 @@ test('days never checked against the source total are reconciled, after age-base
  const recon=o=>days(planDays({...base,...o}).filter(x=>x.kind==='reconcile'));
  assert.deepEqual(recon({reconcileDays:3}),['2026-09-10','2026-09-07','2026-09-09']);
  // 失敗した日は後回しにして、他の日の照合を止めない
- assert.deepEqual(recon({reconcileDays:3,failures:[{source:'FANZA',release_date:'2026-09-07',count:1}]}),['2026-09-10','2026-09-09','2026-09-07']);
+ assert.deepEqual(recon({reconcileDays:3,failures:[{source:'FANZA',release_date:'2026-09-07',count:1,reconcile_count:1}]}),['2026-09-10','2026-09-09','2026-09-07']);
+ // 取り込みの失敗だけなら順番は変わらない
+ assert.deepEqual(recon({reconcileDays:3,failures:[{source:'FANZA',release_date:'2026-09-10',count:2,reconcile_count:0}]}),['2026-09-10','2026-09-07','2026-09-09']);
  assert.deepEqual(recon({reconcileDays:0}),[]);
 });
 test('without a backlog budget, a failed old day does not block the next one',()=>{

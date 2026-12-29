@@ -1,6 +1,6 @@
 # FANZA catalog ingestion
 - Independent from ML; uses the existing FANZA API and credentials. MGS is not scheduled.
-- Starting 2026-09-07, process a bounded number of closed JST dates; newest complete calendar day first, then oldest pending dates. Each floor/date has its own durable success checkpoint. A failed date is retried on a later run, after dates that have not failed. Successful dates are skipped (late additions/reconciliation need a separate controlled rerun policy).
+- Starting 2026-09-07, process a bounded number of closed JST dates; newest complete calendar day first, then oldest pending dates. Each floor/date has its own durable success checkpoint. A failed date is retried on a later run, after dates that have not failed. Successful dates are skipped (late additions are picked up by reconciliation, see docs/data_quality/09_ingestion_plan.md).
 - The operational table is SQL-only; no source records, raw responses, URLs, identity or personal data are retained there. Started attempts with no terminal record are visible to monitoring.
 - Jobs use a concurrency group, do not cancel an existing run, and cap each source/day execution. A failure on one date/source is recorded and the other source/dates can continue.
 - The previous ML workflow remains unchanged and disabled by inactivity; do not run it concurrently with the independent ingestion.

@@ -32,13 +32,15 @@ export function planDays({ start = START, end, completed = [], maxDays = 7, back
   const dates = reserved
     ? [...fresh.slice(0,maxDays), ...backlog.slice(0,backlogDays)]
     : [...fresh, ...backlog].slice(0,maxDays);
-  return [...dates.flatMap(pending), ...planReconcile({ end, completed, reconcileDays, failed })];
+  return [...dates.flatMap(pending), ...planReconcile({ end, completed, reconcileDays, failures })];
 }
 // Re-read completed days: 7 and 30 days after release to pick up works added later,
 // then days never checked against the source total (verified === false), oldest first.
-function planReconcile({ end, completed, reconcileDays, failed }) {
+// Only failed reconciliations push a day back; a day that once failed to ingest keeps its turn.
+function planReconcile({ end, completed, reconcileDays, failures }) {
   if (!reconcileDays) return [];
   const today = shift(end,1);
+  const failed = day => failures.filter(x=>x.release_date===day).reduce((n,x)=>n+Number(x.reconcile_count??0),0);
   const aged = x => Boolean(x.last_success) && [7,30].some(age => {
     const at = shift(x.release_date, age);
     return at <= today && x.last_success.slice(0,10) < at;
