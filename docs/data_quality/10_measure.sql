@@ -1,3 +1,4 @@
+-- video_product_codes は 2026-12-29 に削除したので、この表を使うクエリはもう実行できない。
 -- 10_deepdive.md の実測に使ったクエリ（読み取りのみ）。全体を読み取り専用のトランザクションで流す。
 begin transaction read only;
 \echo ## videos
