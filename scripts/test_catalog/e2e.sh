@@ -14,7 +14,6 @@ p() { docker exec -i catalog-e2e-db-$WT_ID psql -q -t -A -U postgres -v ON_ERROR
 p < $D/fixtures.sql >/dev/null
 p < supabase/migrations/20261225090000_add_get_related_videos.sql >/dev/null
 p -c "alter table videos add column delisted_at timestamptz" >/dev/null
-p < supabase/migrations/20261231100000_add_video_product_codes.sql >/dev/null
 p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
 p < supabase/migrations/20261231150000_auto_publish_catalog.sql >/dev/null
 p -c "create table if not exists fanza_rankings (source text not null default 'fanza_videoa', video_id uuid, rank int); grant select on fanza_rankings to anon" >/dev/null

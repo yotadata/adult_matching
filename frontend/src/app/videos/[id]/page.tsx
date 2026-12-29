@@ -65,12 +65,16 @@ const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | nu
 const getProductCode = cache(async (id: string): Promise<string | null> => {
   if (!showsProductCode(id)) return null;
   const { data, error } = await supabase
-    .from('video_product_codes')
-    .select('code')
+    .from('video_identifiers')
+    .select('value')
     .eq('video_id', id)
+    .eq('id_type', 'maker')
+    .eq('edition', 'DVD')
+    .order('value')
+    .limit(1)
     .maybeSingle();
   if (error) console.error(`Failed to load product code (${error.code})`);
-  return data?.code ?? null;
+  return data?.value ?? null;
 });
 
 function previewForSearch(video: VideoDetailWithRelations) {

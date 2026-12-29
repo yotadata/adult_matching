@@ -8,13 +8,13 @@ export function showsProductCode(videoId: string): boolean {
 // MGS の maker_code は作品ページの「品番」欄の値。変換せず、品番の形のものだけ出す
 const MGS_CODE = /^[0-9]*[A-Z][0-9A-Z]*(-[0-9A-Z]+){1,2}$/;
 
-// stored は video_product_codes の値（FANZA の確認済み品番）
+// stored は video_identifiers のメーカー品番（DVD）。公式サイトはハイフンなしで書くので、表示では英字と数字の間に足す
 export function productCodeFor(
   video: { id: string; source: string | null; maker_code: string | null },
   stored: string | null,
 ): string | null {
   if (!showsProductCode(video.id)) return null;
-  if (video.source !== 'mgs') return stored;
+  if (video.source !== 'mgs') return stored && stored.replace(/^([A-Z]+)([0-9]+)$/, '$1-$2');
   return video.maker_code && MGS_CODE.test(video.maker_code) ? video.maker_code : null;
 }
 

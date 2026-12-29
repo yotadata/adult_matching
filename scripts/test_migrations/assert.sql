@@ -158,3 +158,24 @@ begin
     raise exception '取得のためのものが残っています';
   end if;
 end $$;
+
+-- 公開ロールはメーカー品番だけを読めて、書けないこと。推定の品番の表は残っていないこと
+do $$
+declare
+  v uuid;
+  got text;
+begin
+  if to_regclass('public.video_product_codes') is not null then raise exception '推定の品番の表が残っています'; end if;
+  insert into videos (source, external_id, title) values ('FANZA', 'pub00001', 't') returning id into v;
+  insert into video_identifiers (video_id, id_type, value, edition, source) values (v, 'maker', 'PUB001', 'DVD', 'maker_official');
+  set local role anon;
+  select string_agg(id_type || ':' || value, ',') into got from video_identifiers where video_id = v;
+  if got is distinct from 'maker:PUB001' then raise exception '公開ロールに見える番号が違います: %', got; end if;
+  begin
+    insert into video_identifiers (video_id, id_type, value, source) values (v, 'maker', 'X1', 'mgs');
+    raise exception '公開ロールが書けます';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  delete from videos where id = v;
+end $$;
