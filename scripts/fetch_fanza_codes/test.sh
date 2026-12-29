@@ -39,6 +39,7 @@ insert into public.video_identifier_checks (video_id, status, attempts, checked_
     ('soon001', 'no_field', 1, interval '8 days'), ('wait001', 'error', 1, interval '1 day'),
     ('thrice001', 'error', 3, interval '8 days'), ('nofield001', 'no_field', 1, interval '8 days')
   ) x(external_id, status, attempts, age) using (external_id);
+insert into public.videos (source, external_id, delisted_at, created_at) values ('FANZA', 'longago001', now(), now() - interval '30 days');
 insert into public.tags (name) values ('VR');
 insert into public.video_tags select v.id, t.id from public.videos v, public.tags t where v.external_id = 'vr001';
 insert into public.video_identifier_checks (video_id, status, attempts, checked_at)
@@ -58,3 +59,4 @@ eq "$(q -c "select value, source from video_identifiers where id_type='retailer'
 q -c "insert into public.videos (source, external_id) select 'FANZA', 'fill' || g from generate_series(1, 1000) g;
   insert into public.video_identifier_checks (video_id, status) select id, 'ok' from public.videos where external_id like 'fill%'"
 eq "$(q -c 'select count(*) from fanza_code_fetch_targets(1000)')" 0 "1 日の合計は 1,000 件まで"
+eq "$(q -c "select count(*) from video_identifiers i join videos v on v.id = i.video_id where v.external_id = 'longago001'")" 0 "14 日より前に取り込んだ作品は足さない"

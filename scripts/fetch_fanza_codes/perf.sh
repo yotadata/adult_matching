@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 本番に近い件数の使い捨て DB で、REST から呼ぶ 2 つの関数が打ち切りの 8 秒に収まることを確かめる
+# 本番に近い件数の使い捨て DB で、2 つの関数の時間と計画を見る。対象の取得は手元では直す前も速いので、
+# 効果は計画（発売日の索引をたどる）で確かめる
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/lib/worktree.sh
