@@ -58,9 +58,14 @@ Deno.test({ name: 'videos-feed: product_url を返し、VR を除外し、欠け
   const realFetch = globalThis.fetch
   const realServe = Deno.serve
   let handler!: (req: Request) => Promise<Response>
+  // 類似作品の応答を遅らせ、人気とランダムがそれを待たずに呼ばれることを確かめる
+  const log: string[] = []
   globalThis.fetch = (input: string | URL | Request) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname
-    return Promise.resolve(new Response(JSON.stringify(responses[path] ?? []), { headers: { 'Content-Type': 'application/json' } }))
+    log.push(`start ${path}`)
+    const reply = () => { log.push(`end ${path}`); return new Response(JSON.stringify(responses[path] ?? []), { headers: { 'Content-Type': 'application/json' } }) }
+    if (path.endsWith('get_videos_recommendations')) return new Promise((resolve) => setTimeout(() => resolve(reply()), 50))
+    return Promise.resolve(reply())
   }
   // deno-lint-ignore no-explicit-any
   ;(Deno as any).serve = (h: typeof handler) => { handler = h }
@@ -81,6 +86,19 @@ Deno.test({ name: 'videos-feed: product_url を返し、VR を除外し、欠け
       ['exploitation', 'exploitation_tag', 'exploration', 'popularity'],
     )
     for (const v of videos) assertEquals(v.product_url, `https://example.test/${v.id}`)
+    const recsDone = log.indexOf('end /rest/v1/rpc/get_videos_recommendations')
+    for (const name of ['get_popular_videos', 'get_videos_feed']) {
+      const started = log.indexOf(`start /rest/v1/rpc/${name}`)
+      assertEquals(started >= 0 && started < recsDone, true, `${name} が類似作品の応答を待っている`)
+    }
+    // 受け取り済みとして送った作品は返さない
+    const next = await handler(new Request('http://localhost/videos-feed', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
+      body: JSON.stringify({ exclude_ids: ['rec-1', 'pop-1', 'explore-1'] }),
+    }))
+    const ids = (await next.json() as { videos: { id: string }[] }).videos.map((v) => v.id)
+    assertEquals(ids, ['rec-2'])
   } finally {
     globalThis.fetch = realFetch
     ;(Deno as any).serve = realServe

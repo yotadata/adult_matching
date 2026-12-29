@@ -31,6 +31,8 @@ export async function generateMetadata({ params, searchParams }: {
   return {
     title,
     description,
+    // スコアやバージョンの違う URL は、タイプのページにまとめる
+    alternates: { canonical: `${BASE_URL}/quiz/result/${type}` },
     openGraph: {
       title,
       description,

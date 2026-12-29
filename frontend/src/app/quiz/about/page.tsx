@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'この診断とは | 偏愛16診断',
   description: '偏愛16診断の4つの軸と16タイプについて解説します。',
+  alternates: { canonical: 'https://www.seihekilab.com/quiz/about' },
 };
 
 const AXES = [

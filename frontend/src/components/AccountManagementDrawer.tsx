@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabase';
+import { clearSwipeQueue } from '@/lib/swipeQueue';
 
 interface AccountManagementDrawerProps {
   isOpen: boolean;
@@ -134,6 +135,7 @@ const AccountManagementDrawer: React.FC<AccountManagementDrawerProps> = ({ isOpe
   const handleAddExcludedTag = async (tag: { id: string; name: string }) => {
     if (excludedTags.some((t) => t.tag_id === tag.id)) return;
     await supabase.rpc('add_user_excluded_tag', { p_tag_id: tag.id });
+    clearSwipeQueue();
     setExcludedTags((prev) => [...prev, { tag_id: tag.id, name: tag.name }]);
     setTagSearchQuery('');
     setTagSearchResults([]);

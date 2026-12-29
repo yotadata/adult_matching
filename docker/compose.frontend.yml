@@ -1,0 +1,31 @@
+# worktree 用: フロントだけを起動し、メインの作業ツリーが起動した Supabase につなぐ。
+# 直接ではなく bash scripts/dev/run.sh から使う。
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend.dev.Dockerfile
+    ports:
+      - "${FRONTEND_PORT:?}:3000"
+    volumes:
+      - ../frontend:/app:delegated
+      - frontend_node_modules:/app/node_modules
+    environment:
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+      - HOST=0.0.0.0
+    env_file:
+      - ${LOCAL_ENV_FILE:?}
+      - ${ENV_FILE:?}
+    working_dir: /app
+    command: ["sh", "-lc", "npm install --no-fund --no-audit && npm run dev -- -p 3000 -H 0.0.0.0"]
+    networks:
+      - backend
+
+volumes:
+  frontend_node_modules:
+
+networks:
+  backend:
+    external: true
+    name: adult-mathing_default

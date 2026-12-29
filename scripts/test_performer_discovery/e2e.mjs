@@ -15,13 +15,17 @@ if (process.argv.includes('--fallback')) {
   process.exit(0);
 }
 for (const p of PLACEMENTS) assert.ok(html.includes(`data-rec-placement="${p}"`), `SSR ${p}`);
+assert.match(html, /<title>[^<]*の出演AV動画一覧（[0-9]{4}(〜[0-9]{4})?年/, '10 作品未満の title は配信時期から');
+assert.match(html, /<meta name="description" content="[^"]*全[0-9,]+作品を掲載/, 'description には作品数');
+assert.match(html, /<meta name="description" content="[^"]*主なジャンルは/, 'description に主なジャンル');
+assert.ok(html.includes('きじゅんじょゆう'), '読み仮名');
 
 const browser = await chromium.launch();
 for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['mobile', devices['iPhone 13']]]) {
   const context = await browser.newContext(options);
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/_next/image') return route.fulfill({ contentType: 'image/png', body: PNG });
+    if (url.pathname === '/_next/image' || url.hostname.endsWith('.dmm.co.jp')) return route.fulfill({ contentType: 'image/png', body: PNG });
     if (url.hostname !== 'app') return route.abort();
     return route.continue();
   });
@@ -38,7 +42,8 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   // 回遊枠は後から差し込まれるので、見えるのを確認してから撮る
   for (const p of PLACEMENTS) assert.ok(await page.locator(`[data-rec-placement="${p}"]`).isVisible(), `表示 ${p}`);
   const card = await page.locator('[data-rec-placement="performer_similar"] a > div').first().boundingBox();
-  assert.ok(card.height > 80 && Math.abs(card.height - card.width) < 2, '女優の画像枠は正方形');
+  // 枠がつぶれていないことと、作品カード共通の横長（3:2）であることを確認する
+  assert.ok(card.width > 80 && Math.abs(card.width / card.height - 1.5) < 0.05, `女優の画像枠は横長 3:2（実際 ${card.width}x${card.height}）`);
   await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
   const events = async (n) => (await page.evaluate(() => (window.dataLayer ?? []).map((a) => Array.from(a)))).filter((a) => a[0] === 'event' && a[1] === n).map((a) => a[2]);
   assert.deepEqual((await events('recommendation_view')).map((v) => v.placement_id).sort(), [...PLACEMENTS].sort());

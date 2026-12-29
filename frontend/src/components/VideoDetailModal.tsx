@@ -1,6 +1,7 @@
 'use client';
 
 import EntityLinks from '@/components/EntityLinks';
+import CatalogLinks from '@/components/CatalogLinks';
 import VideoPageLink from '@/components/VideoPageLink';
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment, useEffect, useState } from 'react';
@@ -155,6 +156,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                         {video.description && (
                           <p className="text-sm text-gray-700 whitespace-pre-wrap">{video.description}</p>
                         )}
+                        <CatalogLinks videoId={video.id} placement="video_modal" className="px-2 py-0.5 rounded-full bg-violet-600 text-white text-xs font-bold" />
                         {performers.length > 0 && (
                           <div className="text-sm">
                             <div className="text-gray-600 mb-1">出演:</div>

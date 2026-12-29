@@ -1,7 +1,10 @@
+import CreateListButton from '@/components/CreateListButton';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { fetchDelistedIds } from '@/lib/delisted';
+import { isIndexable } from '@/lib/indexing.mjs';
 import CopyLinkButton from './CopyLinkButton';
 import ListEditMode from './ListEditMode';
 import ListStats from './ListStats';
@@ -106,7 +109,9 @@ function filterTags(tags: TagStat[]): TagStat[] {
 
 async function fetchListData(token: string): Promise<ListData | null> {
   const { data, error } = await supabase.rpc('get_public_list_data', { p_token: token });
-  if (error || !data || data.error === 'not_found') return null;
+  // 取得の失敗は 404 にせず 5xx にする（存在する URL が索引から外れないように）
+  if (error) throw new Error(`get_public_list_data failed: ${error.message}`);
+  if (!data || data.error === 'not_found') return null;
   return data as ListData;
 }
 
@@ -129,6 +134,7 @@ export async function generateMetadata(
   return {
     title: { absolute: `${listTitle} | 性癖ラボ` },
     description,
+    alternates: { canonical: `${SITE_URL}/list/${token}` },
     openGraph: {
       title: ogTitle,
       description,
@@ -141,7 +147,8 @@ export async function generateMetadata(
       title: ogTitle,
       description,
     },
-    robots: { index: true, follow: true },
+    // 作品が少ないリストは中身が薄いので索引させない
+    robots: { index: isIndexable(data.videos.length), follow: true },
   };
 }
 
@@ -156,10 +163,11 @@ export default async function PublicListPage(
   const name = data.display_name;
   const pageUrl = `${SITE_URL}/list/${token}`;
   const filteredTags = filterTags(data.tags);
+  const delistedIds = await fetchDelistedIds(supabase, data.videos.map((v) => v.id));
   const sections = data.sections ?? [];
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-[#e6edf3]">
+    <div className="min-h-page bg-[#0d1117] text-[#e6edf3]">
       <div className="max-w-4xl mx-auto px-4 py-10">
 
         {/* 作者のリスト一覧へ */}
@@ -277,11 +285,12 @@ export default async function PublicListPage(
           ownerUserId={data.user_id}
           listId={data.list_id}
           videos={data.videos}
+          delistedIds={[...delistedIds]}
           sections={sections}
           affiliateUrls={Object.fromEntries(
             data.videos.map(v => [
               v.id,
-              toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
+              delistedIds.has(v.id) ? '' : toAffiliateUrl(v.product_url, v.source, data.affiliate_fanza_id, data.affiliate_mgs_id),
             ])
           )}
           listType={data.list_type}
@@ -290,12 +299,13 @@ export default async function PublicListPage(
         {/* フッター */}
         <div className="mt-12 pt-6 border-t border-[#21262d] text-center">
           <p className="text-sm text-[#8b949e] mb-3">このリストは性癖ラボで作成されました</p>
-          <Link
-            href="/grid"
-            className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors"
-          >
+          <CreateListButton className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
             自分のリストを作る
-          </Link>
+          </CreateListButton>
+          <div className="mt-6 space-y-1 text-xs text-[#8b949e]">
+            <p>本ページの作品リンクには広告（アフィリエイトリンク）が含まれます。</p>
+            <p>本サービスはアダルトコンテンツ（18歳未満閲覧禁止）を取り扱っています。</p>
+          </div>
         </div>
       </div>
     </div>

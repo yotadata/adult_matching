@@ -8,6 +8,8 @@ const db = process.env.REMOTE_DATABASE_URL;
 if (!db) throw new Error('Missing database connection');
 const recovery = process.env.INGEST_RECOVERY === '1';
 const guarded = process.env.INGEST_GUARD === '1';
+// 手動実行だけで使う。直近の失敗による待ちを外す(ロック待ちと DB サイズの確認は残す)
+const skipFailureWait = process.env.INGEST_SKIP_FAILURE_WAIT === 'true';
 const end = recovery ? '2026-12-18' : (process.env.INGEST_END_DATE || jstYesterday());
 const maxDays = Number(process.env.INGEST_MAX_DAYS || '7');
 const batchStart=Date.now();
@@ -23,22 +25,24 @@ function sql(query, vars={}) {
   return r.stdout.trim();
 }
 const range={start:START,end};
+// 列を追加するマイグレーションの適用前は、総件数を記録せず、再照合もしない
+const hasTotals=sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='ingestion_ops' AND table_name='date_runs' AND column_name IN ('source_total','kind');")==='2';
+// 総件数を記録した成功が無い日(この仕組みの前に取り込んだ日)は、再照合の対象にする
+const verified=hasTotals ? ', bool_or(source_total IS NOT NULL) AS verified' : '';
 // 日時は JST の文字列で受け取り、日付の比較に使う
-const completed=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, to_char(max(finished_at) AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD\"T\"HH24:MI:SS') AS last_success FROM ingestion_ops.date_runs WHERE status='success' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
+const completed=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, to_char(max(finished_at) AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD\"T\"HH24:MI:SS') AS last_success"+verified+" FROM ingestion_ops.date_runs WHERE status='success' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
 // 未設定なら従来どおり(INGEST_MAX_DAYS の枠を新しい日から使う)
 const optional=name=>process.env[name] ? Number(process.env[name]) : undefined;
 const backlogDays=optional('INGEST_BACKLOG_DAYS');
 const reconcileDays=optional('INGEST_RECONCILE_DAYS') ?? 0;
-const failures=backlogDays===undefined ? [] : JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
-// 列を追加するマイグレーションの適用前は、総件数を記録せず、再照合もしない
-const hasTotals=sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='ingestion_ops' AND table_name='date_runs' AND column_name IN ('source_total','kind');")==='2';
+const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
 const plan=planDays({end,maxDays,completed,backlogDays,reconcileDays:hasTotals?reconcileDays:0,failures});
 console.log(JSON.stringify({planned:plan.length,days:new Set(plan.map(x=>x.day)).size,through:end}));
 let failed=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function safeToStart() {
   const health=JSON.parse(sql(`SELECT json_build_object('lock_waiters',(SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'),'database_bytes',pg_database_size(current_database()),'slow_queries',(SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND state='active' AND backend_type='client backend' AND query_start<now()-interval '60 seconds'),'recent_failure',EXISTS (SELECT 1 FROM ingestion_ops.date_runs r WHERE r.status='failed' AND r.finished_at>now()-interval '4 hours' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.finished_at>r.finished_at)));`));
-  return health.lock_waiters===0 && !(health.slow_queries>0) && health.database_bytes<6000000000 && !health.recent_failure;
+  return health.lock_waiters===0 && !(health.slow_queries>0) && health.database_bytes<6000000000 && (skipFailureWait || !health.recent_failure);
 }
 for(const {source,day,kind='ingest'} of plan) {
   if(guarded && (Date.now()-batchStart>105*60*1000 || !safeToStart())) {

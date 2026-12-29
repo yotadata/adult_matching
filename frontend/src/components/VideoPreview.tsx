@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import VideoThumbnail from '@/components/VideoThumbnail';
-import { reportMediaError } from '@/lib/mediaError';
 import type { resolvePreview } from '@/lib/videoMeta';
 
 interface Props {
@@ -18,10 +17,7 @@ export default function VideoPreview({ preview, title, source, thumbnailUrl, ima
   const [failed, setFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const handleError = () => {
-    if (preview) reportMediaError('video', preview.url, source);
-    setFailed(true);
-  };
+  const handleError = () => setFailed(true);
 
   // ハイドレーション前に読み込みが失敗した場合は onError が呼ばれない
   useEffect(() => {

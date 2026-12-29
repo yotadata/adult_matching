@@ -32,6 +32,7 @@ export interface VideoRecord {
   source: string;
   published_at?: string;
   product_url?: string;
+  delisted?: boolean;
   tags?: Array<{ id: string; name: string }>;
   performers?: Array<{ id: string; name: string }>;
 }
@@ -475,6 +476,11 @@ export default function VideoListDrawer({
                               ))}
                             </div>
                             <div className="mt-auto pt-1">
+                              {video.delisted ? (
+                                <Link href={`/videos/${video.id}`} className="inline-block px-4 py-2 rounded-full bg-gray-200 text-gray-600 text-sm font-semibold">
+                                  配信終了
+                                </Link>
+                              ) : (
                               <Link
                                 data-aff-placement="liked_drawer_card"
                                 href={buildAffiliateHref(video.product_url, video.source) ?? '#'}
@@ -486,6 +492,7 @@ export default function VideoListDrawer({
                                 作品ページへ
                                 <ExternalLink size={14} />
                               </Link>
+                              )}
                             </div>
                           </div>
                         </article>

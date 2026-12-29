@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFoundPage() {
   return (
-    <main className="flex min-h-[calc(100vh-75px)] w-full items-center justify-center px-4 text-center text-[#e6edf3]">
+    <main className="flex min-h-page w-full items-center justify-center px-4 text-center text-[#e6edf3]">
       <div className="max-w-md space-y-4">
         <p className="text-sm tracking-[0.3em] text-[#8b949e]">404</p>
         <h1 className="text-xl font-bold">ページが見つかりません</h1>

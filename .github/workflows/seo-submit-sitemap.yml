@@ -2,7 +2,8 @@ name: "[SEO] Refresh Sitemap"
 
 on:
   schedule:
-    - cron: '17 19 * * *'
+    # 公開の表の作り直し（19:40 と 19:55 UTC の pg_cron）が終わってから生成する
+    - cron: '27 20 * * *'
   workflow_dispatch:
     inputs:
       allow_decrease:
@@ -33,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test sitemap generation
-        run: docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node --test scripts/sitemap-generate.test.mjs
+        run: docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node --test scripts/sitemap-generate.test.mjs scripts/sitemap-verify.test.mjs
   refresh:
     if: github.event_name != 'pull_request' 
     runs-on: ubuntu-latest
@@ -51,12 +52,12 @@ jobs:
       - name: Test and generate sitemap snapshot
         run: |
           docker run --rm -v "$PWD/frontend:/app" -w /app \
-            -e SUPABASE_URL -e SUPABASE_SERVICE_ROLE_KEY -e SITEMAP_SEED_ONLY -e SITEMAP_ALLOW_DECREASE \
-            node:22-bookworm sh -ec 'npm ci --no-audit --no-fund; node --test scripts/sitemap-generate.test.mjs; node scripts/sitemap-generate.mjs'
+            -e SUPABASE_URL -e SUPABASE_SERVICE_ROLE_KEY -e SITEMAP_SEED_ONLY -e SITEMAP_ALLOW_DECREASE -e SITEMAP_VERSION_FILE=/app/.sitemap-version \
+            node:22-bookworm sh -ec 'npm ci --no-audit --no-fund; node --test scripts/sitemap-generate.test.mjs scripts/sitemap-verify.test.mjs; node scripts/sitemap-generate.mjs'
       - name: Verify live sitemap (daily and manual)
         if: github.workflow == '[SEO] Refresh Sitemap'
         run: |
-          docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node scripts/sitemap-verify.mjs
+          docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm node scripts/sitemap-verify.mjs --expect-file=.sitemap-version
       - name: Report failures
         if: failure()
         run: echo "::error::Sitemap refresh or public verification failed. Inspect job logs; unpublished snapshots do not replace the current one."

@@ -1,9 +1,9 @@
 'use client';
 
 import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
+import CatalogLinks from '@/components/CatalogLinks';
 import EntityLinks from '@/components/EntityLinks';
 import VideoPageLink from '@/components/VideoPageLink';
-import BrowseSubTabs from '@/components/BrowseSubTabs';
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -274,10 +274,7 @@ function GridPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d1117]">
-      {/* タブ */}
-      <BrowseSubTabs active="recommend" />
-
+    <div className="min-h-page bg-[#0d1117]">
       {/* オンボーディングモーダル */}
       {showOnboarding && (
         <OnboardingModal onComplete={handleOnboardingComplete} />
@@ -403,7 +400,7 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <WorkCardThumb>
+            <WorkCardThumb mode="natural">
               <GridImg
                 video={video}
                 className={WORK_CARD_IMAGE}
@@ -483,7 +480,7 @@ function GridPage() {
             }}
           >
             {/* サムネイル */}
-            <WorkCardThumb className="group">
+            <WorkCardThumb mode="natural" className="group">
               <GridImg
                 video={video}
                 className={WORK_CARD_IMAGE}
@@ -612,6 +609,7 @@ function GridPage() {
             <div className="flex flex-col text-gray-800 px-4 py-3 gap-2">
               <h2 className="text-base font-extrabold tracking-tight line-clamp-2">{selected.title}</h2>
               <VideoPageLink videoId={selected.id} placement="grid_modal" className="self-start text-violet-600" />
+              <CatalogLinks videoId={selected.id} placement="grid_modal" className="rounded-full bg-violet-600/70 px-2 py-1 text-[11px] font-bold text-white" />
               {selected.performers && (selected.performers as { id: string; name: string }[]).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   <EntityLinks items={selected.performers as { id: string; name: string }[]} kind="performers" placement="grid_modal" className="rounded-full bg-pink-500/70 px-2 py-1 text-[11px] font-bold text-white" />

@@ -115,3 +115,4 @@ Base64 エンコード例: `base64 -w0 docker/env/supabase-ca.crt`
 - Secrets 名は可能な限り既存の `.env` 名と合わせています。新しく追加する場合は `docs/env/variables.md` にも反映してください。  
 - 手動トリガー時の入力（workflow_dispatch inputs）は、空を許容するものが多いため必要時のみ指定すれば問題ありません。  
 - 複数ワークフローで同じ Secrets を参照する場合は、組織レベルの Secrets を使うと管理コストを下げられます。
+

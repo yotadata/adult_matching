@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { isNowPrinting, resolveThumbnail } from '@/utils/thumbnail';
-import { reportMediaError } from '@/lib/mediaError';
+import { isFanzaImage, isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
+import { useLandscapeSample } from '@/hooks/useLandscapeSample';
 
 interface Props {
   source?: string | null;
@@ -15,10 +15,13 @@ interface Props {
   sizes?: string;
 }
 
-function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: string | null }) {
+function ThumbnailImage({ primary, fallback, alt = '', fill, className, sizes }: Omit<Props, 'thumbnailUrl' | 'imageUrls'> & { primary: string | null; fallback: ThumbnailFallback }) {
   const [src, setSrc] = useState(primary);
+  const chain = thumbnailChain(primary, fallback);
+  const next = src ? chain[chain.indexOf(src) + 1] : undefined;
+  const { shown, measure } = useLandscapeSample(src);
 
-  if (!src) {
+  if (!src || !shown) {
     return (
       <span className={`${fill ? 'absolute inset-0' : ''} flex items-center justify-center text-[#8b949e] text-xs`}>
         No image
@@ -28,21 +31,22 @@ function ThumbnailImage({ source, primary, fallback, alt = '', fill, className, 
 
   return (
     <Image
-      src={src}
+      src={shown}
       alt={alt}
       fill={fill}
       className={className}
       sizes={sizes}
+      unoptimized={isFanzaImage(shown)}
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;
-        if (fallback && src !== fallback && isNowPrinting(naturalWidth, naturalHeight)) setSrc(fallback);
+        if (next && isNowPrinting(naturalWidth, naturalHeight)) setSrc(next);
+        else if (shown === src) measure(naturalWidth, naturalHeight);
       }}
       onError={() => {
-        if (fallback && src !== fallback) {
-          setSrc(fallback);
+        if (next) {
+          setSrc(next);
           return;
         }
-        reportMediaError('image', src, source);
         setSrc(null);
       }}
     />

@@ -12,6 +12,7 @@ import { isVrContent } from "@/lib/videoMeta";
 import { ChevronsLeft, Heart, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useDecisionCount } from "@/hooks/useDecisionCount";
+import { GUEST_OWNER, SWIPE_QUEUE_CLEARED, loadSwipeQueue, saveSwipeQueue } from "@/lib/swipeQueue";
 
 interface VideoFromApi {
   id: number;
@@ -51,6 +52,14 @@ interface VideosFeedMetadata {
 const ORIGINAL_GRADIENT = '#0D1117';
 const LEFT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
 const RIGHT_SWIPE_GRADIENT = ORIGINAL_GRADIENT;
+// 残りがこの枚数になったら、次の作品を先に取りに行く
+const PREFETCH_REMAINING = 5;
+// サーバーに「もう受け取った」と伝える作品数の上限
+const MAX_EXCLUDE_IDS = 200;
+// videos-feed の EMBED_INTERVAL と同じ値
+const EMBED_INTERVAL = 10;
+// 保存した作品を出す前の確認を待つ上限
+const RESTORE_TIMEOUT_MS = 3000;
 function SwipePage() {
 
   const searchParams = useSearchParams();
@@ -82,6 +91,15 @@ function SwipePage() {
   const likeButtonRef = useRef<HTMLButtonElement | null>(null);
   const skipButtonRef = useRef<HTMLButtonElement | null>(null);
   const likedListButtonRef = useRef<HTMLButtonElement | null>(null);
+  // 取得の世代。作り直し（replace）より前に始めた取得の結果は捨てる
+  const fetchGenerationRef = useRef(0);
+  const receivedIdsRef = useRef(new Set<string>());
+  // 同じ枚数のまま先読みを繰り返さない（失敗や新着0件のときに呼び続けないため）
+  const prefetchedAtLengthRef = useRef(0);
+  // 表示中の作品一覧が誰のものか。ログイン状態が変わる間に、別の利用者の一覧として保存しない
+  const cardsOwnerRef = useRef<string | null>(null);
+  // 条件を変える前に取得した表示中の作品は、保存し直さない
+  const unsavedIdRef = useRef<string | null>(null);
 
   const toIsoString = useCallback((ms: number | null) => (ms != null ? new Date(ms).toISOString() : undefined), []);
 
@@ -200,7 +218,8 @@ function SwipePage() {
     });
   }, [isLoggedIn, toIsoString]);
  
-  const refetchVideos = useCallback(async () => {
+  const refetchVideos = useCallback(async (mode: 'replace' | 'append' = 'replace') => {
+    const generation = mode === 'replace' ? ++fetchGenerationRef.current : fetchGenerationRef.current;
     const requestStartedAt = Date.now();
     try {
       setIsFetchingVideos(true);
@@ -214,7 +233,10 @@ function SwipePage() {
       const preferredTagIds = savedTags ? (() => { try { return JSON.parse(savedTags); } catch { return []; } })() : [];
       const invokePromise = supabase.functions.invoke('videos-feed', {
         headers,
-        body: preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {},
+        body: {
+          ...(preferredTagIds.length > 0 ? { preferred_tag_ids: preferredTagIds } : {}),
+          exclude_ids: Array.from(receivedIdsRef.current).slice(-MAX_EXCLUDE_IDS),
+        },
       });
       const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
       if (error) {
@@ -238,6 +260,9 @@ function SwipePage() {
       }
 
       const normalizeHttps = (u?: string) => u?.startsWith('http://') ? u.replace('http://', 'https://') : u;
+      if (generation !== fetchGenerationRef.current) return;
+      cardsOwnerRef.current = session?.user.id ?? GUEST_OWNER;
+
       const fetchedCards: CardData[] = fetchedVideos.map((video) => {
         const normalizedSampleUrl = normalizeHttps(video.sample_video_url);
         const normalizedPreviewUrl = normalizeHttps(video.preview_video_url);
@@ -260,10 +285,18 @@ function SwipePage() {
           image_urls: video.image_urls ?? null,
           isVr: isVrContent(video.tags as { name: string }[]),
           externalId: video.external_id ?? null,
+          fetchedAt: requestStartedAt,
         };
       });
-      setCards(fetchedCards);
-      setActiveIndex(0);
+      if (mode === 'append') {
+        const newCards = fetchedCards.filter((card) => !receivedIdsRef.current.has(String(card.id)));
+        setCards((prev) => [...prev, ...newCards]);
+      } else {
+        prefetchedAtLengthRef.current = 0;
+        setCards(fetchedCards);
+        setActiveIndex(0);
+      }
+      fetchedCards.forEach((card) => receivedIdsRef.current.add(String(card.id)));
 
       trackEvent('recommend_fetch', {
         status: 'success',
@@ -285,7 +318,7 @@ function SwipePage() {
         error_message: message,
       });
     } finally {
-      setIsFetchingVideos(false);
+      if (generation === fetchGenerationRef.current) setIsFetchingVideos(false);
     }
   }, [isLoggedIn]);
 
@@ -400,8 +433,46 @@ function SwipePage() {
     if (!authReady) {
       return;
     }
-    refetchVideos();
-  }, [authReady, refetchVideos]);
+    let cancelled = false;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (cancelled) return;
+      const owner = session?.user.id ?? GUEST_OWNER;
+      let saved = loadSwipeQueue(owner);
+      if (saved.length > 0) {
+        // 一覧画面など、ほかで判定した作品は出さない
+        const ids = saved.map((card) => String(card.id));
+        const decided = new Set<string>(getGuestDecisions().map((d) => String(d.video_id)));
+        if (session) {
+          // 判定済みかを確かめられないときは、保存分を使わず取り直す
+          const timeout = AbortSignal.timeout(RESTORE_TIMEOUT_MS);
+          const [checked, counted] = await Promise.all([
+            supabase.from('user_video_decisions').select('video_id').eq('user_id', owner).in('video_id', ids).abortSignal(timeout),
+            supabase.from('user_video_decisions').select('*', { count: 'exact', head: true }).eq('user_id', owner).abortSignal(timeout),
+          ]);
+          if (checked.error || counted.error) saved = [];
+          (checked.data ?? []).forEach((row) => decided.add(String(row.video_id)));
+          // videos-feed を呼ばないので、次に embed-user を呼ぶまでの残り回数はここで求める
+          if (!cancelled && !counted.error) setSwipesUntilNextEmbed(EMBED_INTERVAL - ((counted.count ?? 0) % EMBED_INTERVAL));
+        }
+        if (cancelled) return;
+        saved = saved.filter((card) => !decided.has(String(card.id)));
+      }
+      if (saved.length === 0) {
+        refetchVideos();
+        return;
+      }
+      // 保存した作品をすぐ出す。残りが少なければ、先読みが続きを取る
+      fetchGenerationRef.current += 1;
+      prefetchedAtLengthRef.current = 0;
+      cardsOwnerRef.current = owner;
+      saved.forEach((card) => receivedIdsRef.current.add(String(card.id)));
+      setCards(saved);
+      setActiveIndex(0);
+      setIsFetchingVideos(false);
+    })();
+    return () => { cancelled = true; };
+  }, [authReady, refetchVideos, getGuestDecisions]);
 
   useEffect(() => {
     (async () => {
@@ -409,6 +480,27 @@ function SwipePage() {
       if (user) await flushGuestDecisions();
     })();
   }, [flushGuestDecisions]);
+
+  // まだ判定していない作品（表示中を含む）を残す
+  useEffect(() => {
+    if (cards.length === 0 || !cardsOwnerRef.current) return;
+    saveSwipeQueue(cardsOwnerRef.current, cards.slice(activeIndex).filter((card) => String(card.id) !== unsavedIdRef.current));
+  }, [cards, activeIndex]);
+
+  // 除外タグを足したときは、表示中より後の作品を捨てて取り直す
+  useEffect(() => {
+    const dropUnshown = () => {
+      fetchGenerationRef.current += 1;
+      prefetchedAtLengthRef.current = 0;
+      setIsFetchingVideos(false);
+      setCards((prev) => {
+        unsavedIdRef.current = prev[activeIndex] ? String(prev[activeIndex].id) : null;
+        return prev.slice(0, activeIndex + 1);
+      });
+    };
+    window.addEventListener(SWIPE_QUEUE_CLEARED, dropUnshown);
+    return () => window.removeEventListener(SWIPE_QUEUE_CLEARED, dropUnshown);
+  }, [activeIndex]);
 
   const handleSwipe = async (direction: 'left' | 'right') => {
     const card = activeCard;
@@ -517,14 +609,21 @@ function SwipePage() {
   };
 
   useEffect(() => {
-    if (cards.length > 0 && activeIndex >= cards.length && !isFetchingVideos) {
+    if (cards.length === 0 || isFetchingVideos) return;
+    const remaining = cards.length - activeIndex;
+    if (remaining <= 0) {
       refetchVideos();
+      return;
+    }
+    if (remaining <= PREFETCH_REMAINING && prefetchedAtLengthRef.current !== cards.length) {
+      prefetchedAtLengthRef.current = cards.length;
+      refetchVideos('append');
     }
   }, [activeIndex, cards.length, isFetchingVideos, refetchVideos]);
 
   return (
     <motion.div
-      className="flex flex-col items-center h-[calc(100dvh-96px-env(safe-area-inset-bottom))] sm:h-screen overflow-hidden sm:pt-[51px]"
+      className="flex flex-col items-center h-[calc(100dvh-var(--top-h)-var(--bottom-nav-h))] overflow-hidden sm:pt-2"
       style={{ background: currentGradient }}
       transition={{ duration: 0.3 }}
     >
@@ -645,7 +744,7 @@ function SwipePage() {
               <div className="flex flex-col items-center justify-center w-full h-full text-white/90">
                 <p className="mb-3">おすすめ候補は以上です。</p>
                 <button
-                  onClick={refetchVideos}
+                  onClick={() => refetchVideos()}
                   className="px-4 py-2 rounded-md bg-white/20 hover:bg-white/30 backdrop-blur border border-white/40"
                 >
                   おすすめを再取得

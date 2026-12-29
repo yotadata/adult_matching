@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   images: {
@@ -22,17 +21,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  // DSN 未設定時はソースマップアップロードをスキップ
-  silent: !process.env.SENTRY_AUTH_TOKEN,
-  authToken: process.env.SENTRY_AUTH_TOKEN,
-  // ビルド時のソースマップをサーバーに送信後、本番バンドルから除去
-  widenClientFileUpload: true,
-  sourcemaps: {
-    deleteSourcemapsAfterUpload: true,
-  },
-  disableLogger: true,
-  automaticVercelMonitors: false,
-});
+export default nextConfig;

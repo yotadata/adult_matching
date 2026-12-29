@@ -3,12 +3,15 @@ import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { isUpcomingRelease, resolvePreview } from '@/lib/videoMeta';
+import { isUpcomingRelease, isVrContent, resolvePreview } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
+import { getCatalogLinks } from '@/lib/catalog';
+import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
+import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLead } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -29,10 +32,13 @@ type VideoDetail = {
   affiliate_url: string | null;
   price: number | null;
   product_released_at: string | null;
+  duration_seconds: number | null;
   director: string | null;
   series: string | null;
   maker: string | null;
   label: string | null;
+  maker_code: string | null;
+  delisted_at: string | null;
 };
 
 type VideoDetailWithRelations = VideoDetail & {
@@ -44,7 +50,7 @@ type VideoDetailWithRelations = VideoDetail & {
 const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | null> => {
   const { data, error } = await supabase
     .from('videos')
-    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, director, series, maker, label, video_performers(performers(id, name)), video_tags(tags(id, name))')
+    .select('id, external_id, title, description, thumbnail_url, image_urls, sample_video_url, source, product_url, affiliate_url, price, product_released_at, duration_seconds, director, series, maker, label, maker_code, delisted_at, video_performers(performers(id, name)), video_tags(tags(id, name))')
     .eq('id', id)
     .maybeSingle();
 
@@ -55,23 +61,65 @@ const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | nu
   return data as unknown as VideoDetailWithRelations | null;
 });
 
+// 作品本体の取得に混ぜない。表がない・読めないときは、品番なしで表示する
+const getProductCode = cache(async (id: string): Promise<string | null> => {
+  if (!showsProductCode(id)) return null;
+  const { data, error } = await supabase
+    .from('video_identifiers')
+    .select('value')
+    .eq('video_id', id)
+    .eq('id_type', 'maker')
+    .eq('edition', 'DVD')
+    .order('value')
+    .limit(1)
+    .maybeSingle();
+  if (error) console.error(`Failed to load product code (${error.code})`);
+  return data?.value ?? null;
+});
+
+function previewForSearch(video: VideoDetailWithRelations) {
+  const preview = resolvePreview({
+    source: video.source,
+    externalId: video.external_id,
+    sampleVideoUrl: video.sample_video_url,
+  });
+  const vr = isVrContent(video.video_tags.flatMap(r => r.tags ? [r.tags] : []));
+  return searchablePreview(preview, video.delisted_at != null, vr);
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
   const { id } = await params;
-  const video = await getVideo(id);
+  const [video, stored] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
+  const code = productCodeFor(video, stored);
 
-  const title = `${video.title} | ${SITE_NAME}`;
+  const performers = video.video_performers.flatMap(r => r.performers ? [r.performers.name] : []);
+
+  const title = `${titleWithCode(titleWithContext(video.title, performers, video.maker), code)} | ${SITE_NAME}`;
+  const hasVideo = previewForSearch(video) !== null;
   const description = video.description
-    ? video.description.slice(0, 120)
-    : `${video.title}の詳細・出演者・タグ情報。${SITE_NAME}でお気に入りの作品を見つけよう。`;
+    ? (hasVideo
+      ? withVideoLead(`${code ? `品番: ${code}。` : ''}${video.description}`, performers)
+      : `${code ? `品番: ${code}。` : ''}${video.description}`.slice(0, 120))
+    : videoDescription({
+      hasVideo,
+      title: video.title,
+      code,
+      performers,
+      maker: video.maker,
+      releasedAt: video.product_released_at,
+      durationSeconds: video.duration_seconds,
+    });
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
   const image = video.thumbnail_url ?? `${SITE_URL}/opengraph-image.png`;
 
   return {
     title: { absolute: title },
     description,
+    // 配信終了の作品は検索結果に出さない。ページ内のリンクは辿れるようにする
+    ...(video.delisted_at && { robots: { index: false, follow: true } }),
     alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
@@ -92,51 +140,51 @@ export default async function VideoPage(
   const { id } = await params;
   // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
   const relatedPromise = getRelatedVideos(supabase, id);
-  const video = await getVideo(id);
+  const [video, stored, catalogLinks] = await Promise.all([getVideo(id), getProductCode(id), getCatalogLinks(id)]);
   if (!video) notFound();
+  const metaLinks: Record<string, string | undefined> = { メーカー: catalogLinks.maker?.href, シリーズ: catalogLinks.series?.href };
+  const code = productCodeFor(video, stored);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
   const tags = video.video_tags.flatMap(r => r.tags ? [r.tags] : []);
 
-  const affiliateUrl = video.affiliate_url ?? video.product_url ?? null;
+  const delisted = video.delisted_at != null;
+  const affiliateUrl = delisted ? null : video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
   // 「----」のような空欄の代わりの値は出さない
   const meta = ([
+    ['品番', code],
     ['メーカー', video.maker],
     ['レーベル', video.label],
     ['シリーズ', video.series],
     ['監督', video.director],
-    ['価格', video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
-  ] as const).filter(([, value]) => value && !/^[-ー－\s]+$/.test(value));
+    ['価格', !delisted && video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
+  ] as const).filter(([, value]) => hasValue(value));
+  const parent = breadcrumbParent(performers, catalogLinks.maker);
   const preview = resolvePreview({
     source: video.source,
     externalId: video.external_id,
     sampleVideoUrl: video.sample_video_url,
   });
 
+  const videoJsonLd = videoObjectJsonLd({
+    title: video.title,
+    description: video.description,
+    source: video.source,
+    thumbnailUrl: video.thumbnail_url,
+    releasedAt: video.product_released_at,
+    preview: previewForSearch(video),
+  });
+
   const jsonLd = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: video.title,
-      description: video.description ?? undefined,
-      image: video.thumbnail_url ?? undefined,
-      url: canonicalUrl,
-      ...(video.price != null && {
-        offers: {
-          '@type': 'Offer',
-          price: video.price,
-          priceCurrency: 'JPY',
-          url: affiliateUrl ?? canonicalUrl,
-        },
-      }),
-    },
+    ...(videoJsonLd ? [videoJsonLd] : []),
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'ホーム', item: SITE_URL },
-        { '@type': 'ListItem', position: 2, name: video.title, item: canonicalUrl },
+        ...(parent ? [{ '@type': 'ListItem', position: 2, name: parent.name, item: `${SITE_URL}${parent.href}` }] : []),
+        { '@type': 'ListItem', position: parent ? 3 : 2, name: video.title, item: canonicalUrl },
       ],
     },
   ];
@@ -145,7 +193,8 @@ export default async function VideoPage(
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // 名前は外部の値なので、script を閉じられないようにする
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-28 text-[#c9d1d9]">
@@ -153,18 +202,31 @@ export default async function VideoPage(
         <nav className="text-xs text-[#8b949e] mb-4 flex flex-wrap gap-1">
           <Link href="/" className="hover:text-[#8b949e]">ホーム</Link>
           <span>/</span>
+          {parent && (
+            <>
+              <Link href={parent.href} prefetch={false} className="hover:text-violet-400">{parent.name}</Link>
+              <span>/</span>
+            </>
+          )}
           <span className="text-[#8b949e] line-clamp-1">{video.title}</span>
         </nav>
 
         {/* 動画プレーヤー */}
-        <VideoPreview
-          key={video.id}
-          preview={preview}
-          title={video.title}
-          source={video.source}
-          thumbnailUrl={video.thumbnail_url}
-          imageUrls={video.image_urls}
-        />
+        {delisted ? (
+          <div role="status" className="mb-6 rounded-lg border border-amber-400/40 bg-amber-100/10 px-4 py-6 text-center">
+            <p className="text-base font-bold text-amber-400">この作品は配信終了しました</p>
+            <p className="mt-1 text-sm text-[#8b949e]">サンプルの再生と購入はできません。下の関連作品や出演者のページをご覧ください。</p>
+          </div>
+        ) : (
+          <VideoPreview
+            key={video.id}
+            preview={preview}
+            title={video.title}
+            source={video.source}
+            thumbnailUrl={video.thumbnail_url}
+            imageUrls={video.image_urls}
+          />
+        )}
 
         {/* サンプルを見た勢いのまま押せるように、間に何も挟まない */}
         <ViewItemTracker pageKey={video.id} productUrl={affiliateUrl} />
@@ -188,8 +250,25 @@ export default async function VideoPage(
           </div>
         )}
 
+        {/* シリーズ・メーカー */}
+        {(catalogLinks.series || catalogLinks.maker) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {([['シリーズ', catalogLinks.series], ['メーカー', catalogLinks.maker]] as const).map(([label, link]) => link && (
+              <Link
+                key={label}
+                href={link.href}
+                prefetch={false}
+                data-nav-placement="video_detail_catalog"
+                className="px-3 py-1.5 rounded-full border border-violet-400/40 bg-violet-500/10 text-sm text-violet-300 hover:border-violet-400 transition-colors"
+              >
+                {label}: {link.name}
+              </Link>
+            ))}
+          </div>
+        )}
+
         <Suspense fallback={null}>
-          <RelatedVideos related={relatedPromise} />
+          <RelatedVideos related={relatedPromise} seriesHref={catalogLinks.series?.href} />
         </Suspense>
 
         {/* 作品情報。価格はここに小さく出す */}
@@ -203,7 +282,7 @@ export default async function VideoPage(
           <div className="text-xs text-[#8b949e] space-y-1">
             {video.product_released_at && (
               <div className="flex items-center gap-2">
-                <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP')}</span>
+                <span>発売日: {new Date(video.product_released_at).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })}</span>
                 {isUpcomingRelease(video.product_released_at) && (
                   <span className="inline-flex items-center rounded-full bg-amber-100/20 border border-amber-400/40 px-2 py-0.5 text-xs text-amber-400">
                     予約作品
@@ -211,7 +290,12 @@ export default async function VideoPage(
                 )}
               </div>
             )}
-            {meta.map(([label, value]) => <div key={label}>{label}: {value}</div>)}
+            {/* 価格は有料の印象を与えるので、検索結果の説明文に使わせない。画面には出す */}
+            {meta.map(([label, value]) => (
+              <div key={label} data-nosnippet={label === '価格' ? '' : undefined}>
+                {label}: {metaLinks[label] ? <Link href={metaLinks[label]} prefetch={false} className="underline hover:text-violet-400">{value}</Link> : value}
+              </div>
+            ))}
           </div>
 
           {/* ジャンル */}

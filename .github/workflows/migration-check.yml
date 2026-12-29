@@ -1,0 +1,24 @@
+name: Migration check
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/test_migrations/**'
+      - '.github/workflows/migration-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply all migrations and check DB functions
+        run: bash scripts/test_migrations/run.sh

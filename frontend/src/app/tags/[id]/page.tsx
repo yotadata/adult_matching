@@ -22,7 +22,14 @@ const getTag = cache(async (id: string): Promise<Tag | null> => {
   if (error?.code === '22P02' || (!error && !data)) return null;
   if (error) throw new Error(`tag query failed: ${error.message}`);
   const row = data as unknown as { id: string; name: string; tag_video_totals: { video_count: number } | null };
-  return { id: row.id, name: row.name, total: row.tag_video_totals?.video_count ?? 0 };
+  const total = row.tag_video_totals?.video_count ?? 0;
+  if (total > 0) return { id: row.id, name: row.name, total };
+
+  // 作品が無いジャンルは名前しか情報が無いので 404。ただし集計漏れを 404 にしないよう一覧側も確かめる
+  const listed = await supabase.from('tag_video_order').select('video_id').eq('tag_id', id).limit(1);
+  if (listed.error) throw new Error(`tag_video_order query failed: ${listed.error.message}`);
+  if (listed.data.length > 0) throw new Error('tag_video_totals is inconsistent with tag_video_order');
+  return null;
 });
 
 type Props = {
@@ -72,6 +79,8 @@ export default async function TagPage({ params, searchParams }: Props) {
   if (page > lastPage) notFound();
 
   const videos = await getVideoPage('tag', id, page);
+  // 件数があるのに一覧が空なら集計の不整合。空のページを 200 で返さない
+  if (videos.length === 0) throw new Error('tag listing is inconsistent with its count');
   const tagUrl = `${SITE_URL}${basePath}`;
   const pageUrl = `${SITE_URL}${pageHref(basePath, page)}`;
 

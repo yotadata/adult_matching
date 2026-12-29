@@ -3,7 +3,7 @@ import Link from 'next/link';
 type Entity = { id: string | number; name: string };
 
 /**
- * 出演者・タグのチップ。スワイプや小窓の操作を中断しないよう、新しいタブで開く。
+ * 出演者・タグ・シリーズ・メーカーのチップ。スワイプや小窓の操作を中断しないよう、新しいタブで開く。
  * クリックの計測は AffiliateTracker が data-nav-placement を拾う。
  */
 export default function EntityLinks({
@@ -13,7 +13,7 @@ export default function EntityLinks({
   className,
 }: {
   items: Entity[];
-  kind: 'performers' | 'tags';
+  kind: 'performers' | 'tags' | 'series' | 'makers';
   placement: string;
   className: string;
 }) {

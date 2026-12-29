@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { isIndexable, profileVideoCount } from '../src/lib/indexing.mjs';
 
 export const SITE = 'https://www.seihekilab.com';
 export const BUCKET = 'seo-sitemaps';
 export const SHARD = 10000;
 const PAGE = 1000;
-const KEYS = ['static','videos','tags','performers','lists','profiles'];
+const KEYS = ['static','videos','tags','performers','lists','profiles','makers','series','combos'];
+// 診断の 16 タイプ（src/app/quiz/data.ts の QuizTypeKey と同じ。テストで突き合わせる）
+export const QUIZ_TYPE_KEYS = ['spnc','spnw','senc','senw','spxc','spxw','sexc','sexw','mpnc','mpnw','menc','menw','mpxc','mpxw','mexc','mexw'];
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function urlset(entries) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+entries.map(({url,lastmod}) => '<url><loc>'+escapeXml(url)+'</loc>'+(lastmod?'<lastmod>'+escapeXml(lastmod)+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
@@ -42,21 +46,40 @@ function scan(client, table, fields, filter = q => q) {
 }
 const entry = (path, lastmod) => ({url:SITE+path,lastmod:date(lastmod)});
 const segment = v => encodeURIComponent(v);
-async function collect(client) {
+export async function collect(client) {
   const groups = Object.fromEntries(KEYS.map(k => [k,[]]));
-  groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
-  for await (const v of scan(client,'videos','id')) groups.videos.push(entry('/videos/'+segment(v.id)));
-  for await (const t of scan(client,'tags','id')) groups.tags.push(entry('/tags/'+segment(t.id)));
+  groups.static = ['/','/grid','/swipe','/quiz','/quiz/about','/quiz/characters',...QUIZ_TYPE_KEYS.map(k => '/quiz/result/'+k),'/tags','/performers','/makers','/series'].map(p => entry(p));
+  for await (const v of scan(client,'videos','id',q=>q.is('delisted_at',null))) groups.videos.push(entry('/videos/'+segment(v.id)));
+  // 作品が無いジャンルのページは 404 なので載せない
+  for await (const t of scan(client,'tags','id,tag_video_totals!inner(video_count)',q=>q.gt('tag_video_totals.video_count',0))) groups.tags.push(entry('/tags/'+segment(t.id)));
   for await (const p of scan(client,'listed_performers','id')) groups.performers.push(entry('/performers/'+segment(p.id)));
+  // 公開中のメーカー・シリーズだけ。lastmod は一覧が変わった日
+  for (const [group,kind] of [['makers','maker'],['series','series']]) {
+    for await (const e of scan(client,'catalog_entities','id,catalog_stats!inner(content_updated_at)',q=>q.eq('kind',kind).eq('status','published'))) {
+      groups[group].push(entry('/'+group+'/'+segment(e.id),e.catalog_stats.content_updated_at));
+    }
+  }
+  // 女優×ジャンルは、検索に出す条件を満たす組み合わせだけが表にある
+  for await (const c of scan(client,'performer_tag_index','id,performer_id,tag_id,content_updated_at')) {
+    groups.combos.push(entry('/performers/'+segment(c.performer_id)+'/tags/'+segment(c.tag_id),c.content_updated_at));
+  }
   const users = new Set();
   for await (const l of scan(client,'public_lists','id,token,user_id,updated_at',q=>q.eq('is_active',true))) {
-    if (l.token) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
+    // ページが noindex にする条件と同じになるよう、ページと同じ DB 関数で数える
+    if (l.token) {
+      const data = checked(await client.rpc('get_public_list_data',{p_token:l.token}),'get_public_list_data');
+      if (isIndexable(data?.videos?.length ?? 0)) groups.lists.push(entry('/list/'+segment(l.token),l.updated_at));
+    }
     if (l.user_id) users.add(l.user_id);
   }
   const ids = [...users].sort();
   for (let i=0;i<ids.length;i+=100) {
     const rows = checked(await client.from('profiles').select('username,user_id').in('user_id',ids.slice(i,i+100)).not('username','is',null),'profiles');
-    for (const p of rows) if (p.username) groups.profiles.push(entry('/u/'+segment(p.username)));
+    for (const p of rows) {
+      if (!p.username) continue;
+      const data = checked(await client.rpc('get_user_public_lists',{p_username:p.username}),'get_user_public_lists');
+      if (isIndexable(profileVideoCount(data?.lists ?? []))) groups.profiles.push(entry('/u/'+segment(p.username)));
+    }
   }
   return groups;
 }
@@ -104,7 +127,7 @@ async function prune(store, keep) {
     // Version folders contain only XML shard files and never other bucket objects.
     const objects=checked(await store.list(name,{limit:1000}),'list old snapshot');
     if(objects.length>=1000) throw Error('Unexpected snapshot size');
-    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
+    const paths=objects.filter(o=>/^(static|videos|tags|performers|lists|profiles|makers|series|combos)-\d{3,}\.xml$/.test(o.name)).map(o=>name+'/'+o.name);
     if(paths.length) checked(await store.remove(paths),'prune old snapshot');
   }
 }
@@ -132,6 +155,8 @@ async function main() {
   const allowDecrease=(process.env.SITEMAP_ALLOW_DECREASE??'').split(',').map(s=>s.trim()).filter(Boolean);
   const snapshot=build(groups,previous,Date.now()+'-'+randomUUID(),allowDecrease);
   await publish(store,snapshot);
+  // 公開確認が、今回生成した版を検査できるように残す
+  if (process.env.SITEMAP_VERSION_FILE) await writeFile(process.env.SITEMAP_VERSION_FILE,snapshot.manifest.version);
   console.log(JSON.stringify({event:'sitemap_published',...snapshot.manifest,shards:snapshot.manifest.shards.length}));
   try { await prune(store,new Set([snapshot.manifest.version,previous?.version])); } catch(e) { console.warn('Sitemap retention cleanup failed',e.message); }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import EntityLinks from '@/components/EntityLinks';
+import CatalogLinks from '@/components/CatalogLinks';
 import VideoPageLink from '@/components/VideoPageLink';
 import { motion, useAnimation, PanInfo } from 'framer-motion';
 import { forwardRef, useImperativeHandle } from 'react';
@@ -30,6 +31,8 @@ export interface CardData {
   image_urls?: string[] | null;
   isVr?: boolean;
   externalId?: string | null;
+  /** 取得した時刻。端末に保存した作品の期限に使う */
+  fetchedAt?: number;
 }
 
 export interface SwipeCardHandle {
@@ -163,6 +166,9 @@ const SwipeCard = forwardRef<SwipeCardHandle, SwipeCardProps>(({ cardData, onSwi
               </div>
             </div>
           )}
+        <div className="mt-2 empty:hidden">
+          <CatalogLinks videoId={String(cardData.id)} placement="swipe_card" className="rounded-full bg-violet-500/20 border border-violet-400/40 px-2 py-1 text-[11px] font-bold text-violet-200" />
+        </div>
         {cardData.performers && cardData.performers.length > 0 && (
           <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 mt-2">
             <div className="flex w-18 flex-shrink-0 items-center text-sm text-[#8b949e]">

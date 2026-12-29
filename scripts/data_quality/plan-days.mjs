@@ -13,7 +13,8 @@ export function jstYesterday(now = new Date()) {
 }
 // Latest closed day first, then oldest incomplete day; each source independently checkpointed.
 // backlogDays reserves a separate budget for old days, so a pending new day cannot starve them.
-// Days that failed before go after untried days, so one broken day cannot block the backlog.
+// Days that failed before go after untried days, so one broken day cannot block the backlog
+// (guarded runs stop at the first failure).
 export function planDays({ start = START, end, completed = [], maxDays = 7, backlogDays, reconcileDays = 0, failures = [] }) {
   const count = (n, min) => Number.isInteger(n) && n >= min && n <= 14;
   if (!validDate(start) || !validDate(end) || start>end || !count(maxDays,1) || !count(reconcileDays,0) ||
@@ -31,16 +32,22 @@ export function planDays({ start = START, end, completed = [], maxDays = 7, back
   const dates = reserved
     ? [...fresh.slice(0,maxDays), ...backlog.slice(0,backlogDays)]
     : [...fresh, ...backlog].slice(0,maxDays);
-  return [...dates.flatMap(pending), ...planReconcile({ end, completed, reconcileDays })];
+  return [...dates.flatMap(pending), ...planReconcile({ end, completed, reconcileDays, failed })];
 }
-// Re-read a completed day 7 and 30 days after release to pick up works added later.
-function planReconcile({ end, completed, reconcileDays }) {
+// Re-read completed days: 7 and 30 days after release to pick up works added later,
+// then days never checked against the source total (verified === false), oldest first.
+function planReconcile({ end, completed, reconcileDays, failed }) {
   if (!reconcileDays) return [];
   const today = shift(end,1);
-  const due = completed.filter(x => x.last_success && [7,30].some(age => {
+  const aged = x => Boolean(x.last_success) && [7,30].some(age => {
     const at = shift(x.release_date, age);
     return at <= today && x.last_success.slice(0,10) < at;
-  })).sort((a,b)=>a.release_date.localeCompare(b.release_date) || a.source.localeCompare(b.source));
-  const days = [...new Set(due.map(x=>x.release_date))].slice(0,reconcileDays);
-  return due.filter(x=>days.includes(x.release_date)).map(x=>({source:x.source,day:x.release_date,kind:'reconcile'}));
+  });
+  const due = completed.filter(x => x.verified===false || aged(x));
+  const rank = day => due.some(x=>x.release_date===day && aged(x)) ? 0 : 1;
+  const days = [...new Set(due.map(x=>x.release_date))]
+    .sort((a,b)=>failed(a)-failed(b) || rank(a)-rank(b) || a.localeCompare(b))
+    .slice(0,reconcileDays);
+  return days.flatMap(day=>SOURCES.filter(source=>due.some(x=>x.source===source && x.release_date===day))
+    .map(source=>({source,day,kind:'reconcile'})));
 }

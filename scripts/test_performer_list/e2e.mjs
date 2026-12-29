@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 const APP = 'http://app:3000';
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })).newPage();
-const names = () => page.locator('a[href^="/performers/"] span').allTextContents();
+const names = () => page.locator('a[href^="/performers/"] [data-performer-name]').allTextContents();
 const open = async (path) => { assert.equal((await page.goto(APP + path)).status(), 200, path); return names(); };
 
 const all = await open('/performers');
@@ -28,6 +28,37 @@ for (const [q, expected] of [['月島', 4], ['ツキシマ', 4], ['つきしま�
   assert.equal((await open(`/performers?q=${encodeURIComponent(q)}`)).length, expected, q);
 }
 for (const q of ['%', '_', 'ぞんざいしない', '非表示', '出演作なし']) assert.deepEqual(await open(`/performers?q=${encodeURIComponent(q)}`), [], q);
+
+// canonical と robots。行とページ送りは自分の URL、検索結果は noindex
+const SITE = 'https://www.seihekilab.com';
+const canonical = async () => {
+  const links = page.locator('link[rel="canonical"]');
+  return (await links.count()) ? decodeURIComponent(await links.getAttribute('href')) : null;
+};
+const noindex = () => page.locator('meta[name="robots"][content*="noindex"]').count();
+for (const [path, expected] of [
+  ['/performers', '/performers'],
+  ['/performers?page=2', '/performers?page=2'],
+  ['/performers?row=サ', '/performers?row=サ'],
+  ['/performers?row=サ&page=2', '/performers?row=サ&page=2'],
+]) {
+  await open(path);
+  assert.equal(await canonical(), SITE + expected, path);
+  assert.equal(await noindex(), 0, path);
+}
+await open('/performers?q=%E6%9C%88%E5%B3%B6');
+assert.equal(await canonical(), null);
+assert.equal(await noindex(), 1);
+for (const bad of ['?page=99', '?page=abc', '?page=0', '?row=x']) {
+  assert.equal((await page.goto(`${APP}/performers${bad}`)).status(), 404, bad);
+}
+for (const [from, to] of [['?page=1', '/performers'], ['?row=%E3%82%B5&page=1', '/performers?row=%E3%82%B5']]) {
+  const res = await page.request.get(`${APP}/performers${from}`, { maxRedirects: 0 });
+  assert.equal(res.status(), 308, from);
+  assert.equal(res.headers().location, to);
+}
+await open('/explore');
+assert.equal(await noindex(), 1);
 
 // フォーム送信と、検索結果のページ送り
 await open('/performers?row=ア');

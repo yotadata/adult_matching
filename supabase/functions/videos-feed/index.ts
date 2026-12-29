@@ -115,6 +115,8 @@ Deno.serve(async (req) => {
     const requestJson = await req.json().catch(() => ({}))
     const pageLimit = clampLimit(typeof requestJson.limit === 'number' ? requestJson.limit : undefined)
     const preferredTagIds: string[] = Array.isArray(requestJson.preferred_tag_ids) ? requestJson.preferred_tag_ids : []
+    // クライアントが受け取り済みの作品（先読みで同じ作品を返さないため）
+    const excludeIds: string[] = Array.isArray(requestJson.exclude_ids) ? requestJson.exclude_ids : []
     const popularLookbackDays = typeof requestJson.popularity_days === 'number'
       ? Math.max(1, requestJson.popularity_days)
       : DEFAULT_POPULAR_LOOKBACK_DAYS
@@ -171,22 +173,42 @@ Deno.serve(async (req) => {
     // スコアがこの値を下回る exploitation 枠をタグ動画で差し替える
     const SCORE_THRESHOLD = 0.5
 
-    const seen = new Set<string>()
+    const seen = new Set<string>(excludeIds)
     const exploitation: VideoEntry[] = []
     const popularity: VideoEntry[] = []
     const exploration: VideoEntry[] = []
 
-    // モデル exploitation → スコア閾値未満の枠をタグ動画で差し替え
-    // モデル結果ゼロ（真のコールドスタート）はタグ動画で全枠埋める
-    if (userId && adjustedExploitationRatio > 0) {
-      const { data: recs, error: recError } = await supabase.rpc('get_videos_recommendations', {
+    // 互いの結果を使わない3つの取得は、同時に始める（順番に呼ぶと時間が足し算になる）。
+    // supabase-js は then を呼ぶまで送らないので、ここで then を呼んで送る。失敗は error で返り、例外にならない
+    const recsRequest = userId && adjustedExploitationRatio > 0
+      ? supabase.rpc('get_videos_recommendations', {
         user_uuid: userId,
         page_limit: Math.max(adjustedPageLimit * CANDIDATE_MULTIPLIER, 100),
-      })
+      }).then(async ({ data, error }) => ({ data, error, vrIds: await fetchVrIds(supabase, data) }))
+      : null
+    // 作品ごとの付加情報も、それぞれの取得に続けて取る
+    const withDetails = async ({ data, error }: { data: unknown; error: { message: string } | null }) => {
+      const ids = ((data ?? []) as { id: string }[]).map((item) => item.id)
+      const [modelMap, vrIds] = await Promise.all([fetchModelVersions(supabase, ids), fetchVrIds(supabase, data)])
+      return { data: data as Record<string, unknown>[] | null, error, modelMap, vrIds }
+    }
+    const popularRequest = supabase.rpc('get_popular_videos', {
+      user_uuid: userId,
+      limit_count: popularityTarget * CANDIDATE_MULTIPLIER,
+      lookback_days: popularLookbackDays,
+    }).then(withDetails)
+    // ランダム枠は不足分を埋めるので、他の枠が足りなくても1ページ分を満たせる件数を頼む
+    const randomRequest = supabase.rpc('get_videos_feed', {
+      page_limit: Math.max(adjustedPageLimit * 2, DEFAULT_LIMIT),
+    }).then(withDetails)
+
+    // モデル exploitation → スコア閾値未満の枠をタグ動画で差し替え
+    // モデル結果ゼロ（真のコールドスタート）はタグ動画で全枠埋める
+    if (recsRequest) {
+      const { data: recs, error: recError, vrIds } = await recsRequest
       if (recError) {
         console.error('get_videos_recommendations error:', recError.message)
       } else if (recs && recs.length > 0) {
-        const vrIds = await fetchVrIds(supabase, recs)
         for (const item of recs as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id) || vrIds.has(id)) continue
@@ -272,17 +294,10 @@ Deno.serve(async (req) => {
     }
 
     if (popularityTarget > 0) {
-      const { data: popData, error: popError } = await supabase.rpc('get_popular_videos', {
-        user_uuid: userId,
-        limit_count: popularityTarget * CANDIDATE_MULTIPLIER,
-        lookback_days: popularLookbackDays,
-      })
+      const { data: popData, error: popError, modelMap, vrIds } = await popularRequest
       if (popError) {
         console.error('get_popular_videos error:', popError.message)
       } else if (popData && popData.length > 0) {
-        const popIds = (popData as { id: string }[]).map((item) => item.id)
-        const modelMap = await fetchModelVersions(supabase, popIds)
-        const vrIds = await fetchVrIds(supabase, popData)
         for (const item of popData as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id) || vrIds.has(id)) continue
@@ -314,15 +329,10 @@ Deno.serve(async (req) => {
     )
 
     if (explorationNeeded > 0) {
-      const { data: randomData, error: randomError } = await supabase.rpc('get_videos_feed', {
-        page_limit: Math.max(explorationNeeded * CANDIDATE_MULTIPLIER, explorationTarget || DEFAULT_LIMIT),
-      })
+      const { data: randomData, error: randomError, modelMap, vrIds } = await randomRequest
       if (randomError) {
         console.error('get_videos_feed (exploration) error:', randomError.message)
       } else if (randomData && randomData.length > 0) {
-        const randomIds = (randomData as { id: string }[]).map((item) => item.id)
-        const modelMap = await fetchModelVersions(supabase, randomIds)
-        const vrIds = await fetchVrIds(supabase, randomData)
         for (const item of randomData as Record<string, unknown>[]) {
           const id = String(item.id)
           if (seen.has(id) || vrIds.has(id)) continue
@@ -344,7 +354,7 @@ Deno.serve(async (req) => {
             source: 'exploration',
           })
           seen.add(id)
-          if (exploration.length >= explorationTarget && seen.size >= pageLimit) break
+          if (exploration.length >= explorationNeeded) break
         }
       }
     }

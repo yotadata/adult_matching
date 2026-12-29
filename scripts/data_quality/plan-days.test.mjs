@@ -29,3 +29,17 @@ test('completed days are reconciled 7 and 30 days after release, once each',()=>
  assert.deepEqual(run('2026-09-08T04:00:00'),[{source:'FANZA',day:'2026-09-07',kind:'reconcile'},{source:'FANZA_AMATEUR',day:'2026-09-07',kind:'reconcile'}]);
  assert.deepEqual(run('2026-09-15T04:00:00'),[]);
 });
+test('days never checked against the source total are reconciled, after age-based ones',()=>{
+ const rows=(days,verified,last)=>done(days,last).map(x=>({...x,verified}));
+ const completed=[...rows(['2026-09-07'],false,'2026-10-20T00:00:00'),...rows(['2026-09-08'],true,'2026-10-20T00:00:00'),...rows(['2026-09-09'],false,'2026-10-20T00:00:00'),...rows(['2026-09-10'],true,'2026-09-11T00:00:00')];
+ const base={start:'2026-09-07',end:'2026-09-20',maxDays:1,completed};
+ const recon=o=>days(planDays({...base,...o}).filter(x=>x.kind==='reconcile'));
+ assert.deepEqual(recon({reconcileDays:3}),['2026-09-10','2026-09-07','2026-09-09']);
+ // 失敗した日は後回しにして、他の日の照合を止めない
+ assert.deepEqual(recon({reconcileDays:3,failures:[{source:'FANZA',release_date:'2026-09-07',count:1}]}),['2026-09-10','2026-09-09','2026-09-07']);
+ assert.deepEqual(recon({reconcileDays:0}),[]);
+});
+test('without a backlog budget, a failed old day does not block the next one',()=>{
+ const failures=[{source:'FANZA',release_date:'2026-09-07',count:1}];
+ assert.deepEqual(days(planDays({start:'2026-09-07',end:'2026-09-10',maxDays:1,failures,completed:done(['2026-09-09','2026-09-10'])})),['2026-09-08']);
+});
