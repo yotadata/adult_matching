@@ -7,6 +7,8 @@ import { disallowed, parsePage } from './parse.mjs';
 const ORIGIN = 'https://video.dmm.co.jp';
 const UA = 'product-code-check/1.0';
 const MAX_LIMIT = 20; // 試行なので 20 件まで
+// 18 歳以上と申告する Cookie。運営者の承認は 20 件の試行に限る（2026-12-29）。上限を上げるときは承認を取り直す
+const AGE_COOKIE = 'age_check_done=1';
 
 export const readTargets = (text) => text.split('\n')
   .filter((l) => l.trim() && !l.startsWith('#'))
@@ -14,7 +16,7 @@ export const readTargets = (text) => text.split('\n')
 
 export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, limit = MAX_LIMIT }) {
   const wait = Math.max(3000, intervalMs || 5000);
-  const get = (url) => fetchFn(url, { redirect: 'manual', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) });
+  const get = (url, headers = {}) => fetchFn(url, { redirect: 'manual', headers: { 'user-agent': UA, ...headers }, signal: AbortSignal.timeout(30000) });
 
   let robotsRes, robots;
   try {
@@ -34,7 +36,7 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
     const row = { id: t.id, floor: t.floor, url: ORIGIN + path, expected: t.expected, checkedAt: new Date().toISOString() };
     let res, html = '';
     try {
-      res = await get(row.url);
+      res = await get(row.url, { cookie: AGE_COOKIE });
       if (res.status < 300 || res.status >= 400) html = await res.text();
     } catch (e) {
       record({ ...row, status: 'network_error', detail: e.name });
@@ -52,7 +54,7 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
       const age = /age[_-]?check/i.test(location);
       // 転送先の問い合わせ文字列は記録しない
       record({ ...row, status: age ? 'age_check' : 'redirect' });
-      // 年齢確認は通さない。ほかの転送も追わない
+      // Cookie を送っても年齢確認になる場合は、それ以上は試さない。ほかの転送も追わない
       if (age) return '年齢確認の画面に転送された';
       if (++failures >= 5) return '失敗が 5 件続いた';
       continue;

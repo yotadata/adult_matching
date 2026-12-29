@@ -103,3 +103,15 @@ test('通信の失敗が 5 件続いたら止め、負の件数指定は無視�
     fetchFn: async (url) => (url.endsWith('robots.txt') ? res(200, robots) : res(200, page(url.split('=')[1], 'A-001'))) });
   assert.equal(rows.length, 20);
 });
+
+test('年齢確認済みの Cookie は作品ページにだけ送る', async () => {
+  const sent = [];
+  await run({
+    targets: [t('a1')], record: () => {}, sleep: async () => {},
+    fetchFn: async (url, opts) => {
+      sent.push([url.endsWith('robots.txt'), opts.headers.cookie]);
+      return url.endsWith('robots.txt') ? res(200, robots) : res(200, page('a1', 'A-001'));
+    },
+  });
+  assert.deepEqual(sent, [[true, undefined], [false, 'age_check_done=1']]);
+});
