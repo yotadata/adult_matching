@@ -14,19 +14,24 @@ eq() { [ "$1" = "$2" ] || { echo "失敗: $3"; echo "期待: $2"; echo "実際: 
 
 q <<'SQL'
 create role anon; create role authenticated; create role service_role;
+-- Supabase と同じく、新しい表は公開ロールに権限が付く状態にしてから、マイグレーションが外すことを確かめる
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 create table public.videos (id uuid primary key, source text not null, external_id text not null, maker_code text);
 insert into public.videos values
  ('00000000-0000-0000-0000-000000000001', 'FANZA', 'ssis00022', 'ssis00022'),
  ('7f000000-0000-0000-0000-000000000002', 'FANZA_AMATEUR', 'ac001', 'ac001'),
  ('ffffffff-0000-0000-0000-000000000003', 'mgs', 'mgs_300MIUM-941', '300MIUM-941'),
  ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'mgs', 'mgs_ABC-1', null),
- ('10000000-0000-0000-0000-000000000005', 'other', 'x', 'x');
+ ('10000000-0000-0000-0000-000000000005', 'other', 'x', 'x'),
+ ('20000000-0000-0000-0000-000000000006', 'FANZA', 'abc00001', 'abc00001'),
+ ('30000000-0000-0000-0000-000000000007', 'mgs', 'mgs_DUMMY-1', '----');
 SQL
 q < supabase/migrations/20261231230000_add_video_identifiers.sql
 line() { printf '{"video_id":"%s","external_id":"%s","status":"%s","url":"https://example.test/w","checked_at":"2026-12-27T00:00:00Z","page_codes":%s}\n' "$@"; }
 {
   line 00000000-0000-0000-0000-000000000001 ssis00022 confirmed_cid '[{"media":"DVD","code":"SSIS022"},{"media":"Blu-ray","code":"9SSIS022"}]'
-  line 7f000000-0000-0000-0000-000000000002 ac001 title_mismatch '[{"media":"DVD","code":"NG1"}]'
+  line 20000000-0000-0000-0000-000000000006 abc00001 title_mismatch '[{"media":"DVD","code":"NG1"}]'
+  line 7f000000-0000-0000-0000-000000000002 ac001 confirmed_cid '[{"media":"DVD","code":"NG3"}]'
   line 00000000-0000-0000-0000-000000000001 changed00001 confirmed_cid '[{"media":"DVD","code":"NG2"}]'
 } > "$TMP/results.jsonl"
 load() { env LOAD_PGURL="host=db user=postgres dbname=postgres" LOAD_NETWORK="$NET" PGPASSWORD=test PAUSE=0 RESULTS="$TMP/results.jsonl" "$@" bash scripts/load_video_identifiers/run.sh >/dev/null; }
@@ -34,10 +39,12 @@ load() { env LOAD_PGURL="host=db user=postgres dbname=postgres" LOAD_NETWORK="$N
 load
 eq "$(q -c 'select count(*) from video_identifiers')" 0 "APPLY なしでは書き込まない"
 load APPLY=1
-want='delivery fanza_api - ac001
+want='delivery fanza_api - abc00001
+delivery fanza_api - ac001
 delivery fanza_api - ssis00022
 delivery mgs - 300MIUM-941
 delivery mgs - ABC-1
+delivery mgs - DUMMY-1
 maker maker_official Blu-ray 9SSIS022
 maker maker_official DVD SSIS022
 retailer mgs - 300MIUM-941'

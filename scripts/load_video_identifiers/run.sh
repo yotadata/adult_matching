@@ -25,9 +25,10 @@ db() { docker run --rm -i --init --name "load-identifiers-db-$WT_ID" --network "
 
 docker run --rm -i --init --network none --name "load-identifiers-parse-$WT_ID" -v "$ROOT/scripts/load_video_identifiers:/app:ro" \
   node:24-alpine node /app/official.mjs < "$RESULTS" > "$WORK/official.tsv"
-echo "公式サイトで確認した番号: $(wc -l < "$WORK/official.tsv" | tr -d ' ') 行"
+echo "公式サイトの確認結果（突き合わせ前）: $(wc -l < "$WORK/official.tsv" | tr -d ' ') 行"
 
 # videos の 1 行から、配信品番と（MGS は）販売店の品番を作る
+# 「----」のような仮の値は入れない。MGS の maker_code は、品番欄がないページでは取り込み時に商品 ID が入っていて、区別できない
 ROWS="select v.id as video_id, x.id_type, x.value, x.source
   from public.videos v
   cross join lateral (values
@@ -35,7 +36,7 @@ ROWS="select v.id as video_id, x.id_type, x.value, x.source
                  case when v.source = 'mgs' then 'mgs' else 'fanza_api' end),
     ('retailer', case when v.source = 'mgs' then v.maker_code end, 'mgs')
   ) x(id_type, value, source)
-  where v.source in ('FANZA', 'FANZA_AMATEUR', 'mgs') and x.value <> ''"
+  where v.source in ('FANZA', 'FANZA_AMATEUR', 'mgs') and x.value ~ '[0-9A-Za-z]'"
 
 if [ "${APPLY:-}" != 1 ]; then
   db <<SQL
