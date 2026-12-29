@@ -62,3 +62,10 @@ test('quiz result pages match the quiz types',()=>{
  const union=source.match(/export type QuizTypeKey =([^;]+);/)[1];
  assert.deepEqual([...QUIZ_TYPE_KEYS].sort(),[...union.matchAll(/'(\w+)'/g)].map(m=>m[1]).sort());
 });
+test('static pages include the catalog indexes and quiz pages',async()=>{
+ // どの表も空を返すクライアント。固定のページだけが残る
+ const query=new Proxy({},{get:(_,key)=>key==='then'?resolve=>resolve({data:[],error:null}):()=>query});
+ const urls=(await collect({from:()=>query})).static.map(x=>x.url);
+ for(const path of ['/makers','/series','/quiz/about',...QUIZ_TYPE_KEYS.map(k=>'/quiz/result/'+k)]) assert.ok(urls.includes(SITE+path),path);
+ assert.equal(QUIZ_TYPE_KEYS.length,16);
+});

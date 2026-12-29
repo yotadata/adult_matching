@@ -68,14 +68,23 @@ expect /series/$S 200 "href=\"/makers/$M\""
 # 発売の期間を出す。同じメーカーのシリーズがほかになければ、その枠は出さない
 expect /series/$S 200 '発売）'
 if get /series/$S | grep -qF '同じメーカーのシリーズ'; then echo "FAIL ほかにないのに枠が出る"; fail=1; else echo "ok   ほかになければ枠を出さない"; fi
+# 同じメーカーは作品数の多い順に 12 件まで。別のメーカーのシリーズは出さない
 p >/dev/null <<SQL
-insert into catalog_entities (id, kind, key, maker_key, name, status)
-  select 'aaaaaaaa-0000-4000-8000-000000000004', 'series', 'sibling', maker_key, '姉妹シリーズ', 'published' from catalog_entities where id = '$S';
-insert into catalog_stats (entity_id, video_count, content_hash) values ('aaaaaaaa-0000-4000-8000-000000000004', 1, 'x');
+insert into catalog_entities (kind, key, maker_key, name, status)
+  select 'series', 'sib' || i, maker_key, '姉妹' || i, 'published' from catalog_entities, generate_series(1, 13) i where id = '$S';
+insert into catalog_entities (kind, key, maker_key, name, status) values ('series', 'sibother', 'other', '他社', 'published');
+insert into catalog_stats (entity_id, video_count, content_hash)
+  select id, case when key = 'sibother' then 999 else substr(key, 4)::int end, 'x' from catalog_entities where key like 'sib%';
 SQL
+body="$(get /series/$S)"
 expect /series/$S 200 '同じメーカーのシリーズ'
-expect /series/$S 200 'href="/series/aaaaaaaa-0000-4000-8000-000000000004"'
-p -c "delete from catalog_entities where id = 'aaaaaaaa-0000-4000-8000-000000000004'" >/dev/null
+grep -qE '姉妹13<.*姉妹12<' <<<"$body" && echo "ok   作品数の多い順" || { echo "FAIL 作品数の多い順でない"; fail=1; }
+if grep -qE '他社<|姉妹1<' <<<"$body"; then echo "FAIL 別のメーカーか 13 件目が出る"; fail=1; else echo "ok   同じメーカーの 12 件まで"; fi
+# 発売前の作品があれば、そのことを書く
+p -c "update catalog_stats set first_released = '2022-03-10', latest_released = now() + interval '60 days' where entity_id = '$S'" >/dev/null
+expect /series/$S 200 '2022年3月〜'
+expect /series/$S 200 '発売（予定を含む）'
+p -c "delete from catalog_entities where key like 'sib%'" >/dev/null
 # シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""

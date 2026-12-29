@@ -22,7 +22,7 @@ export async function catalogMetadata(kind: CatalogKind, { params, searchParams 
   const total = entry.total.toLocaleString();
   const title = `${titleOf(entry.name, total)}${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
   const period = releasePeriod(entry);
-  const description = `${label}「${entry.name}」の作品一覧。${SITE_NAME}の収録は${total}作品${period ? `（${period}発売）` : ''}で、発売日の新しい順に見られます。`;
+  const description = `${label}「${entry.name}」の作品一覧。${SITE_NAME}の収録は${total}作品${period ? `（${period}）` : ''}で、発売日の新しい順に見られます。`;
   const url = `${SITE_URL}${pageHref(`${path}/${id}`, page)}`;
   return {
     title: { absolute: title },
@@ -115,7 +115,7 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
         <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{heading(entry.name)}</h1>
         <p className="text-sm text-[#8b949e] mb-4">
           当サイトの収録 {entry.total.toLocaleString()} 作品
-          {period && `（${period}発売）`}
+          {period && `（${period}）`}
           {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
         </p>
 

@@ -198,12 +198,13 @@ export async function getSiblingSeries(entry: CatalogEntry, limit = 12): Promise
 
 const releaseMonth = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'long', timeZone: 'Asia/Tokyo' });
 
-/** 収録作品の発売月の範囲。発売日が分からなければ null */
+/** 収録作品の発売月の範囲（発売前の作品があれば、そのことも書く）。発売日が分からなければ null */
 export function releasePeriod({ firstReleased, latestReleased }: Pick<CatalogEntry, 'firstReleased' | 'latestReleased'>): string | null {
   if (!firstReleased || !latestReleased) return null;
   const first = releaseMonth.format(new Date(firstReleased));
   const latest = releaseMonth.format(new Date(latestReleased));
-  return first === latest ? first : `${first}〜${latest}`;
+  const range = first === latest ? first : `${first}〜${latest}`;
+  return new Date(latestReleased).getTime() > Date.now() ? `${range}発売（予定を含む）` : `${range}発売`;
 }
 
 /** シリーズならそのメーカー、メーカーならそのシリーズのうち、公開中のもの */
