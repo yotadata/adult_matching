@@ -1,4 +1,4 @@
--- メーカー・シリーズの公開の下限を 20 作品から 10 作品に下げる。仕様: docs/features/catalog_pages.md
+-- メーカー・シリーズの公開の下限を 20 作品から 3 作品に下げる。仕様: docs/features/catalog_pages.md
 -- 関数の中身は 20261231150000 と同じで、作品数の条件だけを変える。次の日次ジョブ（JST 4:40）から公開する
 create or replace function public.refresh_catalog() returns void
 language plpgsql security definer set search_path = '' as $$
@@ -35,7 +35,7 @@ begin
   from g left join g mk on g.kind = 'series' and mk.kind = 'maker' and mk.key = g.maker_key
   -- 公開の条件（ここだけで管理する）
   where g.key <> '' and char_length(g.key) >= 3
-    and g.works >= 10
+    and g.works >= 3
     and g.recent_works >= 1
     and g.listable_works * 100 >= g.works * 80
     and g.sample_works * 100 >= g.works * 80

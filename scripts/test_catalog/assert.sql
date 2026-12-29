@@ -15,10 +15,10 @@ begin
   update catalog_stats set content_updated_at = 'epoch';
   perform refresh_catalog();
   if (select max(content_updated_at) from catalog_stats) <> 'epoch' then raise exception '変化なしで更新日が動いた'; end if;
-  -- 一度公開したら、条件（10 作品）を下回っても下げない
-  update videos set delisted_at = now() where id in (select vid(i) from generate_series(9, 30) i);
+  -- 一度公開したら、条件（3 作品）を下回っても下げない
+  update videos set delisted_at = now() where id in (select vid(i) from generate_series(3, 30) i);
   perform refresh_catalog();
-  if (select (video_count, (select status from catalog_entities where id = m))::text from catalog_stats where entity_id = m) <> '(8,published)' then
+  if (select (video_count, (select status from catalog_entities where id = m))::text from catalog_stats where entity_id = m) <> '(2,published)' then
     raise exception '公開が維持されない';
   end if;
   if (select content_updated_at from catalog_stats where entity_id = m) = 'epoch' then raise exception '更新日が動かない'; end if;
