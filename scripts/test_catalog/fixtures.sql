@@ -18,8 +18,9 @@ select add_videos(1, 33, 'Maker A', 'シリーズ', 20);
 update videos set maker = 'ＭａｋｅｒＡ' where id in (select vid(i) from generate_series(1, 33, 2) i);
 update videos set delisted_at = now() where id = vid(31);
 update videos set source = 'FANZA_ANIME' where id = vid(33);
--- 作品数が足りないメーカー
-select add_videos(101, 19, 'Maker B', null, 0);
+-- 作品数の下限（3）の前後。Maker B は 2 作品、Maker D は 3 作品
+select add_videos(101, 2, 'Maker B', null, 0);
+select add_videos(301, 3, 'Maker D', null, 0);
 -- メーカーの 84% を占めるシリーズ
 select add_videos(201, 25, 'Maker C', 'ほぼ全部', 21);
 insert into tags values (vid(900), 'VR'), (vid(901), 'ジャンル');

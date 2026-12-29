@@ -19,6 +19,7 @@ p < supabase/migrations/20261231120000_add_catalog_entities.sql >/dev/null
 p < supabase/migrations/20261231150000_auto_publish_catalog.sql >/dev/null
 p -c "create table if not exists fanza_rankings (source text not null default 'fanza_videoa', video_id uuid, rank int); grant select on fanza_rankings to anon" >/dev/null
 p < supabase/migrations/20261231190000_add_catalog_cover.sql >/dev/null
+p < supabase/migrations/20261231290000_lower_catalog_threshold.sql >/dev/null
 p -c "alter table videos add column if not exists thumbnail_url text; alter table videos add column if not exists product_url text; alter table videos add column if not exists sample_video_url text; alter table performers add column if not exists fanza_actress_id text" >/dev/null
 p >/dev/null <<'SQL'
 update videos set maker = 'テストメーカー', series = 'テストシリーズ';
@@ -64,6 +65,26 @@ p -c "update catalog_entities set status = 'published'" >/dev/null
 fresh
 expect /series/$S 200 'テストシリーズの作品一覧'
 expect /series/$S 200 "href=\"/makers/$M\""
+# 発売の期間を出す。同じメーカーのシリーズがほかになければ、その枠は出さない
+expect /series/$S 200 '発売）'
+if get /series/$S | grep -qF '同じメーカーのシリーズ'; then echo "FAIL ほかにないのに枠が出る"; fail=1; else echo "ok   ほかになければ枠を出さない"; fi
+# 同じメーカーは作品数の多い順に 12 件まで。別のメーカーのシリーズは出さない
+p >/dev/null <<SQL
+insert into catalog_entities (kind, key, maker_key, name, status)
+  select 'series', 'sib' || i, maker_key, '姉妹' || i, 'published' from catalog_entities, generate_series(1, 13) i where id = '$S';
+insert into catalog_entities (kind, key, maker_key, name, status) values ('series', 'sibother', 'other', '他社', 'published');
+insert into catalog_stats (entity_id, video_count, content_hash)
+  select id, case when key = 'sibother' then 999 else substr(key, 4)::int end, 'x' from catalog_entities where key like 'sib%';
+SQL
+body="$(get /series/$S)"
+expect /series/$S 200 '同じメーカーのシリーズ'
+grep -qE '姉妹13<.*姉妹12<' <<<"$body" && echo "ok   作品数の多い順" || { echo "FAIL 作品数の多い順でない"; fail=1; }
+if grep -qE '他社<|姉妹1<' <<<"$body"; then echo "FAIL 別のメーカーか 13 件目が出る"; fail=1; else echo "ok   同じメーカーの 12 件まで"; fi
+# 発売前の作品があれば、そのことを書く
+p -c "update catalog_stats set first_released = '2022-03-10', latest_released = now() + interval '60 days' where entity_id = '$S'" >/dev/null
+expect /series/$S 200 '2022年3月〜'
+expect /series/$S 200 '発売（予定を含む）'
+p -c "delete from catalog_entities where key like 'sib%'" >/dev/null
 # シリーズの親はメーカー: 一覧にメーカー名を出し、パンくずをメーカーにつなぐ
 expect /series 200 "テストメーカー"
 expect /series/$S 200 "\"position\":2,\"name\":\"テストメーカー\",\"item\":\"https://www.seihekilab.com/makers/$M\""

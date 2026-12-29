@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import CatalogCard from '@/components/CatalogCard';
 import SeriesBrowser from '@/components/SeriesBrowser';
 import VideoListing from '@/components/VideoListing';
-import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage } from '@/lib/catalog';
+import { CATALOG, CatalogKind, getCatalogEntry, getCatalogList, getCatalogRelatives, getCatalogVideoPage, getSiblingSeries, releasePeriod } from '@/lib/catalog';
 import { PAGE_SIZE, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -21,7 +21,8 @@ export async function catalogMetadata(kind: CatalogKind, { params, searchParams 
 
   const total = entry.total.toLocaleString();
   const title = `${titleOf(entry.name, total)}${page > 1 ? `（${page}ページ目）` : ''} | ${SITE_NAME}`;
-  const description = `${label}「${entry.name}」の作品一覧。${SITE_NAME}の収録は${total}作品で、発売日の新しい順に見られます。`;
+  const period = releasePeriod(entry);
+  const description = `${label}「${entry.name}」の作品一覧。${SITE_NAME}の収録は${total}作品${period ? `（${period}）` : ''}で、発売日の新しい順に見られます。`;
   const url = `${SITE_URL}${pageHref(`${path}/${id}`, page)}`;
   return {
     title: { absolute: title },
@@ -62,7 +63,12 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
   const lastPage = lastPageOf(entry.total);
   if (page > lastPage) notFound();
 
-  const [videos, relatives] = await Promise.all([getCatalogVideoPage(id, page), getCatalogRelatives(kind, entry)]);
+  const [videos, relatives, siblings] = await Promise.all([
+    getCatalogVideoPage(id, page),
+    getCatalogRelatives(kind, entry),
+    kind === 'series' ? getSiblingSeries(entry) : [],
+  ]);
+  const period = releasePeriod(entry);
   // 件数があるのに一覧が空なら不整合。空のページを 200 で返さない
   if (videos.length === 0) throw new Error('catalog listing is inconsistent with its count');
 
@@ -109,6 +115,7 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
         <h1 className="text-xl font-bold text-[#e6edf3] mb-1">{heading(entry.name)}</h1>
         <p className="text-sm text-[#8b949e] mb-4">
           当サイトの収録 {entry.total.toLocaleString()} 作品
+          {period && `（${period}）`}
           {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
         </p>
 
@@ -119,6 +126,10 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
 
         <div className="mt-4">
           <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
+        </div>
+
+        <div className="mt-6">
+          <Chips label="同じメーカーのシリーズ" items={siblings.map((s) => ({ href: `${CATALOG.series.path}/${s.id}`, name: s.name }))} />
         </div>
       </div>
     </>

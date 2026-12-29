@@ -8,6 +8,8 @@ export const BUCKET = 'seo-sitemaps';
 export const SHARD = 10000;
 const PAGE = 1000;
 const KEYS = ['static','videos','tags','performers','lists','profiles','makers','series'];
+// 診断の 16 タイプ（src/app/quiz/data.ts の QuizTypeKey と同じ。テストで突き合わせる）
+export const QUIZ_TYPE_KEYS = ['spnc','spnw','senc','senw','spxc','spxw','sexc','sexw','mpnc','mpnw','menc','menw','mpxc','mpxw','mexc','mexw'];
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function urlset(entries) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+entries.map(({url,lastmod}) => '<url><loc>'+escapeXml(url)+'</loc>'+(lastmod?'<lastmod>'+escapeXml(lastmod)+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
@@ -46,7 +48,7 @@ const entry = (path, lastmod) => ({url:SITE+path,lastmod:date(lastmod)});
 const segment = v => encodeURIComponent(v);
 export async function collect(client) {
   const groups = Object.fromEntries(KEYS.map(k => [k,[]]));
-  groups.static = ['/','/grid','/swipe','/quiz','/quiz/characters','/tags','/performers'].map(p => entry(p));
+  groups.static = ['/','/grid','/swipe','/quiz','/quiz/about','/quiz/characters',...QUIZ_TYPE_KEYS.map(k => '/quiz/result/'+k),'/tags','/performers','/makers','/series'].map(p => entry(p));
   for await (const v of scan(client,'videos','id',q=>q.is('delisted_at',null))) groups.videos.push(entry('/videos/'+segment(v.id)));
   // 作品が無いジャンルのページは 404 なので載せない
   for await (const t of scan(client,'tags','id,tag_video_totals!inner(video_count)',q=>q.gt('tag_video_totals.video_count',0))) groups.tags.push(entry('/tags/'+segment(t.id)));

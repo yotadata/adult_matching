@@ -3,7 +3,7 @@ do $$
 declare m uuid; s uuid;
 begin
   if (select string_agg(kind || ':' || key, ',' order by kind, key) from catalog_entities where status = 'published')
-     is distinct from 'maker:makera,maker:makerc,series:シリーズ' then
+     is distinct from 'maker:makera,maker:makerc,maker:makerd,series:シリーズ' then
     raise exception '公開される対象が違う: %', (select string_agg(kind || ':' || key, ',') from catalog_entities);
   end if;
   select id into m from catalog_entities where key = 'makera';
@@ -15,10 +15,10 @@ begin
   update catalog_stats set content_updated_at = 'epoch';
   perform refresh_catalog();
   if (select max(content_updated_at) from catalog_stats) <> 'epoch' then raise exception '変化なしで更新日が動いた'; end if;
-  -- 一度公開したら、条件（20 作品）を下回っても下げない
-  update videos set delisted_at = now() where id in (select vid(i) from generate_series(15, 30) i);
+  -- 一度公開したら、条件（3 作品）を下回っても下げない
+  update videos set delisted_at = now() where id in (select vid(i) from generate_series(3, 30) i);
   perform refresh_catalog();
-  if (select (video_count, (select status from catalog_entities where id = m))::text from catalog_stats where entity_id = m) <> '(14,published)' then
+  if (select (video_count, (select status from catalog_entities where id = m))::text from catalog_stats where entity_id = m) <> '(2,published)' then
     raise exception '公開が維持されない';
   end if;
   if (select content_updated_at from catalog_stats where entity_id = m) = 'epoch' then raise exception '更新日が動かない'; end if;
@@ -34,7 +34,7 @@ begin
 end $$;
 set role anon;
 do $$ begin
-  if exists (select 1 from catalog_entities where status <> 'published') or (select count(*) from catalog_entities) <> 2
+  if exists (select 1 from catalog_entities where status <> 'published') or (select count(*) from catalog_entities) <> 3
      or exists (select 1 from catalog_stats s where not exists (select 1 from catalog_entities e where e.id = s.entity_id)) then
     raise exception '非公開が読めた';
   end if;

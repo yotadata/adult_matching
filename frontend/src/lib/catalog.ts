@@ -186,6 +186,27 @@ async function addMakerNames(items: CatalogListItem[]): Promise<void> {
   }
 }
 
+/** 同じメーカーのほかの公開中シリーズ（作品数の多い順） */
+export async function getSiblingSeries(entry: CatalogEntry, limit = 12): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.from('catalog_entities').select('id, name, catalog_stats(video_count)')
+    .eq('kind', 'series').eq('maker_key', entry.makerKey).eq('status', 'published').neq('id', entry.id);
+  if (error) throw new Error(`catalog_entities query failed: ${error.message}`);
+  const rows = data as unknown as { id: string; name: string; catalog_stats: { video_count: number } | null }[];
+  const count = (r: (typeof rows)[number]) => Number(r.catalog_stats?.video_count ?? 0);
+  return rows.sort((a, b) => count(b) - count(a) || a.id.localeCompare(b.id)).slice(0, limit).map((r) => ({ id: r.id, name: r.name }));
+}
+
+const releaseMonth = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'long', timeZone: 'Asia/Tokyo' });
+
+/** 収録作品の発売月の範囲（発売前の作品があれば、そのことも書く）。発売日が分からなければ null */
+export function releasePeriod({ firstReleased, latestReleased }: Pick<CatalogEntry, 'firstReleased' | 'latestReleased'>): string | null {
+  if (!firstReleased || !latestReleased) return null;
+  const first = releaseMonth.format(new Date(firstReleased));
+  const latest = releaseMonth.format(new Date(latestReleased));
+  const range = first === latest ? first : `${first}〜${latest}`;
+  return new Date(latestReleased).getTime() > Date.now() ? `${range}発売（予定を含む）` : `${range}発売`;
+}
+
 /** シリーズならそのメーカー、メーカーならそのシリーズのうち、公開中のもの */
 export async function getCatalogRelatives(kind: CatalogKind, entry: CatalogEntry): Promise<{ id: string; name: string }[]> {
   const query = supabase.from('catalog_entities').select('id, name').eq('status', 'published').order('name');
