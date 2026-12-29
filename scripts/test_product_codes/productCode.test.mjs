@@ -34,6 +34,7 @@ test('MGS は対象群だけ、公式の品番を出す', () => {
 });
 
 test('MGS 以外は確認済みの品番だけを出し、maker_code は使わない', () => {
+  assert.equal(productCodeFor({ id: '0abc', source: 'FANZA', maker_code: null }, 'SNOS408'), 'SNOS-408');
   const fanza = { id: '0abc', source: 'FANZA', maker_code: 'SNOS-999' };
   assert.equal(productCodeFor(fanza, 'SNOS-408'), 'SNOS-408');
   assert.equal(productCodeFor(fanza, null), null);
