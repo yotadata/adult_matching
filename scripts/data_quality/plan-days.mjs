@@ -36,7 +36,8 @@ export function planDays({ start = START, end, completed = [], maxDays = 7, back
 }
 // Re-read completed days: 7 and 30 days after release to pick up works added later,
 // then days never checked against the source total (verified === false), oldest first.
-// Only failed reconciliations push a day back; a day that once failed to ingest keeps its turn.
+// A day whose reconciliation failed once is retried first (works may be half written); after two
+// failures it goes last, so it cannot block the others. Ingestion failures do not count.
 function planReconcile({ end, completed, reconcileDays, failures }) {
   if (!reconcileDays) return [];
   const today = shift(end,1);
@@ -46,9 +47,10 @@ function planReconcile({ end, completed, reconcileDays, failures }) {
     return at <= today && x.last_success.slice(0,10) < at;
   });
   const due = completed.filter(x => x.verified===false || aged(x));
+  const retry = day => failed(day)===1 ? 0 : failed(day)===0 ? 1 : 2;
   const rank = day => due.some(x=>x.release_date===day && aged(x)) ? 0 : 1;
   const days = [...new Set(due.map(x=>x.release_date))]
-    .sort((a,b)=>failed(a)-failed(b) || rank(a)-rank(b) || a.localeCompare(b))
+    .sort((a,b)=>retry(a)-retry(b) || rank(a)-rank(b) || a.localeCompare(b))
     .slice(0,reconcileDays);
   return days.flatMap(day=>SOURCES.filter(source=>due.some(x=>x.source===source && x.release_date===day))
     .map(source=>({source,day,kind:'reconcile'})));
