@@ -26,25 +26,32 @@ export function videoDescription(video: {
   durationSeconds: number | null;
   hasVideo?: boolean;
 }): string {
-  const rest = video.performers.length - 3;
   const released = video.releasedAt
     ? new Date(video.releasedAt).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })
     : null;
   const minutes = video.durationSeconds ? Math.round(video.durationSeconds / 60) : 0;
   const facts = [
     video.code && `品番: ${video.code}`,
-    video.performers.length > 0 && `出演: ${video.performers.slice(0, 3).join('、')}${rest > 0 ? ` ほか${rest}人` : ''}`,
+    // 動画がある作品は、出演者を書き出しの文に入れるので重ねない
+    !video.hasVideo && video.performers.length > 0 && `出演: ${performerList(video.performers)}`,
     hasValue(video.maker) && `メーカー: ${video.maker}`,
     released && `発売日: ${released}`,
     minutes > 0 && `収録時間: ${minutes}分`,
   ].filter(Boolean);
-  return withVideoLabel([...facts, video.title].join('。'), video.hasVideo);
+  const body = [...facts, video.title].join('。');
+  return video.hasVideo ? withVideoLead(body, video.performers) : body.slice(0, 120);
 }
 
-// ページで動画を再生できることを、説明文の先頭で伝える。
+function performerList(performers: string[]): string {
+  const rest = performers.length - 3;
+  return `${performers.slice(0, 3).join('、')}${rest > 0 ? ` ほか${rest}人` : ''}`;
+}
+
+// ページで動画を再生できることを、説明文の書き出しで伝える。
 // 「サンプル」は有料の印象を与えるので使わない
-export function withVideoLabel(description: string, hasVideo?: boolean): string {
-  return `${hasVideo ? '動画あり。' : ''}${description}`.slice(0, 120);
+export function withVideoLead(description: string, performers: string[]): string {
+  const lead = performers.length > 0 ? `${performerList(performers)}の出演作を動画でチェック。` : '動画をチェック。';
+  return `${lead}${description}`.slice(0, 120);
 }
 
 // 検索向けに「動画がある」と言えるプレビュー。配信終了と VR（サイト上で再生できない）は除く
