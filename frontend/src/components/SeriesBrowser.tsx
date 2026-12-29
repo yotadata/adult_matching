@@ -13,6 +13,11 @@ const STORAGE_KEY = 'series-filter';
 
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().trim();
 
+// 詳細から戻ったときに、最初の描画から同じ一覧を出す（短い一覧を出すと、スクロール位置が戻らない）。
+// ブラウザの操作でだけ書き換えるので、サーバーでは常に空
+let kept: { query: string; genre: string; open: string[] } = { query: '', genre: '', open: [] };
+let keptAll: CatalogListItem[] | null = null;
+
 // 広い画面で、閉じている行に出す件数（sm は 3、lg 以上は 4。4 件は 772px ないと 2 行になる）
 const hiddenClass = (index: number) => (index >= 4 ? 'sm:hidden' : index === 3 ? 'sm:hidden lg:block' : '');
 
@@ -26,10 +31,10 @@ type Props = {
 };
 
 export default function SeriesBrowser({ items, genres, page, lastPage }: Props) {
-  const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState('');
-  const [open, setOpen] = useState<string[]>([]);
-  const [all, setAll] = useState<CatalogListItem[] | null>(null);
+  const [query, setQuery] = useState(kept.query);
+  const [genre, setGenre] = useState(kept.genre);
+  const [open, setOpen] = useState<string[]>(kept.open);
+  const [all, setAll] = useState<CatalogListItem[] | null>(keptAll);
   const [failed, setFailed] = useState(false);
   const loading = useRef(false);
 
@@ -38,7 +43,10 @@ export default function SeriesBrowser({ items, genres, page, lastPage }: Props) 
     if (loading.current) return;
     loading.current = true;
     setFailed(false);
-    loadAllSeries().then(setAll).catch(() => {
+    loadAllSeries().then((loaded) => {
+      keptAll = loaded;
+      setAll(loaded);
+    }).catch(() => {
       loading.current = false;
       setFailed(true);
     });
@@ -60,6 +68,7 @@ export default function SeriesBrowser({ items, genres, page, lastPage }: Props) 
     setQuery(next.query);
     setGenre(next.genre);
     setOpen(next.open);
+    kept = next;
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {

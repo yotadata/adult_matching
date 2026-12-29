@@ -45,6 +45,30 @@ if (process.env.PAGED) {
   check('絞り込み中はページ送りを出さない', (await page.getByRole('navigation', { name: 'ページ送り' }).count()) === 0);
   await search.fill('');
   check('解除するとこのページに戻る', JSON.stringify(await names()) === JSON.stringify(first));
+  // 絞り込んだ長い一覧の下の方から詳細へ行き、戻る
+  await search.fill('量産');
+  await page.getByText('450 シリーズ').waitFor({ timeout: 10000 }).catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(500);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.locator('section ul > li a').last().click();
+  await page.waitForURL(/\/series\/.+/);
+  await page.goBack({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000);
+  const after = await page.evaluate(() => window.scrollY);
+  check(`戻るとスクロール位置も戻る（${before} → ${after}）`, before > 1000 && Math.abs(after - before) < 200);
+  // 全ページを合わせると、すべてのシリーズへのリンクがある
+  const hrefs = new Set();
+  await page.evaluate(() => sessionStorage.clear());
+  let total = 0;
+  for (let n = 1; ; n++) {
+    const res = await page.goto(`http://app:3000/series${n === 1 ? '' : `?page=${n}`}`, { waitUntil: 'networkidle' });
+    if (res.status() !== 200) break;
+    const links = await page.locator('section ul > li a').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+    total += links.length;
+    for (const href of links) hrefs.add(href);
+  }
+  check(`全ページで全シリーズへのリンク（${hrefs.size}）`, hrefs.size === total && hrefs.size === 457);
   await browser.close();
   process.exit(failed ? 1 : 0);
 }
