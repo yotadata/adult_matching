@@ -20,6 +20,10 @@ export default function LpHero({ children }: { children: React.ReactNode }) {
           <span className="text-violet-300">見つかる</span>。
         </h1>
         <p className="mb-7 text-sm leading-loose text-[#c9d1d9] sm:text-base">
+          性癖ラボは、
+          <br className="sm:hidden" />
+          好みのAV作品が見つかるサイトです。
+          <br />
           人気の作品、女優、ジャンル、
           <br className="sm:hidden" />
           みんなのリストから探せます。
