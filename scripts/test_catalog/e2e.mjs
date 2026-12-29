@@ -19,9 +19,36 @@ setTimeout(() => {
   process.exit(1);
 }, 300_000).unref();
 const names = () => page.locator('section ul > li p:first-of-type').allInnerTexts();
-const only = async (...expected) => JSON.stringify((await names()).sort()) === JSON.stringify(expected.sort());
+// 絞り込みの全件は後から読み込むので、そろうまで少し待つ
+const only = async (...expected) => {
+  const want = JSON.stringify(expected.sort());
+  for (let i = 0; i < 50; i++) {
+    if (JSON.stringify((await names()).sort()) === want) return true;
+    await page.waitForTimeout(100);
+  }
+  return false;
+};
 const search = page.getByRole('searchbox');
 const genre = page.getByRole('button', { name: 'テストジャンル' });
+
+// ページが分かれる件数のときは、絞り込みがページをまたぐことだけを確認する
+if (process.env.PAGED) {
+  await page.goto('http://app:3000/series', { waitUntil: 'networkidle' });
+  const first = await names();
+  check('1 ページ目は一部だけ', first.length > 0 && first.length < 450);
+  await page.goto('http://app:3000/series?page=2', { waitUntil: 'networkidle' });
+  const hidden = (await names()).find((n) => n.startsWith('量産') && !first.includes(n));
+  await page.goto('http://app:3000/series', { waitUntil: 'networkidle' });
+  await search.fill(hidden);
+  await page.getByText(/\d+ シリーズ$/).waitFor({ timeout: 10000 }).catch(() => {});
+  check('ほかのページのシリーズも検索できる', (await names()).includes(hidden));
+  check('絞り込み中はページ送りを出さない', (await page.getByRole('navigation', { name: 'ページ送り' }).count()) === 0);
+  await search.fill('');
+  check('解除するとこのページに戻る', JSON.stringify(await names()) === JSON.stringify(first));
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+}
+
 
 await page.goto('http://app:3000/series', { waitUntil: 'networkidle' });
 const all = ['テストシリーズ', '別のシリーズ', '大型シリーズ', '追加シリーズ1', '追加シリーズ2', '追加シリーズ3'];

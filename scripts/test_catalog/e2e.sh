@@ -135,4 +135,18 @@ SQL
 fresh
 docker build -q -t catalog-e2e-browser:$WT_ID -f $D/e2e.Dockerfile . >/dev/null
 docker run --rm --network $NET -v "$PWD/scripts/test_catalog/e2e.mjs:/test/catalog.mjs:ro" catalog-e2e-browser:$WT_ID node catalog.mjs || fail=1
+# 1 ページに収まらない件数にする。人気も作品数も低いメーカーなので、2 ページ目に並ぶ
+p >/dev/null <<SQL
+insert into catalog_entities (kind, key, maker_key, name, status)
+  select 'series', 'bulk' || i, 'bulk' || (i % 30), '量産シリーズ' || i, 'published' from generate_series(1, 450) i;
+insert into catalog_stats (entity_id, video_count, content_hash) select id, 1, 'x' from catalog_entities where key like 'bulk%';
+SQL
+fresh
+expect /series 200 'href="/series?page=2"'
+expect "/series?page=2" 200 '<link rel="canonical" href="https://www.seihekilab.com/series?page=2"'
+expect "/series?page=2" 200 '量産シリーズ'
+expect "/series?page=1" 308
+expect "/series?page=99" 404
+expect "/series?page=abc" 404
+docker run --rm --network $NET -e PAGED=1 -v "$PWD/scripts/test_catalog/e2e.mjs:/test/catalog.mjs:ro" catalog-e2e-browser:$WT_ID node catalog.mjs || fail=1
 exit $fail

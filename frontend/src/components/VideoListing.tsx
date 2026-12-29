@@ -1,7 +1,8 @@
 import { WorkCardThumb, WORK_CARD_TITLE } from '@/components/WorkCard';
 import Link from 'next/link';
+import Pagination from '@/components/Pagination';
 import VideoThumbnail from '@/components/VideoThumbnail';
-import { ListedVideo, pageHref } from '@/lib/videoListing';
+import { ListedVideo } from '@/lib/videoListing';
 
 // 作品グリッドとページ送り（リンクは SSR で出力する）
 export default function VideoListing({
@@ -15,11 +16,6 @@ export default function VideoListing({
   page: number;
   lastPage: number;
 }) {
-  // 先頭と現在の前後だけを出す。深いページほど読み込みが重いため末尾へのリンクは置かない
-  const numbers = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2])]
-    .filter((n) => n >= 1 && n <= lastPage);
-  const linkClass = 'min-w-9 rounded-md border border-[#30363d] px-3 py-1.5 text-center text-[#8b949e] hover:text-violet-400';
-
   return (
     <>
       {videos.length > 0 ? (
@@ -52,34 +48,7 @@ export default function VideoListing({
         <p className="text-sm text-[#8b949e] my-10">作品が見つかりませんでした。</p>
       )}
 
-      {lastPage > 1 && (
-        <nav aria-label="ページ送り" className="mb-10 flex flex-wrap items-center justify-center gap-2 text-sm">
-          {page > 1 && (
-            <Link href={pageHref(basePath, page - 1)} rel="prev" prefetch={false} className={linkClass}>
-              前へ
-            </Link>
-          )}
-          {numbers.map((n, i) => (
-            <span key={n} className="flex items-center gap-2">
-              {i > 0 && n - numbers[i - 1] > 1 && <span className="text-[#8b949e]">…</span>}
-              {n === page ? (
-                <span aria-current="page" className="min-w-9 rounded-md bg-violet-600 px-3 py-1.5 text-center font-bold text-white">
-                  {n}
-                </span>
-              ) : (
-                <Link href={pageHref(basePath, n)} prefetch={false} className={linkClass}>
-                  {n}
-                </Link>
-              )}
-            </span>
-          ))}
-          {page < lastPage && (
-            <Link href={pageHref(basePath, page + 1)} rel="next" prefetch={false} className={linkClass}>
-              次へ
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination basePath={basePath} page={page} lastPage={lastPage} />
     </>
   );
 }

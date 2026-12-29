@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CatalogCard from '@/components/CatalogCard';
+import Pagination from '@/components/Pagination';
+import { loadAllSeries } from '@/app/series/actions';
 import type { CatalogListItem } from '@/lib/catalog';
+import { groupByMaker } from '@/lib/seriesGroups';
 
-const GENRE_LIMIT = 16;
 // 一覧に戻ったときに絞り込みを残す。URL に持たせると、入力のたびに page_view が数えられる
 const STORAGE_KEY = 'series-filter';
 
@@ -14,26 +16,33 @@ const normalize = (s: string) => s.normalize('NFKC').toLowerCase().trim();
 // 広い画面で、閉じている行に出す件数（sm は 3、lg 以上は 4。4 件は 772px ないと 2 行になる）
 const hiddenClass = (index: number) => (index >= 4 ? 'sm:hidden' : index === 3 ? 'sm:hidden lg:block' : '');
 
-// メーカーごとにまとめる。並びは、シリーズの人気の合計、次に作品数の合計が多い順
-function groupByMaker(items: CatalogListItem[]) {
-  const groups = new Map<string, { key: string; name: string; makerId: string | null; popularity: number; total: number; items: CatalogListItem[] }>();
-  for (const item of items) {
-    let group = groups.get(item.makerKey);
-    if (!group) {
-      group = { key: item.makerKey, name: item.makerName ?? 'その他', makerId: item.makerId, popularity: 0, total: 0, items: [] };
-      groups.set(item.makerKey, group);
-    }
-    group.popularity += item.popularity;
-    group.total += item.total;
-    group.items.push(item);
-  }
-  return [...groups.values()].sort((a, b) => b.popularity - a.popularity || b.total - a.total || a.key.localeCompare(b.key));
-}
+type Props = {
+  // このページに出すシリーズ
+  items: CatalogListItem[];
+  // ジャンルの選択肢。全シリーズから作る
+  genres: string[];
+  page: number;
+  lastPage: number;
+};
 
-export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
+export default function SeriesBrowser({ items, genres, page, lastPage }: Props) {
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('');
   const [open, setOpen] = useState<string[]>([]);
+  const [all, setAll] = useState<CatalogListItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const loading = useRef(false);
+
+  // 絞り込みは全シリーズが対象。必要になったときに一度だけ読み込む
+  const load = useCallback(() => {
+    if (loading.current) return;
+    loading.current = true;
+    setFailed(false);
+    loadAllSeries().then(setAll).catch(() => {
+      loading.current = false;
+      setFailed(true);
+    });
+  }, []);
 
   useEffect(() => {
     try {
@@ -58,15 +67,19 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
     }
   };
 
-  const counts = new Map<string, number>();
-  for (const item of items) for (const g of item.genres) counts.set(g, (counts.get(g) ?? 0) + 1);
-  const genres = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, GENRE_LIMIT).map(([g]) => g);
   // 一覧から消えたジャンルが保存されていても、空の画面にしない
   const activeGenre = genres.includes(genre) ? genre : '';
 
   const q = normalize(query);
-  const shown = items.filter((i) =>
+  const filtering = q !== '' || activeGenre !== '';
+  // 読み込みが終わるまでは、このページの分を出したままにする
+  const ready = filtering && all !== null;
+  const shown = !ready ? items : all.filter((i) =>
     (!activeGenre || i.genres.includes(activeGenre)) && (!q || normalize(`${i.name}\n${i.makerName ?? ''}`).includes(q)));
+
+  useEffect(() => {
+    if (filtering) load();
+  }, [filtering, load]);
 
   const chip = (value: string, label: string) => (
     <button
@@ -84,6 +97,7 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
     <>
       <input
         type="search"
+        onFocus={load}
         value={query}
         maxLength={50}
         onChange={(e) => change({ query: e.target.value })}
@@ -97,9 +111,16 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
           {genres.map((g) => chip(g, g))}
         </div>
       )}
-      {(q || activeGenre) && <p role="status" className="mb-3 text-sm text-[#8b949e]">{shown.length.toLocaleString()} シリーズ</p>}
+      {ready && <p role="status" className="mb-3 text-sm text-[#8b949e]">{shown.length.toLocaleString()} シリーズ</p>}
+      {filtering && !ready && !failed && <p role="status" className="mb-3 text-sm text-[#8b949e]">読み込み中…</p>}
+      {filtering && failed && (
+        <p role="alert" className="mb-3 text-sm text-[#8b949e]">
+          絞り込みを読み込めませんでした。
+          <button type="button" onClick={load} className="ml-2 font-semibold text-violet-300 hover:text-violet-200">もう一度試す</button>
+        </p>
+      )}
 
-      {shown.length === 0 && (
+      {ready && shown.length === 0 && (
         <div className="my-10 text-sm text-[#8b949e]">
           <p className="mb-3">条件に合うシリーズがありません。</p>
           <button type="button" onClick={() => change({ query: '', genre: '' })} className="rounded-full bg-violet-600 px-4 py-1.5 font-semibold text-white hover:bg-violet-500">
@@ -138,6 +159,7 @@ export default function SeriesBrowser({ items }: { items: CatalogListItem[] }) {
           </section>
         );
       })}
+      {!filtering && <Pagination basePath="/series" page={page} lastPage={lastPage} />}
     </>
   );
 }
