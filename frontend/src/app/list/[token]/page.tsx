@@ -302,6 +302,10 @@ export default async function PublicListPage(
           <CreateListButton className="inline-block px-6 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
             自分のリストを作る
           </CreateListButton>
+          <div className="mt-6 space-y-1 text-xs text-[#8b949e]">
+            <p>本ページの作品リンクには広告（アフィリエイトリンク）が含まれます。</p>
+            <p>本サービスはアダルトコンテンツ（18歳未満閲覧禁止）を取り扱っています。</p>
+          </div>
         </div>
       </div>
     </div>
