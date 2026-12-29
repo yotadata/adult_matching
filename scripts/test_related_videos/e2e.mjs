@@ -18,7 +18,15 @@ if (fallbackOnly) {
   for (const p of ['related_series', 'related_performer', 'related_similar']) {
     assert.ok(!html.includes(`data-rec-placement="${p}"`), 'RPC がなければ関連作品を出さない');
   }
-  assert.ok(html.includes('data-rec-placement="related_maker"'), '追加の区分は別に取得する');
+  // 女優×ジャンルは遅く、メーカーの表は読めない状態にしてある
+  assert.ok(!html.includes('data-rec-placement="related_maker"'), '失敗した区分だけを省く');
+  assert.ok(!html.includes('data-rec-placement="related_performer_tag"'), '遅い区分は打ち切る');
+  const started = Date.now();
+  const slow = await fetch(APP + BASE);
+  await slow.text();
+  assert.equal(slow.status, 200);
+  assert.ok(Date.now() - started < 4000, '追加の区分を待ちすぎない');
+  assert.ok(html.includes('data-rec-placement="related_genre"'), '遅いときはジャンルに切り替える');
   console.log('PASS | RPC が失敗しても作品ページは表示できる');
   process.exit(0);
 }
@@ -35,7 +43,16 @@ assert.ok(section('related_maker').includes('href="/makers/00000000-0000-4000-90
 assert.ok(!section('related_similar').includes('もっと見る'), '行き先がない区分には出さない');
 assert.ok(!html.includes('メーカーのVR作品') && !section('related_maker').includes('メーカーの作品 52'), 'VR と配信終了は出さない');
 const links = [...html.matchAll(/data-rec-position="\d+"[^>]*href="(\/videos\/[^"]+)"|href="(\/videos\/[^"]+)"[^>]*data-rec-position="/g)].map((m) => m[1] ?? m[2]);
-assert.ok(links.length >= 11 && new Set(links).size === links.length, '同じ作品は 1 回だけ');
+assert.equal(links.length, 11, 'series 6、performer 1、performer_tag 1、maker 2、similar 1');
+assert.equal(new Set(links).size, links.length, '同じ作品は 1 回だけ');
+assert.ok(!section('related_maker').includes('00000000-0000-4000-8000-000000000055'), '同じ題名は出さない');
+
+const shared = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000060')).text();
+const pick = (p) => shared.match(new RegExp(`<section aria-labelledby="${p}".*?</section>`, 's'))?.[0] ?? '';
+assert.ok(pick('related_performer').includes('同じ出演者の作品'), '出演者が複数の見出し');
+for (const name of ['Q1', 'Q2']) assert.ok(pick('related_performer').includes(`${name}の作品をもっと見る`), `${name} へのリンク`);
+assert.match(pick('related_genre'), /href="\/tags\/[0-9a-f-]{36}"/, 'ジャンルへのもっと見る');
+assert.equal((pick('related_genre').match(/data-rec-position="/g) ?? []).length, 6, 'ジャンルは 6 件まで');
 console.log('PASS | SSR: 関連作品の内部リンク・canonical・構造化データ');
 
 const gone = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000099')).text();

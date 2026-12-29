@@ -36,6 +36,8 @@ docker run -d --name rv-app-$WT_ID --network "$NET" --network-alias app related-
 for _ in $(seq 60); do docker exec rv-app-$WT_ID curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
 
 docker run --rm --network "$NET" -v "$OUT:/out" related-videos-e2e:$WT_ID
-psql_db -c 'drop function public.get_related_videos(uuid, integer)' -c "notify pgrst, 'reload schema'"
+psql_db -c 'drop function public.get_related_videos(uuid, integer)' -c "revoke select on catalog_video_order from anon" \
+  -c "create or replace function get_performer_tag_page(p_performer_id uuid, p_tag_id uuid, p_offset int, p_limit int) returns jsonb language sql as \$\$ select '{\"video_ids\":[]}'::jsonb from pg_sleep(10) \$\$" \
+  -c "notify pgrst, 'reload schema'"
 docker run --rm --network "$NET" related-videos-e2e:$WT_ID node e2e.mjs --fallback
 echo "screenshots: $OUT"

@@ -4,7 +4,10 @@ import { groupRelated, type RelatedVideo } from '@/lib/relatedVideos';
 import { SPEC_TAG_NAMES } from '@/lib/specTags';
 import { isVrContent } from '@/lib/videoMeta';
 
-const TIMEOUT_MS = 2500;
+// 追加の区分全体の締め切り。関連作品と一緒に表示するので、get_related_videos の打ち切りより延ばさない
+const DEADLINE_MS = 2500;
+// 女優×ジャンルは作品の多い女優で遅いことがある。ジャンルに切り替える時間を残して打ち切る
+const COMBO_TIMEOUT_MS = 1500;
 const SIZE = 6;
 // 除外と重複で減る分を見込んで多めに取る
 const CANDIDATES = 18;
@@ -87,10 +90,12 @@ export function buildSections(context: SectionContext, related: RelatedVideo[], 
   return sections;
 }
 
+type Query = (signal: AbortSignal) => PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+
 /** 失敗や時間切れは null にして、その区分だけを出さない */
-async function attempt<T>(label: string, run: (signal: AbortSignal) => PromiseLike<{ data: unknown; error: { code?: string } | null }>): Promise<T | null> {
+async function attempt<T>(label: string, signal: AbortSignal, run: Query): Promise<T | null> {
   try {
-    const { data, error } = await run(AbortSignal.timeout(TIMEOUT_MS));
+    const { data, error } = await run(signal);
     if (!error) return data as T;
     console.warn(`video section failed: ${label} (${error.code})`);
   } catch {
@@ -106,11 +111,12 @@ export async function getExtraSections(client: SupabaseClient, context: SectionC
   const tags = context.tags.filter((t) => !SPEC_TAG_NAMES.has(t.name) && !isVrContent([t]));
   const tagIds = tags.map((t) => t.id);
   const performers = context.performers.length <= MAX_PERFORMERS ? context.performers : [];
+  const deadline = AbortSignal.timeout(DEADLINE_MS);
 
   const makerSource = async (): Promise<Source | null> => {
     const maker = context.maker;
     if (!maker) return null;
-    const rows = await attempt<{ video_id: string }[]>('maker', (signal) => client
+    const rows = await attempt<{ video_id: string }[]>('maker', deadline, (signal) => client
       .from('catalog_video_order').select('video_id').eq('entity_id', maker.id)
       .order('released_at', { ascending: false }).order('video_id', { ascending: false })
       .limit(CANDIDATES).abortSignal(signal));
@@ -120,9 +126,9 @@ export async function getExtraSections(client: SupabaseClient, context: SectionC
   const genreSource = async (): Promise<Source | null> => {
     if (tagIds.length === 0) return null;
     const [totals, combos] = await Promise.all([
-      attempt<{ tag_id: string; video_count: number }[]>('totals', (signal) => client
+      attempt<{ tag_id: string; video_count: number }[]>('totals', deadline, (signal) => client
         .from('tag_video_totals').select('tag_id, video_count').in('tag_id', tagIds).abortSignal(signal)),
-      performers.length === 0 ? null : attempt<{ performer_id: string; tag_id: string }[]>('combos', (signal) => client
+      performers.length === 0 ? null : attempt<{ performer_id: string; tag_id: string }[]>('combos', deadline, (signal) => client
         .from('performer_tag_index').select('performer_id, tag_id')
         .in('performer_id', performers.map((p) => p.id)).in('tag_id', tagIds).abortSignal(signal)),
     ]);
@@ -134,21 +140,24 @@ export async function getExtraSections(client: SupabaseClient, context: SectionC
 
     const combo = [...(combos ?? [])].sort((a, b) => byRarity(a.tag_id, b.tag_id) || a.performer_id.localeCompare(b.performer_id))[0];
     if (combo) {
-      const data = await attempt<{ video_ids: string[] }>('performer tag', (signal) => client
+      const data = await attempt<{ video_ids: string[] }>('performer tag', AbortSignal.any([deadline, AbortSignal.timeout(COMBO_TIMEOUT_MS)]), (signal) => client
         .rpc('get_performer_tag_page', { p_performer_id: combo.performer_id, p_tag_id: combo.tag_id, p_offset: 0, p_limit: CANDIDATES })
         .abortSignal(signal));
-      const performer = performers.find((p) => p.id === combo.performer_id)!;
-      return data && {
-        placement: 'related_performer_tag',
-        title: `${performer.name}の「${nameOf(combo.tag_id)}」作品`,
-        moreHref: `/performers/${combo.performer_id}/tags/${combo.tag_id}`,
-        ids: data.video_ids,
-      };
+      // 取れなければ、下のジャンルの区分に切り替える
+      if (data) {
+        const performer = performers.find((p) => p.id === combo.performer_id)!;
+        return {
+          placement: 'related_performer_tag',
+          title: `${performer.name}の「${nameOf(combo.tag_id)}」作品`,
+          moreHref: `/performers/${combo.performer_id}/tags/${combo.tag_id}`,
+          ids: data.video_ids,
+        };
+      }
     }
 
     const genre = tagIds.filter((id) => (count.get(id) ?? 0) >= MIN_GENRE_VIDEOS).sort(byRarity)[0];
     if (!genre) return null;
-    const rows = await attempt<{ video_id: string }[]>('genre', (signal) => client
+    const rows = await attempt<{ video_id: string }[]>('genre', deadline, (signal) => client
       .from('tag_video_order').select('video_id').eq('tag_id', genre)
       .order('released_at', { ascending: false }).order('video_id', { ascending: false })
       .limit(CANDIDATES).abortSignal(signal));
@@ -161,7 +170,7 @@ export async function getExtraSections(client: SupabaseClient, context: SectionC
   const ids = [...new Set(sources.flatMap((s) => s.ids))];
   if (ids.length === 0) return [];
 
-  const rows = await attempt<CandidateRow[]>('videos', (signal) => client
+  const rows = await attempt<CandidateRow[]>('videos', deadline, (signal) => client
     .from('videos')
     .select('id, title, thumbnail_url, image_urls, source, product_url, affiliate_url, delisted_at, video_tags(tags(id, name))')
     .in('id', ids).abortSignal(signal));

@@ -24,4 +24,19 @@ returns jsonb language sql stable as $$
   where vp.performer_id = p_performer_id
 $$;
 
+-- 出演者が複数で、女優×ジャンルもメーカーもない作品（ジャンルの区分を確認する）
+select add_video(60, '共演の基準', null, array['g','g2'], array['Q1','Q2']);
+select add_video(61, 'Q1の別の作品', null, array['other'], array['Q1']);
+select add_video(100 + i, 'ジャンルgの作品 ' || i, null, array['g'], array[]::text[]) from generate_series(1, 12) i;
+
+-- 題名が基準の作品と同じ（全角半角の違いだけ）ものは、追加の区分にも出さない
+select add_video(55, '基準の作品 Part Ａ', null, array['other'], array[]::text[]);
+insert into catalog_video_order values ('00000000-0000-4000-9000-000000000001', vid(55), now());
+
+select add_video(200 + i, 'ジャンルt5の作品 ' || i, null, array['t5'], array[]::text[]) from generate_series(1, 12) i;
+
+truncate tag_video_totals;
+insert into tag_video_totals select tag_id, count(*) from video_tags group by tag_id;
+insert into tag_video_order select vt.tag_id, v.id, v.product_released_at from video_tags vt join videos v on v.id = vt.video_id;
+
 grant select on all tables in schema public to anon;

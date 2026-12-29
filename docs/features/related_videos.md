@@ -25,7 +25,7 @@
 
 ## 取得
 
-1、2、6 は `get_related_videos(p_video_id, p_limit)` を 1 回呼ぶ。3〜5 は `frontend/src/lib/videoSections.ts` が既存の表と `get_performer_tag_page` から読む（DB の変更はない。追加は最大 5 回で、並行して呼ぶ）。それぞれ 2.5 秒で打ち切り、失敗した区分だけを省く。作品本体の取得と並行し、Suspense で差し込む。失敗や 2.5 秒の時間切れでは区分を出さない。DB 関数が未適用でもページは表示できる。
+1、2、6 は `get_related_videos(p_video_id, p_limit)` を 1 回呼ぶ。3〜5 は `frontend/src/lib/videoSections.ts` が既存の表と `get_performer_tag_page` から読む（DB の変更はない。追加は最大 5 回で、並行して呼ぶ）。3〜5 は全体で 2.5 秒の締め切りを共有し、失敗した区分だけを省く。女優×ジャンルは 1.5 秒で打ち切り、取れなければ 5 を出す。作品本体の取得と並行し、Suspense で差し込む。失敗や 2.5 秒の時間切れでは区分を出さない。DB 関数が未適用でもページは表示できる。
 
 ## 候補
 
