@@ -10,6 +10,8 @@
 | [04_roadmap.md](04_roadmap.md) | 優先順位付きロードマップと、最初の施策 |
 | [05_matching.md](05_matching.md) | 同一作品候補の内訳、曖昧な候補、精度の検証方法 |
 | [06_mgs.md](06_mgs.md) | MGS の停止原因、再開の実行可能性と条件 |
+| [10_deepdive.md](10_deepdive.md) | 作品・女優・メーカー・シリーズ・ID の深掘り（12-29）と方針案 |
+| [10_measure.sql](10_measure.sql) | 10 の実測に使ったクエリ |
 | [match_sample.sql](match_sample.sql) | 検証用の標本を取り出すクエリ |
 | [measure.sql](measure.sql) | 実測に使ったクエリ |
 
