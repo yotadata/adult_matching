@@ -8,10 +8,16 @@ import { disallowed, parsePage } from './parse.mjs';
 const ORIGIN = 'https://video.dmm.co.jp';
 const MAX_LIMIT = 5; // 運営者の承認は描画の試行 5 件まで（2026-12-29）。上げるときは承認を取り直す
 const isDmm = (host) => /(^|\.)dmm\.(co\.jp|com)$/.test(host);
+// route は転送先の要求を捕まえないので、DMM 以外は名前解決の段階でもつながらないようにする
+export const LAUNCH_ARGS = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE dmm.co.jp, EXCLUDE *.dmm.co.jp, EXCLUDE dmm.com, EXCLUDE *.dmm.com'];
 
 /** 画像・動画・フォントと DMM 以外への通信は止める */
 export async function prepare(context, stats) {
   await context.addCookies([{ name: 'age_check_done', value: '1', domain: 'video.dmm.co.jp', path: '/', secure: true }]);
+  context.on('request', (req) => {
+    const { hostname } = new URL(req.url());
+    if (req.redirectedFrom() && !isDmm(hostname)) stats.blocked.add(hostname);
+  });
   await context.route('**/*', (route) => {
     const req = route.request();
     const { hostname } = new URL(req.url());
@@ -97,7 +103,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const out = '/out';
   mkdirSync(out, { recursive: true });
   const file = `${out}/render-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: LAUNCH_ARGS });
   try {
     // ブラウザの名前は偽らず、用途の名前を足す
     const probe = await browser.newPage();
@@ -117,7 +123,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         limit: Number(process.env.LIMIT),
         record: (row) => {
           appendFileSync(file, JSON.stringify(row) + '\n');
-          console.log([row.status, row.id, row.makerCode ?? '-', row.http ?? '-', `${row.seconds ?? '-'}秒`, `通信${row.requests ?? '-'}件`].join('  '));
+          console.log([row.status, row.id, `配信=${row.deliveryCode ?? '-'}`, `メーカー=${row.makerCode ?? '-'}`, row.http ?? '-', `${row.seconds ?? '-'}秒`, `通信${row.requests ?? '-'}件`].join('  '));
           if (!row.status.startsWith('ok') && row.blocked?.length) console.log(`  止めた通信先: ${row.blocked.join(' ')}`);
         },
       });

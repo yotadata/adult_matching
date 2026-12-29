@@ -1,8 +1,9 @@
 // 通信なし。ブラウザの通信はすべて見本の応答に差し替える。実際のページの形はまだ見ていない
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import test, { after } from 'node:test';
 import { chromium } from 'playwright';
-import { run } from './render.mjs';
+import { LAUNCH_ARGS, run } from './render.mjs';
 
 const browser = await chromium.launch();
 after(() => browser.close());
@@ -66,4 +67,28 @@ test('欄が出ないときは not_rendered、robots で断られたら読まな
   const denied = await go(() => ({}), { robots: 'User-agent: *\nDisallow: /av/\n' });
   assert.ok(denied.stopped);
   assert.equal(denied.seen.length, 0);
+});
+
+test('別の作品が出たら other_work にする', async () => {
+  const r = await go((url) => (workPage(url) ? { body: rendered('zzz999', 'A-001') } : {}));
+  assert.deepEqual(r.rows.map((x) => x.status), ['other_work', 'other_work']);
+});
+
+test('起動の指定で、DMM 以外へは転送でもつながらない', async () => {
+  let hits = 0;
+  const server = createServer((req, res) => { hits += 1; res.end('ok'); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const limited = await chromium.launch({ args: LAUNCH_ARGS });
+  try {
+    const page = await limited.newPage();
+    await assert.rejects(page.goto(url, { timeout: 5000 }));
+    assert.equal(hits, 0);
+    // 指定がなければ同じ URL につながる
+    await (await browser.newPage()).goto(url);
+    assert.ok(hits > 0);
+  } finally {
+    await limited.close();
+    server.close();
+  }
 });
