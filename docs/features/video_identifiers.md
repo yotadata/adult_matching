@@ -8,19 +8,15 @@
 
 ## 図
 
-番号の流れ:
+番号の流れ（目指す形。取得元から取った値だけを扱う）:
 
 ```mermaid
 flowchart LR
-  api["DMM の API"] -->|content_id| v[("videos")]
-  mgs["MGS の作品ページ"] -->|"商品 ID、品番"| v
-  site["メーカー公式サイト"] -->|"DVD、Blu-ray、UHD の番号"| file["確認スクリプトの結果"]
-  v -->|"配信品番、販売店の品番"| t[("video_identifiers")]
-  file -->|"メーカー品番"| t
-  est["推定の品番"] --> old[("video_product_codes")]
-  old -->|"official の行だけ"| t
-  old --> screen["画面"]
-  v --> screen
+  api["DMM の API"] -->|"配信品番"| v[("videos")]
+  mgs["MGS の作品ページ"] -->|"商品 ID、販売店の品番"| v
+  site["メーカー公式サイト"] -->|"メーカー品番（版ごと）"| t[("video_identifiers")]
+  v -->|"配信品番、販売店の品番"| t
+  t --> screen["画面"]
 ```
 
 表の関係:
@@ -28,7 +24,6 @@ flowchart LR
 ```mermaid
 erDiagram
   videos ||--o{ video_identifiers : "番号を持つ"
-  videos ||--o| video_product_codes : "画面表示に使う（今のまま）"
   video_identifiers {
     bigint id PK
     uuid video_id FK
@@ -109,11 +104,19 @@ grant select, insert, update, delete on public.video_identifiers to service_role
 - 通販の商品 ID と JAN は、今は取得元の値として作品に結び付けられるものがないので、入れない。
 - 推定の品番（`video_product_codes` の candidate）と、人がページを見て確かめた値は入れない。
 
-## この段階で変えないこと
+## 推定の仕組みをやめる
 
-- 画面は今のまま `video_product_codes` と `videos.maker_code` を読む。
-- そのため、推定値（誤りと分かっている少なくとも 285 件を含む）は、画面に出る状態が続く。扱いは別に決める。
-- 新しく取り込む作品の番号は、この段階では自動で入らない。取り込みへの追加は表を作った後。
+配信 ID の変換と DVD 通販の照合で品番を作る仕組みは、廃止する。画面も `video_identifiers` を読むように切り替える。
+
+| やめるもの | 影響 |
+|---|---|
+| `scripts/verify_product_codes`、`scripts/load_product_codes` | 推定の品番が増えなくなる |
+| `video_product_codes` の candidate 73,118 行 | FANZA の品番が出る作品は、89,173 件から公式確認の 16,055 件に減る（画面に出すのはその半分） |
+| `video_product_codes` 表 | official の行を `video_identifiers` に移した後に削除する |
+
+- 公式サイトの確認（`scripts/confirm_product_codes`）は、推定の品番からページの URL を作っている。推定をやめると、確認の対象を増やせなくなる。続けるには、公式サイトから品番を取る別の方法が要る。
+- 本番の行は、保存してから削除する。
+- 新しく取り込む作品の番号を `video_identifiers` に入れる処理は、取り込みに追加する。
 
 ## 後で決めること
 
