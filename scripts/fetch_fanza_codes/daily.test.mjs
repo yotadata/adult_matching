@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test, { after } from 'node:test';
 import { chromium } from 'playwright';
+import { createApi } from './api.mjs';
 import { LAUNCH_ARGS, run } from './daily.mjs';
 
 const browser = await chromium.launch();
@@ -117,4 +118,18 @@ test('起動の指定で、DMM 以外へは転送でもつながらない', asyn
     await limited.close();
     server.close();
   }
+});
+
+test('DB の時間切れは 1 回だけやり直し、ほかの失敗はやり直さない', async () => {
+  const answer = (ok, body) => ({ ok, status: ok ? 200 : 500, text: async () => body });
+  const api = (answers) => { let calls = 0; return { calls: () => calls, ...createApi('http://x', 'k', async () => answers[calls++]) }; };
+  const timeout = answer(false, '{"code":"57014"}');
+  const once = api([timeout, answer(true, '[]')]);
+  assert.deepEqual(await once.targets(1), []);
+  const twice = api([timeout, timeout]);
+  await assert.rejects(twice.targets(1), /57014/);
+  assert.equal(twice.calls(), 2);
+  const other = api([answer(false, '{"code":"42501"}')]);
+  await assert.rejects(other.addDelivery(), /42501/);
+  assert.equal(other.calls(), 1);
 });

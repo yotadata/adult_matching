@@ -18,13 +18,14 @@ create role anon; create role authenticated; create role service_role bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 create table public.videos (id uuid primary key default gen_random_uuid(), source text not null, external_id text not null,
-  maker_code text, delisted_at timestamptz, product_released_at timestamptz);
+  maker_code text, delisted_at timestamptz, product_released_at timestamptz, created_at timestamptz default now());
 create table public.tags (id uuid primary key default gen_random_uuid(), name text not null);
 create table public.video_tags (video_id uuid references public.videos(id) on delete cascade, tag_id uuid references public.tags(id), primary key (video_id, tag_id));
 grant select on public.videos, public.tags, public.video_tags to service_role;
 SQL
 q < supabase/migrations/20261231230000_add_video_identifiers.sql
 q < supabase/migrations/20261231240000_add_identifier_fetch.sql
+q < supabase/migrations/20261231250000_speed_up_identifier_fetch.sql
 q <<'SQL'
 insert into public.videos (source, external_id, maker_code, delisted_at, product_released_at) values
  ('FANZA', 'old001', 'old001', null, '2020-01-01'), ('FANZA', 'new001', 'new001', null, '2026-01-01'),
