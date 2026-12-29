@@ -26,6 +26,7 @@ SQL
 q < supabase/migrations/20261231230000_add_video_identifiers.sql
 q < supabase/migrations/20261231240000_add_identifier_fetch.sql
 q < supabase/migrations/20261231250000_speed_up_identifier_fetch.sql
+q < supabase/migrations/20261231260000_fetch_targets_stop_early.sql
 q <<'SQL'
 insert into public.videos (source, external_id, maker_code, delisted_at, product_released_at) values
  ('FANZA', 'old001', 'old001', null, '2020-01-01'), ('FANZA', 'new001', 'new001', null, '2026-01-01'),
@@ -48,8 +49,16 @@ SQL
 eq() { [ "$1" = "$2" ] || { echo "失敗: $3（期待 $2、実際 $1）"; exit 1; }; echo "ok: $3"; }
 eq "$(q -c "select has_table_privilege('anon','video_identifier_checks','select'), has_function_privilege('anon','add_delivery_identifiers()','execute'), has_function_privilege('authenticated','fanza_code_fetch_targets(int)','execute'), has_function_privilege('service_role','fanza_code_fetch_targets(int)','execute')")" "f f f t" "公開ロールは読めず、実行できない"
 
+q <<'SQL'
+create role authenticator login noinherit password 'test';
+grant service_role to authenticator;
+alter role authenticator set statement_timeout = '1s';
+create function public.slow_with_limit() returns int language sql set statement_timeout = '10s' as 'select 1 from pg_sleep(2)';
+create function public.slow_without_limit() returns int language sql as 'select 1 from pg_sleep(2)';
+SQL
+
 docker run -d --name "$REST" --network "$NET" --network-alias rest \
-  -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=service_role \
+  -e PGRST_DB_URI=postgres://authenticator:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=service_role \
   postgrest/postgrest:v13.0.7 >/dev/null
 docker run --rm --init --network "$NET" --name "fc-api-$WT_ID" -e REST_URL=http://rest:3000 "$IMG" \
   sh -c 'for i in $(seq 60); do node -e "fetch(process.env.REST_URL).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done; node api.check.mjs'
@@ -60,3 +69,19 @@ q -c "insert into public.videos (source, external_id) select 'FANZA', 'fill' || 
   insert into public.video_identifier_checks (video_id, status) select id, 'ok' from public.videos where external_id like 'fill%'"
 eq "$(q -c 'select count(*) from fanza_code_fetch_targets(1000)')" 0 "1 日の合計は 1,000 件まで"
 eq "$(q -c "select count(*) from video_identifiers i join videos v on v.id = i.video_id where v.external_id = 'longago001'")" 0 "14 日より前に取り込んだ作品は足さない"
+# 本物の 2 関数に制限時間があること
+eq "$(q -c "select count(*) from pg_proc where proname in ('fanza_code_fetch_targets','add_delivery_identifiers') and 'statement_timeout=120s' = any(proconfig)")" 2 "2 つの関数に制限時間がある"
+# 件数がそろった所で止まる計画（索引をたどり、並べ替えがない）
+plan="$(q <<'SQL' 2>&1
+delete from public.video_identifier_checks;
+insert into public.videos (source, external_id, product_released_at) select 'FANZA', 'plan' || g, now() - g * interval '1 hour' from generate_series(1, 20000) g;
+analyze;
+load 'auto_explain';
+set auto_explain.log_min_duration = 0;
+set auto_explain.log_nested_statements = on;
+set auto_explain.log_level = notice;
+select count(*) from public.fanza_code_fetch_targets(5);
+SQL
+)"
+eq "$(grep -c 'Index Scan using videos_fanza_code_targets_idx' <<<"$plan")" 1 "発売日の索引をたどる"
+eq "$(grep -c 'Sort' <<<"$plan")" 0 "全件を並べ替えない"

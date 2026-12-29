@@ -21,7 +21,7 @@ insert into public.videos (source, external_id, maker_code, product_released_at,
   from generate_series(1, 240000) g;
 SQL
   cat supabase/migrations/20261231230000_add_video_identifiers.sql supabase/migrations/20261231240000_add_identifier_fetch.sql \
-    supabase/migrations/20261231250000_speed_up_identifier_fetch.sql
+    supabase/migrations/20261231250000_speed_up_identifier_fetch.sql supabase/migrations/20261231260000_fetch_targets_stop_early.sql
   cat <<'SQL'
 analyze;
 set statement_timeout = '8s';
