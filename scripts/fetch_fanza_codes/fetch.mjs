@@ -1,5 +1,5 @@
 // FANZA の作品ページを 1 件ずつ読み、配信品番とメーカー品番を記録する。
-// 決まりは docs/features/video_identifiers.md。DB には書かず、HTML も保存しない。
+// 1 件ずつ 3 秒以上あけ、拒否・CAPTCHA・年齢確認では止める（決まりの案は PR 471）。DB には書かず、HTML も作品名も保存しない。
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { disallowed, parsePage } from './parse.mjs';
@@ -16,12 +16,17 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
   const wait = Math.max(3000, intervalMs || 5000);
   const get = (url) => fetchFn(url, { redirect: 'manual', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) });
 
-  const robotsRes = await get(`${ORIGIN}/robots.txt`);
+  let robotsRes, robots;
+  try {
+    robotsRes = await get(`${ORIGIN}/robots.txt`);
+    robots = robotsRes.status === 200 ? await robotsRes.text() : '';
+  } catch (e) {
+    return `robots.txt を読めない（${e.name}）`;
+  }
   if (robotsRes.status !== 200) return `robots.txt を読めない（HTTP ${robotsRes.status}）`;
-  const robots = await robotsRes.text();
 
   let failures = 0;
-  for (const t of targets.slice(0, Math.min(limit || MAX_LIMIT, MAX_LIMIT))) {
+  for (const t of targets.slice(0, limit > 0 ? Math.min(limit, MAX_LIMIT) : MAX_LIMIT)) {
     const path = `/${t.floor}/content/?id=${t.id}`;
     if (disallowed(robots, path)) return `robots.txt で断られている: ${path}`;
     await sleep(wait);
@@ -30,7 +35,7 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
     let res, html = '';
     try {
       res = await get(row.url);
-      if (res.status === 200) html = await res.text();
+      if (res.status < 300 || res.status >= 400) html = await res.text();
     } catch (e) {
       record({ ...row, status: 'network_error', detail: e.name });
       if (++failures >= 5) return '失敗が 5 件続いた';
@@ -46,11 +51,15 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
       const location = res.headers.get('location') ?? '';
       const age = /age[_-]?check/i.test(location);
       // 転送先の問い合わせ文字列は記録しない
-      record({ ...row, status: age ? 'age_check' : 'redirect', location: location.split('?')[0] });
+      record({ ...row, status: age ? 'age_check' : 'redirect' });
       // 年齢確認は通さない。ほかの転送も追わない
       if (age) return '年齢確認の画面に転送された';
       if (++failures >= 5) return '失敗が 5 件続いた';
       continue;
+    }
+    if (res.status !== 200 && /captcha/i.test(html)) {
+      record({ ...row, status: 'captcha' });
+      return 'CAPTCHA が返った';
     }
     if (res.status !== 200) {
       record({ ...row, status: 'http_error' });
@@ -59,18 +68,19 @@ export async function run({ targets, fetchFn, record, sleep, intervalMs = 5000, 
     }
 
     const page = parsePage(html);
-    const info = { ...row, bytes: html.length, title: page.title, deliveryCode: page.deliveryCode, makerCode: page.makerCode };
-    if (/captcha/i.test(page.title)) {
+    const info = { ...row, deliveryCode: page.deliveryCode, makerCode: page.makerCode };
+    const noFields = !page.deliveryCode && !page.makerCode;
+    if (/captcha/i.test(page.title) || (noFields && /captcha/i.test(html))) {
       record({ ...info, status: 'captcha' });
       return 'CAPTCHA が返った';
     }
-    if (/年齢確認|年齢認証/.test(page.title)) {
+    if (/年齢確認|年齢認証/.test(page.title) || (noFields && /年齢確認|年齢認証|age_check/.test(html))) {
       record({ ...info, status: 'age_check' });
       return '年齢確認の画面が返った';
     }
     let status;
     if (page.deliveryCode && page.deliveryCode !== t.id) status = 'other_work';
-    else if (page.makerCode && page.deliveryCode) status = 'ok';
+    else if (page.makerCode) status = 'ok';
     else if (page.hasLabel) status = 'label_without_value';
     else status = page.labelOnlyInScript ? 'only_in_script' : 'not_in_html';
     if (status === 'ok' && t.expected) status = page.makerCode === t.expected ? 'ok_matches' : 'ok_differs';
@@ -93,7 +103,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     limit: Number(process.env.LIMIT),
     record: (row) => {
       appendFileSync(file, JSON.stringify(row) + '\n');
-      console.log([row.status, row.id, row.makerCode ?? '-', row.http ?? '-', row.location ?? ''].join('  '));
+      console.log([row.status, row.id, row.makerCode ?? '-', row.http ?? '-'].join('  '));
     },
   });
   console.log(stopped ? `中止: ${stopped}` : '完了');

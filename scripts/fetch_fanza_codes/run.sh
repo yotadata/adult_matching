@@ -7,6 +7,6 @@ cd "$(dirname "$0")/../.."
 source scripts/lib/worktree.sh
 OUT="$PWD/ml/data/raw/fanza_codes"
 mkdir -p "$OUT"
-docker run --rm --name "fetch-fanza-codes-$WT_ID" -e LIMIT -e INTERVAL_MS \
+docker run --rm --init --name "fetch-fanza-codes-$WT_ID" -e LIMIT -e INTERVAL_MS \
   -v "$PWD/scripts/fetch_fanza_codes:/app:ro" -v "$OUT:/out" \
   node:24-alpine node /app/fetch.mjs

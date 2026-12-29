@@ -63,3 +63,43 @@ test('対象の一覧を読む', () => {
   assert.deepEqual(readTargets('# x\nav a1 A-001\namateur b1\n'), [
     { floor: 'av', id: 'a1', expected: 'A-001' }, { floor: 'amateur', id: 'b1', expected: null }]);
 });
+
+test('1 件ごとに必ず待ってから読み、転送は追わない', async () => {
+  const log = [];
+  await run({
+    targets: [t('a1'), t('a2')], record: () => {}, intervalMs: 5000,
+    sleep: async (ms) => log.push(`sleep ${ms}`),
+    fetchFn: async (url, opts) => {
+      assert.equal(opts.redirect, 'manual');
+      log.push('get');
+      return url.endsWith('robots.txt') ? res(200, robots) : res(200, page(url.split('=')[1], 'A-001'));
+    },
+  });
+  assert.deepEqual(log, ['get', 'sleep 5000', 'get', 'sleep 5000', 'get']);
+});
+
+test('CAPTCHA と、題名に出ない年齢確認もその場で止める', async () => {
+  for (const answer of [res(503, '<div class="g-recaptcha"></div>'), res(200, '<title>FANZA</title><div class="captcha"></div>'), res(200, '<title>FANZA</title><a href="/age_check/">はい</a>')]) {
+    const r = await go([t('a1'), t('b1')], () => answer);
+    assert.ok(r.stopped);
+    assert.equal(r.calls.length, 2);
+  }
+});
+
+test('robots.txt で断られた、または読めないときは作品を読まない', async () => {
+  for (const robotsAnswer of [() => res(200, 'User-agent: *\nDisallow: /av/\n'), () => res(503), () => { throw new TypeError('x'); }]) {
+    const calls = [];
+    const stopped = await run({ targets: [t('a1')], record: () => {}, sleep: async () => {}, fetchFn: async (url) => { calls.push(url); return robotsAnswer(); } });
+    assert.ok(stopped);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test('通信の失敗が 5 件続いたら止め、負の件数指定は無視する', async () => {
+  const failed = await go(['1', '2', '3', '4', '5', '6'].map((i) => t('a' + i)), () => { throw new TypeError('x'); });
+  assert.equal(failed.rows.length, 5);
+  const rows = [];
+  await run({ targets: Array.from({ length: 30 }, (_, i) => t('a' + i)), limit: -1, record: (r) => rows.push(r), sleep: async () => {},
+    fetchFn: async (url) => (url.endsWith('robots.txt') ? res(200, robots) : res(200, page(url.split('=')[1], 'A-001'))) });
+  assert.equal(rows.length, 20);
+});
