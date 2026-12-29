@@ -36,7 +36,7 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   const context = await browser.newContext(options);
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/_next/image') return route.fulfill({ contentType: 'image/png', body: PNG });
+    if (url.pathname === '/_next/image' || url.hostname.endsWith('.dmm.co.jp')) return route.fulfill({ contentType: 'image/png', body: PNG });
     if (url.hostname !== 'app') return route.abort();
     return route.continue();
   });
@@ -50,6 +50,8 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   const heading = await page.getByRole('heading', { name: '同じシリーズの作品' }).boundingBox();
   assert.ok(cta.y < heading.y, 'CTA は関連作品より上');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横スクロールが出ない');
+  const srcs = await page.locator('img[src*="dmm.co.jp"]').evaluateAll((list) => list.map((img) => img.getAttribute('src')));
+  assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith('https://pics.dmm.co.jp/')), 'FANZA の画像は変換せず直接表示する');
   await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
 
   for (const p of ['related_series', 'related_performer', 'related_similar']) {

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { isFanzaImage } from '@/utils/thumbnail';
 import Link from 'next/link';
 import { Tag, ExternalLink } from 'lucide-react';
 import { Video } from '@/types/video';
@@ -93,6 +94,7 @@ export default function VideoList({ title, description, videos, loading, error, 
                       alt={video.title}
                       fill
                       className="object-cover"
+                      unoptimized={isFanzaImage(video.thumbnail_url)}
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-sm text-gray-500">

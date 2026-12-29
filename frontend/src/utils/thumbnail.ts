@@ -151,3 +151,10 @@ export function watchLandscapeSample(
     img.onload = null;
   };
 }
+
+/**
+ * FANZA（DMM）の画像か。Vercel の画像変換の費用を抑えるため、next/image では変換せずに直接表示する。
+ */
+export function isFanzaImage(url: string): boolean {
+  return /^https:\/\/(pics|awsimgsrc)\.dmm\.co\.jp\//.test(url);
+}
