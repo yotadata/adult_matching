@@ -24,7 +24,9 @@ language sql set search_path = '' as $$
       ('retailer', case when v.source = 'mgs' then v.maker_code end, 'mgs')
     ) x(id_type, value, source)
     where v.source in ('FANZA', 'FANZA_AMATEUR', 'mgs') and x.value ~ '[0-9A-Za-z]'
-      and not exists (select 1 from public.video_identifiers i where i.video_id = v.id and i.id_type = 'delivery')
+      -- 行ごとの not exists は、表が空だと挿入した行を毎回読み直して終わらないので、先に差をまとめて取る
+      and v.id in (select v2.id from public.videos v2
+                   except select i.video_id from public.video_identifiers i where i.id_type = 'delivery')
     on conflict do nothing
     returning 1
   )
@@ -32,7 +34,9 @@ language sql set search_path = '' as $$
 $$;
 
 -- 作品ページを見る対象。発売日の新しい順なので、新作が先になり、残りの枠で過去分が埋まる。
--- 配信終了と VR（サイトに出さない）は見ない。読めなかった作品は、7 日あけて 3 回まで
+-- 配信終了と VR（サイトに出さない）は見ない。読めなかった作品は、7 日あけて 3 回まで。
+-- 発売から 30 日以内（予約を含む）の作品は、欄やページがなくても後で出るかもしれないので同じ条件で見直す。
+-- 日本時間の 1 日に 1,000 件まで（実行を何度しても超えない。運営者の承認の範囲）
 create function public.fanza_code_fetch_targets(p_limit int)
 returns table (video_id uuid, external_id text, source text, attempts int)
 language sql stable set search_path = '' as $$
@@ -41,12 +45,16 @@ language sql stable set search_path = '' as $$
   left join public.video_identifier_checks c on c.video_id = v.id
   where v.source in ('FANZA', 'FANZA_AMATEUR') and v.delisted_at is null
     and (c.video_id is null
-      or (c.status in ('not_rendered', 'other_work', 'error') and c.attempts < 3 and c.checked_at < now() - interval '7 days'))
+      or ((c.status in ('not_rendered', 'other_work', 'error')
+           or (c.status in ('no_field', 'not_found') and v.product_released_at > now() - interval '30 days'))
+          and c.attempts < 3 and c.checked_at < now() - interval '7 days'))
     and not exists (
       select 1 from public.video_tags vt join public.tags t on t.id = vt.tag_id
       where vt.video_id = v.id and t.name in ('VR', 'VR対応', 'VR専用', 'ハイクオリティVR', '8KVR'))
   order by v.product_released_at desc nulls last, v.id
-  limit p_limit
+  limit greatest(0, least(p_limit, 1000 - (
+    select count(*) from public.video_identifier_checks k
+    where k.checked_at >= date_trunc('day', now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo')))
 $$;
 
 revoke execute on function public.add_delivery_identifiers() from public, anon, authenticated;

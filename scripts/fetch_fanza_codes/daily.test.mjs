@@ -96,7 +96,7 @@ test('読めないページは 5 件、ページがない作品は 20 件続い�
 
 test('APPLY でなければ書かない。robots で断られたら読まない。件数は 1000 まで', async () => {
   const dry = await go(work('AB-001'), { apply: false, limit: 5000 });
-  assert.deepEqual([dry.codes, dry.checks, dry.asked], [[], [], [1000]]);
+  assert.deepEqual([dry.codes, dry.checks, dry.asked], [[], [], [20]]);
   const denied = await go(work('AB-001'), { robots: 'User-agent: *\nDisallow: /av/\n' });
   assert.ok(denied.stopped);
   assert.equal(denied.seen.length, 0);

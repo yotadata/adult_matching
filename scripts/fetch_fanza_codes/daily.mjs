@@ -5,7 +5,8 @@ import { createApi } from './api.mjs';
 import { disallowed, parsePage } from './parse.mjs';
 
 const ORIGIN = 'https://video.dmm.co.jp';
-export const MAX_LIMIT = 1000; // 運営者の承認は 1 日 1,000 件まで（2026-12-29）。上げるときは承認を取り直す
+export const MAX_LIMIT = 1000; // 運営者の承認は 1 日 1,000 件まで（2026-12-29）。上げるときは承認を取り直す。1 日の合計は DB の関数が数える
+export const DRY_LIMIT = 20; // 書かない実行は記録が残らず 1 日の合計に入らないので、少なくする
 const NEEDED = ['document', 'script', 'xhr', 'fetch']; // 欄の表示に使うものだけ通す
 const isDmm = (host) => /(^|\.)dmm\.(co\.jp|com)$/.test(host);
 // route は転送先の要求を捕まえないので、DMM 以外は名前解決の段階でもつながらないようにする
@@ -88,10 +89,11 @@ export async function run({ api, context, robots, apply, sleep, log, intervalMs 
   await prepare(context, stats, fetchScript);
 
   if (apply) log(`配信品番を追加: ${await api.addDelivery()} 行`);
-  const targets = await api.targets(Math.min(limit, MAX_LIMIT));
+  const cap = apply ? MAX_LIMIT : DRY_LIMIT;
+  const targets = await api.targets(Math.min(limit, cap));
 
   let failures = 0, missing = 0;
-  for (const t of targets.slice(0, MAX_LIMIT)) {
+  for (const t of targets.slice(0, cap)) {
     const path = `/${t.source === 'FANZA_AMATEUR' ? 'amateur' : 'av'}/content/?id=${encodeURIComponent(t.external_id)}`;
     if (disallowed(robots, path)) return done(`robots.txt で断られている: ${path}`);
     await sleep(wait);

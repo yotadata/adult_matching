@@ -29,7 +29,15 @@ q <<'SQL'
 insert into public.videos (source, external_id, maker_code, delisted_at, product_released_at) values
  ('FANZA', 'old001', 'old001', null, '2020-01-01'), ('FANZA', 'new001', 'new001', null, '2026-01-01'),
  ('FANZA', 'retry001', 'retry001', null, '2023-01-01'), ('FANZA', 'gone001', 'gone001', now(), '2027-01-01'),
- ('FANZA', 'vr001', 'vr001', null, '2027-01-01');
+ ('FANZA', 'vr001', 'vr001', null, '2027-01-01'),
+ ('mgs', 'mgs_ABC-1', '300ABC-1', null, null),
+ ('FANZA', 'soon001', 'soon001', null, now() - interval '8 days'), ('FANZA', 'wait001', 'wait001', null, '2022-01-01'),
+ ('FANZA', 'thrice001', 'thrice001', null, '2022-01-01'), ('FANZA', 'nofield001', 'nofield001', null, '2022-01-01');
+insert into public.video_identifier_checks (video_id, status, attempts, checked_at)
+  select v.id, x.status, x.attempts, now() - x.age from public.videos v join (values
+    ('soon001', 'no_field', 1, interval '8 days'), ('wait001', 'error', 1, interval '1 day'),
+    ('thrice001', 'error', 3, interval '8 days'), ('nofield001', 'no_field', 1, interval '8 days')
+  ) x(external_id, status, attempts, age) using (external_id);
 insert into public.tags (name) values ('VR');
 insert into public.video_tags select v.id, t.id from public.videos v, public.tags t where v.external_id = 'vr001';
 insert into public.video_identifier_checks (video_id, status, attempts, checked_at)
@@ -44,3 +52,8 @@ docker run -d --name "$REST" --network "$NET" --network-alias rest \
 docker run --rm --init --network "$NET" --name "fc-api-$WT_ID" -e REST_URL=http://rest:3000 "$IMG" \
   sh -c 'for i in $(seq 60); do node -e "fetch(process.env.REST_URL).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done; node api.check.mjs'
 eq "$(q -c "select value, count(*) from video_identifiers where source='fanza_page' group by 1")" "NEW-001 1" "同じ値は 2 回保存しても 1 行"
+eq "$(q -c "select value, source from video_identifiers where id_type='retailer'")" "300ABC-1 mgs" "MGS の販売店の品番も足す"
+# 今日すでに 1,000 件見ていたら、対象を返さない
+q -c "insert into public.videos (source, external_id) select 'FANZA', 'fill' || g from generate_series(1, 1000) g;
+  insert into public.video_identifier_checks (video_id, status) select id, 'ok' from public.videos where external_id like 'fill%'"
+eq "$(q -c 'select count(*) from fanza_code_fetch_targets(1000)')" 0 "1 日の合計は 1,000 件まで"
