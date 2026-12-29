@@ -47,6 +47,12 @@ assert.equal(links.length, 11, 'series 6、performer 1、performer_tag 1、maker
 assert.equal(new Set(links).size, links.length, '同じ作品は 1 回だけ');
 assert.ok(!section('related_maker').includes('00000000-0000-4000-8000-000000000055'), '同じ題名は出さない');
 
+const plain = html.replaceAll('<!-- -->', '');
+assert.ok(plain.includes('この作品について'), '紹介の見出し');
+for (const fact of ['P1が出演する作品で、2026年1月2日に発売されました。', '収録時間は120分です。', 'ジャンルは「t1」', '当サイトにはP1の出演作が', 'この作品は発売日の古い順で1本目です']) {
+  assert.ok(plain.includes(fact), fact);
+}
+
 const shared = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000060')).text();
 const pick = (p) => shared.match(new RegExp(`<section aria-labelledby="${p}".*?</section>`, 's'))?.[0] ?? '';
 assert.ok(pick('related_performer').includes('同じ出演者の作品'), '出演者が複数の見出し');

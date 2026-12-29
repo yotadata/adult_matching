@@ -28,6 +28,7 @@ psql_in < "$DIR/fixtures.sql" >/dev/null
 migrate postgres
 psql_in < "$DIR/assert.sql" >/dev/null
 echo "db assert ok"
+psql_in < "$DIR/facts.sql" >/dev/null
 
 # 本番規模（SCALE=0 で省略）
 if [ "${SCALE:-1}" = 1 ]; then

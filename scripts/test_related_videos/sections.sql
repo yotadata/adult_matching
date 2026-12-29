@@ -39,4 +39,11 @@ truncate tag_video_totals;
 insert into tag_video_totals select tag_id, count(*) from video_tags group by tag_id;
 insert into tag_video_order select vt.tag_id, v.id, v.product_released_at from video_tags vt join videos v on v.id = vt.video_id;
 
+create table performer_video_order (performer_id uuid references performers, video_id uuid references videos, released_at timestamptz);
+insert into performer_video_order select vp.performer_id, v.id, v.product_released_at
+  from video_performers vp join videos v on v.id = vp.video_id where v.delisted_at is null;
+create table catalog_stats (entity_id uuid primary key references catalog_entities, video_count bigint not null);
+insert into catalog_stats values ('00000000-0000-4000-9000-000000000001', 1234);
+update videos set duration_seconds = 7200 where id = vid(1);
+
 grant select on all tables in schema public to anon;

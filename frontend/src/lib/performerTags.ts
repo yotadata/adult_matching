@@ -1,4 +1,5 @@
 // 女優×ジャンルのページ。条件は DB の performer_tag_indexable だけで管理する。仕様: docs/features/performer_tag_pages.md
+import { cache } from 'react';
 import { supabase } from '@/lib/supabase';
 import { PAGE_SIZE, type ListedVideo } from '@/lib/videoListing';
 
@@ -44,22 +45,22 @@ export async function getVideosByIds(ids: string[]): Promise<ListedVideo[]> {
 }
 
 /** 女優のジャンル（作品数の多い順）。取れなければ出さない（ページの表示は止めない） */
-export async function getPerformerGenres(performerId: string): Promise<PerformerGenre[]> {
+export const getPerformerGenres = cache(async (performerId: string): Promise<PerformerGenre[]> => {
   const { data, error } = await retryTimeout(() => supabase.rpc('get_performer_genres', { p_performer_id: performerId }));
   if (error) {
     console.error(`Failed to load performer genres (${error.code})`);
     return [];
   }
   return data as PerformerGenre[];
-}
+});
 
 /** 同じジャンルの作品が多い、ほかの女優。取れなければ出さない */
-export async function getTagPerformers(tagId: string, excludeId: string): Promise<Counted[]> {
-  const { data, error } = await supabase
+export async function getTagPerformers(tagId: string, excludeId?: string): Promise<Counted[]> {
+  const query = supabase
     .from('performer_tag_index')
     .select('video_count, performers(id, name)')
-    .eq('tag_id', tagId)
-    .neq('performer_id', excludeId)
+    .eq('tag_id', tagId);
+  const { data, error } = await (excludeId ? query.neq('performer_id', excludeId) : query)
     .order('video_count', { ascending: false })
     .order('performer_id')
     .limit(10);
