@@ -60,3 +60,24 @@ esac
     assert.equal(rows[1].status,'paused_for_capacity_or_recent_failure');
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('skip_failure_wait ignores only the recent failure, not lock waiters',()=>{
+  for(const [waiters,paused] of [[0,false],[1,true]]) {
+    const dir=mkdtempSync(join(tmpdir(),'ingest-skip-'));
+    try {
+      const bin=join(dir,'bin'); mkdirSync(bin);
+      writeFileSync(join(bin,'psql'), `#!/bin/sh
+q=$(cat)
+case "$q" in
+ *json_build_object*) printf '{"lock_waiters":${waiters},"database_bytes":1000,"recent_failure":true}\\n';;
+ *SELECT*) printf '[]\\n';;
+esac
+`,{mode:0o700});
+      writeFileSync(join(bin,'docker'),'#!/bin/sh\nexit 1\n',{mode:0o700});
+      const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
+      const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0',INGEST_SKIP_FAILURE_WAIT:'true'}});
+      assert.equal(run.stdout.includes('paused_for_capacity_or_recent_failure'),paused,run.stdout+run.stderr);
+      assert.equal(run.stdout.includes('"source":"FANZA"'),!paused);
+    } finally {rmSync(dir,{recursive:true,force:true});}
+  }
+});
