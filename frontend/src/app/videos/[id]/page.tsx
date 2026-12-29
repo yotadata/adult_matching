@@ -3,7 +3,7 @@ import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { isUpcomingRelease, resolvePreview } from '@/lib/videoMeta';
+import { isUpcomingRelease, isVrContent, resolvePreview } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
@@ -11,7 +11,7 @@ import RelatedVideos from '@/components/RelatedVideos';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
 import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
-import { breadcrumbParent, hasValue, titleWithContext, videoDescription } from '@/lib/videoSeo';
+import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLabel } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
 const SITE_NAME = '性癖ラボ';
@@ -73,6 +73,16 @@ const getProductCode = cache(async (id: string): Promise<string | null> => {
   return data?.code ?? null;
 });
 
+function previewForSearch(video: VideoDetailWithRelations) {
+  const preview = resolvePreview({
+    source: video.source,
+    externalId: video.external_id,
+    sampleVideoUrl: video.sample_video_url,
+  });
+  const vr = isVrContent(video.video_tags.flatMap(r => r.tags ? [r.tags] : []));
+  return searchablePreview(preview, video.delisted_at != null, vr);
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
@@ -84,9 +94,11 @@ export async function generateMetadata(
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers.name] : []);
 
   const title = `${titleWithCode(titleWithContext(video.title, performers, video.maker), code)} | ${SITE_NAME}`;
+  const hasVideo = previewForSearch(video) !== null;
   const description = video.description
-    ? `${code ? `品番: ${code}。` : ''}${video.description}`.slice(0, 120)
+    ? withVideoLabel(`${code ? `品番: ${code}。` : ''}${video.description}`, hasVideo)
     : videoDescription({
+      hasVideo,
       title: video.title,
       code,
       performers,
@@ -166,7 +178,17 @@ export default async function VideoPage(
     },
   } : null;
 
+  const videoJsonLd = videoObjectJsonLd({
+    title: video.title,
+    description: video.description,
+    source: video.source,
+    thumbnailUrl: video.thumbnail_url,
+    releasedAt: video.product_released_at,
+    preview: previewForSearch(video),
+  });
+
   const jsonLd = [
+    ...(videoJsonLd ? [videoJsonLd] : []),
     ...(productJsonLd ? [productJsonLd] : []),
     {
       '@context': 'https://schema.org',
