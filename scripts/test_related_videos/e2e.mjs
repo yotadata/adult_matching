@@ -15,14 +15,54 @@ assert.ok(html.includes('全編を見る'), 'CTA');
 assert.match(html, /<meta name="description" content="[^"]*発売日: 2026\//, 'description は作品ごとの事実');
 assert.match(html, /"@type":"ListItem","position":3/, 'パンくずの中間の階層');
 if (fallbackOnly) {
-  assert.ok(!html.includes('data-rec-placement'), 'RPC がなければ関連作品を出さない');
+  for (const p of ['related_series', 'related_performer', 'related_similar']) {
+    assert.ok(!html.includes(`data-rec-placement="${p}"`), 'RPC がなければ関連作品を出さない');
+  }
+  // 女優×ジャンルは遅く、メーカーの表は読めない状態にしてある
+  assert.ok(!html.includes('data-rec-placement="related_maker"'), '失敗した区分だけを省く');
+  assert.ok(!html.includes('data-rec-placement="related_performer_tag"'), '遅い区分は打ち切る');
+  const started = Date.now();
+  const slow = await fetch(APP + BASE);
+  await slow.text();
+  assert.equal(slow.status, 200);
+  assert.ok(Date.now() - started < 4000, '追加の区分を待ちすぎない');
+  assert.ok(html.includes('data-rec-placement="related_genre"'), '遅いときはジャンルに切り替える');
   console.log('PASS | RPC が失敗しても作品ページは表示できる');
   process.exit(0);
 }
 for (const p of ['related_series', 'related_performer', 'related_similar']) {
   assert.ok(html.includes(`data-rec-placement="${p}"`), `SSR ${p}`);
 }
-assert.equal((html.match(/data-rec-position="/g) ?? []).length, 8, 'SSR の内部リンク数');
+const placements = [...html.matchAll(/<section aria-labelledby="(related_[a-z_]+)"/g)].map((m) => m[1]);
+assert.deepEqual(placements, ['related_series', 'related_performer', 'related_performer_tag', 'related_maker', 'related_similar'], '区分の順');
+const section = (p) => html.match(new RegExp(`<section aria-labelledby="${p}".*?</section>`, 's'))[0];
+assert.ok(section('related_performer').includes('P1の出演作'), '出演者が 1 人なら名前の見出し');
+assert.match(section('related_performer'), /href="\/performers\/[0-9a-f-]{36}"/, '女優ページへのもっと見る');
+assert.match(section('related_performer_tag'), /href="\/performers\/[0-9a-f-]{36}\/tags\/[0-9a-f-]{36}"/, '女優×ジャンルへのもっと見る');
+assert.ok(section('related_maker').includes('href="/makers/00000000-0000-4000-9000-000000000001"'), 'メーカーへのもっと見る');
+assert.ok(!section('related_similar').includes('もっと見る'), '行き先がない区分には出さない');
+assert.ok(!html.includes('メーカーのVR作品') && !section('related_maker').includes('メーカーの作品 52'), 'VR と配信終了は出さない');
+const links = [...html.matchAll(/data-rec-position="\d+"[^>]*href="(\/videos\/[^"]+)"|href="(\/videos\/[^"]+)"[^>]*data-rec-position="/g)].map((m) => m[1] ?? m[2]);
+assert.equal(links.length, 11, 'series 6、performer 1、performer_tag 1、maker 2、similar 1');
+assert.equal(new Set(links).size, links.length, '同じ作品は 1 回だけ');
+assert.ok(!section('related_maker').includes('00000000-0000-4000-8000-000000000055'), '同じ題名は出さない');
+
+const plain = html.replaceAll('<!-- -->', '');
+assert.ok(plain.includes('この作品について'), '紹介の見出し');
+for (const fact of ['P1が出演する作品で、2026年1月2日に発売されました。', '収録時間は120分です。', 'ジャンルは「t1」', '当サイトにはP1の出演作が', 'この作品は発売日の古い順で1本目です']) {
+  assert.ok(plain.includes(fact), fact);
+}
+
+const shared = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000060')).text();
+const about = shared.replaceAll('<!-- -->', '');
+assert.ok(about.includes('当サイトにはQ1の出演作が2本あります。この作品は発売日の古い順で1本目です。'), '順番が決まるときは何本目かを出す');
+assert.ok(about.includes('当サイトにはQ2の出演作が2本あります。'), '同じ日の作品があるときは本数だけ');
+assert.ok(!about.includes('Q2の出演作が2本あります。この作品は'), '同じ日の作品があるときは順番を出さない');
+const pick = (p) => shared.match(new RegExp(`<section aria-labelledby="${p}".*?</section>`, 's'))?.[0] ?? '';
+assert.ok(pick('related_performer').includes('同じ出演者の作品'), '出演者が複数の見出し');
+for (const name of ['Q1', 'Q2']) assert.ok(pick('related_performer').includes(`${name}の作品をもっと見る`), `${name} へのリンク`);
+assert.match(pick('related_genre'), /href="\/tags\/[0-9a-f-]{36}"/, 'ジャンルへのもっと見る');
+assert.equal((pick('related_genre').match(/data-rec-position="/g) ?? []).length, 6, 'ジャンルは 6 件まで');
 console.log('PASS | SSR: 関連作品の内部リンク・canonical・構造化データ');
 
 const gone = await (await fetch(APP + '/videos/00000000-0000-4000-8000-000000000099')).text();
@@ -54,13 +94,23 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   assert.ok(srcs.length > 0 && srcs.every((src) => src.startsWith('https://pics.dmm.co.jp/')), 'FANZA の画像は変換せず直接表示する');
   await page.screenshot({ path: `/out/${name}.png`, fullPage: true });
 
-  for (const p of ['related_series', 'related_performer', 'related_similar']) {
+  const all = ['related_series', 'related_performer', 'related_performer_tag', 'related_maker', 'related_similar'];
+  for (const p of all) {
     await page.locator(`[data-rec-placement="${p}"]`).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
   }
   const views = await events('recommendation_view');
-  assert.deepEqual(views.map((v) => v.placement_id).sort(), ['related_performer', 'related_series', 'related_similar']);
-  assert.equal(views[0].algorithm, 'rule_v1');
+  assert.deepEqual(views.map((v) => v.placement_id).sort(), [...all].sort());
+  assert.equal(views[0].algorithm, 'rule_v2');
+
+  // もっと見るは導線として数え、推薦枠のクリックには含めない
+  await page.locator('[data-nav-placement="related_maker_all"]').evaluate((a) => {
+    a.addEventListener('click', (e) => e.preventDefault(), { once: true });
+  });
+  await page.locator('[data-nav-placement="related_maker_all"]').click();
+  assert.equal((await events('recommendation_click')).length, 0);
+  assert.deepEqual((await events('select_item')).map((e) => [e.placement_id, e.item_type]), [['related_maker_all', 'maker']]);
+  await page.evaluate(() => { window.dataLayer.length = 0; });
 
   await page.locator('[data-rec-placement="related_similar"] a').first().click();
   await page.waitForURL('**/videos/00000000-0000-4000-8000-000000000030');

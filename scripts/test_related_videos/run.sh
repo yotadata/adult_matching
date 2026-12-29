@@ -23,6 +23,7 @@ psql_db < "$DIR/assert.sql"
 psql_db -c "alter table videos add column delisted_at timestamptz" \
   -c "select add_video(99, '配信終了の確認用', null, '{}', '{}')" \
   -c "update videos set delisted_at = now() where id = vid(99)" >/dev/null
+psql_db < "$DIR/sections.sql" >/dev/null
 
 docker run -d --name rv-rest-$WT_ID --network "$NET" --network-alias rest \
   -e PGRST_DB_URI=postgres://postgres:test@db:5432/postgres -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
@@ -35,6 +36,8 @@ docker run -d --name rv-app-$WT_ID --network "$NET" --network-alias app related-
 for _ in $(seq 60); do docker exec rv-app-$WT_ID curl -sf -o /dev/null http://localhost:3000/privacy && break; sleep 1; done
 
 docker run --rm --network "$NET" -v "$OUT:/out" related-videos-e2e:$WT_ID
-psql_db -c 'drop function public.get_related_videos(uuid, integer)' -c "notify pgrst, 'reload schema'"
+psql_db -c 'drop function public.get_related_videos(uuid, integer)' -c "revoke select on catalog_video_order from anon" \
+  -c "create or replace function get_performer_tag_page(p_performer_id uuid, p_tag_id uuid, p_offset int, p_limit int) returns jsonb language sql as \$\$ select '{\"video_ids\":[]}'::jsonb from pg_sleep(10) \$\$" \
+  -c "notify pgrst, 'reload schema'"
 docker run --rm --network "$NET" related-videos-e2e:$WT_ID node e2e.mjs --fallback
 echo "screenshots: $OUT"

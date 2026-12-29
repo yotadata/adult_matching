@@ -1,7 +1,7 @@
 // 作品詳細の関連作品。DB の get_related_videos を 1 回だけ呼ぶ。仕様: docs/features/related_videos.md
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export const RECOMMENDATION_ALGORITHM = 'rule_v1';
+export const RECOMMENDATION_ALGORITHM = 'rule_v2';
 const TIMEOUT_MS = 2500;
 
 export const RELATED_SECTIONS = [

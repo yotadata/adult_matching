@@ -8,6 +8,8 @@ import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
 import RelatedVideos from '@/components/RelatedVideos';
+import VideoFacts from '@/components/VideoFacts';
+import { durationLabel } from '@/lib/pageFacts';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
 import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
@@ -158,6 +160,7 @@ export default async function VideoPage(
     ['レーベル', video.label],
     ['シリーズ', video.series],
     ['監督', video.director],
+    ['収録時間', durationLabel(video.duration_seconds)],
     ['価格', !delisted && video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
   ] as const).filter(([, value]) => hasValue(value));
   const parent = breadcrumbParent(performers, catalogLinks.maker);
@@ -268,11 +271,20 @@ export default async function VideoPage(
         )}
 
         <Suspense fallback={null}>
-          <RelatedVideos related={relatedPromise} seriesHref={catalogLinks.series?.href} />
+          <RelatedVideos
+            related={relatedPromise}
+            context={{ videoId: video.id, title: video.title, performers, tags, series: catalogLinks.series, maker: catalogLinks.maker }}
+          />
         </Suspense>
 
         {/* 作品情報。価格はここに小さく出す */}
         <section className="mt-10 border-t border-[#21262d] pt-6 space-y-4">
+          <Suspense fallback={null}>
+            <VideoFacts context={{
+              videoId: video.id, performers, tags, maker: video.maker, releasedAt: video.product_released_at,
+              durationSeconds: video.duration_seconds, delisted, seriesLink: catalogLinks.series, makerLink: catalogLinks.maker,
+            }} />
+          </Suspense>
           {video.description && (
             <p className="text-sm text-[#8b949e] whitespace-pre-wrap leading-relaxed">
               {video.description}

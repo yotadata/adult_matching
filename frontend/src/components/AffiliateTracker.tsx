@@ -57,7 +57,8 @@ export default function AffiliateTracker() {
         if (anchor.origin === window.location.origin) {
           const itemType = itemTypeFromPath(anchor.pathname);
           if (!itemType) return;
-          const rec = anchor.closest('[data-rec-placement]');
+          // 「もっと見る」は推薦枠の中にあるが、作品のクリックではないので導線として数える
+          const rec = anchor.hasAttribute('data-nav-placement') ? null : anchor.closest('[data-rec-placement]');
           const navPlacement =
             rec?.getAttribute('data-rec-placement') ??
             anchor.closest('[data-nav-placement]')?.getAttribute('data-nav-placement') ??

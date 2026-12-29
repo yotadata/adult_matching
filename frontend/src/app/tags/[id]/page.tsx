@@ -2,7 +2,9 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
+import LinkChips from '@/components/LinkChips';
 import VideoListing from '@/components/VideoListing';
+import { performerTagPath, getTagPerformers } from '@/lib/performerTags';
 import { supabase } from '@/lib/supabase';
 import { PAGE_SIZE, getVideoPage, lastPageOf, pageHref, parsePage } from '@/lib/videoListing';
 
@@ -78,7 +80,10 @@ export default async function TagPage({ params, searchParams }: Props) {
   const lastPage = lastPageOf(total);
   if (page > lastPage) notFound();
 
-  const videos = await getVideoPage('tag', id, page);
+  const [videos, performers] = await Promise.all([
+    getVideoPage('tag', id, page),
+    page === 1 ? getTagPerformers(id) : [],
+  ]);
   // 件数があるのに一覧が空なら集計の不整合。空のページを 200 で返さない
   if (videos.length === 0) throw new Error('tag listing is inconsistent with its count');
   const tagUrl = `${SITE_URL}${basePath}`;
@@ -140,6 +145,17 @@ export default async function TagPage({ params, searchParams }: Props) {
             {lastPage > 1 && `（発売日の新しい順・${page.toLocaleString()} / ${lastPage.toLocaleString()} ページ）`}
           </p>
         </div>
+
+        {performers.length > 0 && (
+          <section className="mb-6">
+            {/* 元の表は、そのジャンルが出演作の 8 割以上を占める女優を含まない。多い順とは書かない */}
+            <p className="mb-3 text-sm leading-relaxed text-[#8b949e]">
+              当サイトに収録している「{tag.name}」の作品は{total.toLocaleString()}本です。
+              このジャンルの作品がある女優には、{performers.slice(0, 3).map((p) => p.name).join('、')}などがいます。
+            </p>
+            <LinkChips label={`「${tag.name}」の作品がある女優`} items={performers.map((p) => ({ href: performerTagPath(p.id, id), name: p.name }))} />
+          </section>
+        )}
 
         <VideoListing videos={videos} basePath={basePath} page={page} lastPage={lastPage} />
 
