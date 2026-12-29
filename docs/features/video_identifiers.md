@@ -154,10 +154,9 @@ grant select, insert, update, delete on public.video_identifiers to service_role
 | FANZA・素人の配信品番 | `delivery` / `fanza_api` | `videos.external_id` | 180,024 |
 | MGS の商品 ID | `delivery` / `mgs` | `videos.external_id` から `mgs_` を除く | 58,258 |
 | MGS の品番 | `retailer` / `mgs` | `videos.maker_code` | 58,258 |
-| 公式サイトで確認した品番 | `maker` / `maker_official` | `video_product_codes`（official） | 16,055 |
-| 公式サイトの版ごとの番号 | `maker` / `maker_official` | 確認スクリプトの結果ファイル | Blu-ray と UHD で約 2,600 |
+| 公式サイトで確認した品番（版ごと） | `maker` / `maker_official` | 確認スクリプトの結果ファイル | 20,184（DVD 17,575、Blu-ray と UHD 2,609） |
 
-合計は約 31.5 万行。Disk IO を見ながら分けて入れる。
+合計は約 31.7 万行。表と投入スクリプトは #473。Disk IO を見ながら分けて入れる。
 
 - MGS の品番は、ページの「品番」欄がないと商品 ID で代用して保存している。欄から読んだ値かどうかは区別できない。
 - 公式サイトの番号はハイフンがない（`SSIS144`）。official の行の `value` は、表にある値（`SSIS-144`）ではなく、結果ファイルの原文を使う。結果ファイルにない行は表の値を使う。
