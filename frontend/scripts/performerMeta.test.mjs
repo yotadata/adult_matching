@@ -18,8 +18,10 @@ test('作品数・配信時期・主なジャンルを title と description に
 
 test('無い項目は省く', () => {
   const { title, description } = performerMeta({ ...base, total: 2 });
-  assert.equal(title, 'テスト女優 の出演AV動画一覧（全2作品） | 性癖ラボ');
+  assert.equal(title, 'テスト女優 の出演AV動画一覧 | 性癖ラボ');
   assert.equal(description, 'テスト女優の出演アダルト動画一覧。全2作品を掲載。性癖ラボでテスト女優の作品をまとめてチェックできます。');
+  assert.equal(performerMeta({ ...base, total: 9 }).title, 'テスト女優 の出演AV動画一覧 | 性癖ラボ');
+  assert.equal(performerMeta({ ...base, total: 10 }).title, 'テスト女優 の出演AV動画一覧（全10作品） | 性癖ラボ');
   assert.equal(performerMeta({ ...base, total: 0 }).title, 'テスト女優 の出演AV動画一覧 | 性癖ラボ');
 });
 
