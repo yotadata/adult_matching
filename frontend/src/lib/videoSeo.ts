@@ -24,6 +24,7 @@ export function videoDescription(video: {
   maker: string | null;
   releasedAt: string | null;
   durationSeconds: number | null;
+  hasVideo?: boolean;
 }): string {
   const rest = video.performers.length - 3;
   const released = video.releasedAt
@@ -37,7 +38,44 @@ export function videoDescription(video: {
     released && `発売日: ${released}`,
     minutes > 0 && `収録時間: ${minutes}分`,
   ].filter(Boolean);
-  return [...facts, video.title].join('。').slice(0, 120);
+  return withVideoLabel([...facts, video.title].join('。'), video.hasVideo);
+}
+
+// ページで動画を再生できることを、説明文の先頭で伝える。
+// 「サンプル」は有料の印象を与えるので使わない
+export function withVideoLabel(description: string, hasVideo?: boolean): string {
+  return `${hasVideo ? '動画あり。' : ''}${description}`.slice(0, 120);
+}
+
+// 検索向けに「動画がある」と言えるプレビュー。配信終了と VR（サイト上で再生できない）は除く
+export function searchablePreview<T>(preview: T, delisted: boolean, vr: boolean): T | null {
+  return delisted || vr ? null : preview;
+}
+
+// 動画の構造化データ。name・thumbnailUrl・uploadDate は Google の必須項目なので、欠けたら出さない。
+// duration は本編の長さしか持っていないため、ページの動画の値としては出さない
+export function videoObjectJsonLd(video: {
+  title: string;
+  description: string | null;
+  source: string | null;
+  thumbnailUrl: string | null;
+  releasedAt: string | null;
+  preview: { type: 'mp4' | 'iframe'; url: string } | null;
+}, now: Date = new Date()) {
+  const { preview, thumbnailUrl, releasedAt } = video;
+  // 素人作品の画像は、存在せず代わりの画像に転送されるものが多く、実在を確かめられないので出さない
+  if (video.source === 'FANZA_AMATEUR') return null;
+  // 公開日が未来の作品（予約）は、公開日として出せない
+  if (!preview || !thumbnailUrl || !releasedAt || new Date(releasedAt) > now) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: video.title,
+    description: video.description || video.title,
+    thumbnailUrl,
+    uploadDate: new Date(releasedAt).toISOString(),
+    ...(preview.type === 'mp4' ? { contentUrl: preview.url } : { embedUrl: preview.url }),
+  };
 }
 
 // パンくずの中間の階層。出演者が 1 人ならその人、そうでなければ公開中のメーカー

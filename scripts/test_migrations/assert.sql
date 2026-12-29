@@ -148,3 +148,13 @@ begin
   end if;
   delete from videos where id in (fanza, mgs);
 end $$;
+
+-- 作品ページの取得のためのものが残っていないこと
+do $$
+begin
+  if to_regclass('public.video_identifier_checks') is not null or to_regprocedure('public.fanza_code_fetch_targets(int)') is not null
+    or to_regprocedure('public.add_delivery_identifiers()') is not null or to_regclass('public.videos_fanza_code_targets_idx') is not null
+    or to_regclass('public.videos_created_at_idx') is not null then
+    raise exception '取得のためのものが残っています';
+  end if;
+end $$;
