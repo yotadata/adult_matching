@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
+import { isFanzaImage, isNowPrinting, resolveThumbnail, thumbnailChain, type ThumbnailFallback } from '@/utils/thumbnail';
 import { useLandscapeSample } from '@/hooks/useLandscapeSample';
 
 interface Props {
@@ -36,6 +36,7 @@ function ThumbnailImage({ primary, fallback, alt = '', fill, className, sizes }:
       fill={fill}
       className={className}
       sizes={sizes}
+      unoptimized={isFanzaImage(shown)}
       onLoad={(e) => {
         const { naturalWidth, naturalHeight } = e.currentTarget;
         if (next && isNowPrinting(naturalWidth, naturalHeight)) setSrc(next);

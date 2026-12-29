@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePreview, resolveProductUrl } from '../src/lib/videoMeta.ts';
-import { isNowPrinting, resolveThumbnail, sampleImageFor, thumbnailChain, watchLandscapeSample, watchThumbnail } from '../src/utils/thumbnail.ts';
+import { isFanzaImage, isNowPrinting, resolveThumbnail, sampleImageFor, thumbnailChain, watchLandscapeSample, watchThumbnail } from '../src/utils/thumbnail.ts';
 
 const mp4 = 'https://sample.mgstage.com/sample/a/b/c.mp4';
 const lite = 'https://www.dmm.co.jp/litevideo/-/part/=/cid=abc/size=720_480/';
@@ -126,4 +126,12 @@ test('横長のパッケージはサンプル画像を読みに行かない', ()
 test('サンプルが無く NOW PRINTING が返る場合は差し替えない', () => {
   assert.deepEqual(probeSample(560, 800, 90, 122).found, []);
   assert.deepEqual(probeSample(560, 800, 300, 300).found, []);
+});
+
+test('直接表示するのは FANZA の画像だけ', () => {
+  assert.ok(isFanzaImage('https://pics.dmm.co.jp/digital/video/a/aps.jpg'));
+  assert.ok(isFanzaImage('https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/a/apl.jpg'));
+  assert.ok(!isFanzaImage('https://image.mgstage.com/images/a.jpg'));
+  assert.ok(!isFanzaImage('https://pics.dmm.co.jp.example.com/a.jpg'));
+  assert.ok(!isFanzaImage('/quiz/a.png'));
 });

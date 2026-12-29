@@ -24,7 +24,7 @@ for (const [name, options] of [['desktop', { viewport: { width: 1280, height: 90
   const context = await browser.newContext(options);
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/_next/image') return route.fulfill({ contentType: 'image/png', body: PNG });
+    if (url.pathname === '/_next/image' || url.hostname.endsWith('.dmm.co.jp')) return route.fulfill({ contentType: 'image/png', body: PNG });
     if (url.hostname !== 'app') return route.abort();
     return route.continue();
   });
