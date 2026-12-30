@@ -46,4 +46,8 @@ if [ "${SCALE:-1}" = 1 ]; then
   if grep -q "ERROR:" <<<"$out"; then grep -m3 "ERROR:" <<<"$out" >&2; exit 1; fi
   # 当たるはずの語が 0 件なら、速くても意味がない
   if grep -E "^(佐藤美咲0|さとうみさき|佐藤|花音) +offset=0 rows=0 " <<<"$out" >&2; then exit 1; fi
+  # 重複した語は 1 つにまとめる。まとめないと ID の上限を超えて 0 件になる
+  if grep -E "^花音 花音 .*offset=0 rows=0 " <<<"$out" >&2; then exit 1; fi
+  # 広く当たる 2 語は合計が上限を超え、2 語目は女優を探さない（仕様どおりの 0 件）
+  grep -qE "^花音 月乃 +offset=0 rows=0 " <<<"$out" || { echo "ID の合計の上限が効いていない" >&2; exit 1; }
 fi
