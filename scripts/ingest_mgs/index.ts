@@ -279,6 +279,8 @@ async function dryRun(gteDate: string, lteDate: string) {
     if (consecutiveFailures >= 3) break;
   }
   console.log('[ingest_mgs] dry run ' + JSON.stringify(summarizeDryRun(details)));
+  // 打ち切りや全件失敗を成功にしない
+  if (consecutiveFailures >= 3 || details.every((d) => !d)) throw new Error('Dry run aborted');
 }
 
 // ── メイン ─────────────────────────────────────────────
