@@ -8,6 +8,14 @@ on:
         description: '直近4時間の失敗による待ちを外す(原因を確認してから使う)'
         type: boolean
         default: false
+      start_date:
+        description: '過去の抜けを埋めるときの開始日(YYYY-MM-DD)。空なら 2026-09-07'
+        type: string
+        default: ''
+      end_date:
+        description: '終了日(YYYY-MM-DD)。空なら昨日(JST)'
+        type: string
+        default: ''
       reconcile_days:
         description: '取り込み済みの日を取得元の総件数と照合する日数(0〜14)'
         type: string
@@ -35,6 +43,8 @@ jobs:
       INGEST_SKIP_FAILURE_WAIT: ${{ inputs.skip_failure_wait || false }}
       INGEST_RECOVERY: '0'
       INGEST_MAX_DAYS: '1'
+      INGEST_START_DATE: ${{ inputs.start_date || '' }}
+      INGEST_END_DATE: ${{ inputs.end_date || '' }}
       # 定期実行では照合しない。手動実行で日数を指定する
       INGEST_RECONCILE_DAYS: ${{ inputs.reconcile_days || '0' }}
     steps:

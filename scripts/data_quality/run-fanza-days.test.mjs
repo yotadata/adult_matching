@@ -115,3 +115,20 @@ printf '{"source":"FANZA","mode":"ingest","status":"success","counts":{"fetched"
     } finally {rmSync(dir,{recursive:true,force:true});}
   }
 });
+
+test('a date range limits the plan to days before the daily start',()=>{
+  for(const [start,end,ok] of [['2025-05-01','2025-05-02',true],['2025-05-03','2025-05-02',false],['2025-5-1','2025-05-02',false]]) {
+    const dir=mkdtempSync(join(tmpdir(),'ingest-range-'));
+    try {
+      const bin=join(dir,'bin'); mkdirSync(bin);
+      writeFileSync(join(bin,'psql'), '#!/bin/sh\ncat >/dev/null\nprintf "[]\\n"\n', {mode:0o700});
+      writeFileSync(join(bin,'docker'),'#!/bin/sh\nexit 1\n',{mode:0o700});
+      const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
+      const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_START_DATE:start,INGEST_END_DATE:end,INGEST_MAX_DAYS:'2',INGEST_GUARD:'0',INGEST_RECOVERY:'0',INGEST_RECONCILE_DAYS:'0'}});
+      if(!ok) { assert.notEqual(run.status,0); assert.equal(run.stdout,''); continue; }
+      const rows=run.stdout.trim().split('\n').map(JSON.parse);
+      assert.deepEqual(rows[0],{planned:4,days:2,through:'2025-05-02'},run.stderr);
+      assert.deepEqual([...new Set(rows.slice(1).map(x=>x.day))],['2025-05-02','2025-05-01']);
+    } finally {rmSync(dir,{recursive:true,force:true});}
+  }
+});
