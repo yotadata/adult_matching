@@ -8,6 +8,14 @@ on:
         description: '直近4時間の失敗による待ちを外す(原因を確認してから使う)'
         type: boolean
         default: false
+      start_date:
+        description: '過去の抜けを埋めるときの開始日(YYYY-MM-DD)。空なら 2026-09-07'
+        type: string
+        default: ''
+      end_date:
+        description: '終了日(YYYY-MM-DD)。空なら昨日(JST)'
+        type: string
+        default: ''
       reconcile_days:
         description: '取り込み済みの日を取得元の総件数と照合する日数(0〜14)'
         type: string
@@ -56,6 +64,10 @@ jobs:
       - name: Build ingestion image
         run: docker build -f scripts/ingest_fanza/Dockerfile -t adult-matching-ingest-fanza:daily .
       - name: Resume bounded date batches
+        # 期間の指定はこの手順にだけ渡す。job 全体に置くと、前のテストが引き継いで失敗する
+        env:
+          INGEST_START_DATE: ${{ inputs.start_date || '' }}
+          INGEST_END_DATE: ${{ inputs.end_date || '' }}
         run: node scripts/data_quality/run-fanza-days.mjs
       - name: Clean credentials
         if: always()

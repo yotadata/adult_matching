@@ -10,10 +10,13 @@ const recovery = process.env.INGEST_RECOVERY === '1';
 const guarded = process.env.INGEST_GUARD === '1';
 // 手動実行だけで使う。直近の失敗による待ちを外す(ロック待ちと DB サイズの確認は残す)
 const skipFailureWait = process.env.INGEST_SKIP_FAILURE_WAIT === 'true';
+// 手動実行で過去の抜けを埋めるときだけ、対象期間の始まりを指定する
+const start = process.env.INGEST_START_DATE || START;
 const end = recovery ? '2026-12-18' : (process.env.INGEST_END_DATE || jstYesterday());
 const maxDays = Number(process.env.INGEST_MAX_DAYS || '7');
 const batchStart=Date.now();
 if (!validDate(end) || end>jstYesterday()) throw new Error('Only closed JST calendar days allowed');
+if (!validDate(start) || start>end) throw new Error('Invalid start date');
 const root=process.cwd();
 const journalDir='scripts/data_quality/.tmp';
 mkdirSync(journalDir,{recursive:true,mode:0o700});
@@ -24,7 +27,7 @@ function sql(query, vars={}) {
   if(r.status!==0) throw new Error('Database operation failed');
   return r.stdout.trim();
 }
-const range={start:START,end};
+const range={start,end};
 // 列を追加するマイグレーションの適用前は、総件数を記録せず、再照合もしない
 const hasTotals=sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='ingestion_ops' AND table_name='date_runs' AND column_name IN ('source_total','kind');")==='2';
 // 総件数を記録した成功が無い日(この仕組みの前に取り込んだ日)は、再照合の対象にする
@@ -39,7 +42,7 @@ const reconcileFailures=hasTotals ? ", count(*) FILTER (WHERE kind='reconcile') 
 const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count"+reconcileFailures+" FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
 // 再照合が途中で終わった日は、タグや出演者が欠けた作品が残り得るので、次は全件を書き直す
 const unfinished=hasTotals ? JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT DISTINCT source, release_date FROM ingestion_ops.date_runs r WHERE r.kind='reconcile' AND r.status<>'success' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.started_at>r.started_at)) x;")) : [];
-const plan=planDays({end,maxDays,completed,backlogDays,reconcileDays:hasTotals?reconcileDays:0,failures});
+const plan=planDays({start,end,maxDays,completed,backlogDays,reconcileDays:hasTotals?reconcileDays:0,failures});
 console.log(JSON.stringify({planned:plan.length,days:new Set(plan.map(x=>x.day)).size,through:end}));
 let failed=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
