@@ -14,7 +14,7 @@ main() {
   exec >>"$state/daily.log" 2>&1
   echo "== $(date '+%F %T') start"
 
-  # 手動の実行と重ならないようにする。前の実行が残したロックは、プロセスが無ければ外す
+  # daily.sh どうしが重ならないようにする(run-days.sh を直接実行した場合は対象外)。前の実行が残したロックは、プロセスが無ければ外す
   local lock="$state/daily.lock"
   if ! mkdir "$lock" 2>/dev/null; then
     if kill -0 "$(cat "$lock/pid" 2>/dev/null)" 2>/dev/null; then echo "already running"; return 0; fi
@@ -31,10 +31,12 @@ main() {
 
   # 専用の worktree だけを main にそろえる。取得できないときは手元のコードで続ける
   if [[ "${MGS_DAILY_UPDATE:-}" == 1 ]]; then
-    if git fetch -q https://github.com/yotadata/adult_matching.git main; then
+    # 通信が止まったまま残ると次の回が始まらないので、低速が 60 秒続いたら打ち切る
+    if git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch -q https://github.com/yotadata/adult_matching.git main; then
       git checkout -q --detach FETCH_HEAD
     else
       echo "could not update the code; using the current checkout"
+      notify "コードを更新できなかったため、手元の版で取り込みます"
     fi
   fi
   echo "code $(git rev-parse --short HEAD), range $start..$end"

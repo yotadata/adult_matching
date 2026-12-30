@@ -30,6 +30,8 @@ else
   git -C "$MAIN_ROOT" worktree add -q --detach "$RUNNER" origin/main
 fi
 
+[[ -f "$RUNNER/scripts/ingest_mgs/daily.sh" ]] || { echo "daily.sh is not on origin/main yet" >&2; exit 1; }
+
 xml() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' <<<"$1"; }
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 cat > "$PLIST" <<EOF
@@ -52,7 +54,27 @@ cat > "$PLIST" <<EOF
 </dict>
 </plist>
 EOF
-launchctl bootstrap "$DOMAIN" "$PLIST"
-echo "installed: $PLIST"
-echo "log:       $MAIN_ROOT/scripts/ingest_mgs/.tmp/daily.log"
-echo "errors:    $HOME/Library/Logs/$LABEL.log"
+LOG="$MAIN_ROOT/scripts/ingest_mgs/.tmp/daily.log"
+ERRORS="$HOME/Library/Logs/$LABEL.log"
+starts() { grep -c ' start$' "$LOG" 2>/dev/null || true; }
+before=$(starts)
+# 登録し直す場合、解除の直後は失敗することがあるので、1 回だけ試し直す
+launchctl bootstrap "$DOMAIN" "$PLIST" || { sleep 5; launchctl bootstrap "$DOMAIN" "$PLIST"; }
+
+# 登録できても macOS に拒否されると動かないので、最初の実行がログに出ることを確かめる
+for _ in $(seq 1 ${MGS_INSTALL_WAIT_TRIES:-30}); do
+  if [[ "$(starts)" -gt "${before:-0}" ]]; then
+    echo "installed: $PLIST"
+    echo "最初の取り込みが始まりました。終わると次のログに done が出ます:"
+    echo "  $LOG"
+    exit 0
+  fi
+  sleep 2
+done
+cat >&2 <<EOF
+登録しましたが、ジョブが動きません。取り込みは実行されていません。
+エラー: $ERRORS
+"Operation not permitted" が出ている場合は、システム設定 > プライバシーとセキュリティ >
+フルディスクアクセス に /bin/bash を追加して、このスクリプトをもう一度実行してください。
+EOF
+exit 1

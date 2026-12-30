@@ -106,7 +106,7 @@ INGEST_START_DATE=2026-06-13 INGEST_END_DATE=2026-12-29 MGS_MAX_DAYS=1 bash scri
 
 手元の Mac の launchd が、毎日 12:40 とログイン時に `scripts/ingest_mgs/daily.sh` を実行する。2026-12-30 以降で未取り込みの発売日を、前日まで、1 回に最大 7 日分取り込む。
 
-登録は、リポジトリの中で運営者が実行する(`~/Library/LaunchAgents` に書き込む)。
+登録は、リポジトリの中で運営者が実行する(`~/Library/LaunchAgents` に書き込む)。登録した直後に 1 回目の取り込みが始まる。ジョブが動かなければ、登録コマンドが失敗して対処を表示する。
 
 ```bash
 git fetch origin main && git show origin/main:scripts/ingest_mgs/install-daily.sh | bash
