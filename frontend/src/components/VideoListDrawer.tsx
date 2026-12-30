@@ -8,7 +8,7 @@ import { X, Filter, Tag, Users, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { resolveThumbnail } from '@/utils/thumbnail';
 import FallbackImg from '@/components/FallbackImg';
-import { buildMgsAffiliateUrl } from '@/lib/videoMeta';
+import { buildMgsAffiliateUrl, priceDisplay } from '@/lib/videoMeta';
 
 export interface VideoRecord {
   id?: string;
@@ -52,9 +52,10 @@ const formatDate = (value?: string | null) => {
   }
 };
 
-const formatPrice = (price?: number | null) => {
+const formatPrice = (price?: number | null, source?: string | null) => {
   if (!price || price <= 0) return '価格情報なし';
-  return `￥${price.toLocaleString()}`;
+  const { label, value } = priceDisplay(price, source, '￥');
+  return source === 'mgs' ? `${label} ${value}` : value;
 };
 
 const MGS_AF_ID = process.env.NEXT_PUBLIC_MGS_AFFILIATE_ID ?? 'HU3ADNBETQPYWHO8EFF88GY3NH';
@@ -458,7 +459,7 @@ export default function VideoListDrawer({
                           <div className="flex flex-col gap-2 p-3">
                             <h2 className="text-sm sm:text-base font-semibold leading-tight line-clamp-2">{video.title}</h2>
                             <div className="text-xs text-gray-600 space-y-0.5">
-                              <p>{formatPrice(video.price)}</p>
+                              <p>{formatPrice(video.price, video.source)}</p>
                               <p>リリース日: {formatDate(video.product_released_at)}</p>
                             </div>
                             <div className="flex flex-wrap gap-1.5 text-[11px] text-gray-600">

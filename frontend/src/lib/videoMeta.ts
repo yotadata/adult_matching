@@ -48,6 +48,16 @@ export function resolveProductUrl({
   return `https://al.fanza.co.jp/?lurl=${encodeURIComponent(productUrl)}&af_id=${encodeURIComponent(afId)}&ch=link_tool&ch_id=link`;
 }
 
+/**
+ * 価格の表示。MGS の価格は取り込んだ時点の最安値で更新しないので、参考値として出す。
+ */
+export function priceDisplay(price: number, source: string | null | undefined, yen: '¥' | '￥') {
+  const amount = `${yen}${Number(price).toLocaleString()}`;
+  return source === 'mgs'
+    ? { label: '参考価格', value: `${amount}〜` }
+    : { label: '価格', value: amount };
+}
+
 export function resolveEmbedUrl({
   source,
   externalId,
