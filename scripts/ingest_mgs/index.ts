@@ -348,6 +348,8 @@ async function main() {
       if (skipExisting && await videoExists(externalId)) {
         if (debugLogs) console.log(`[ingest_mgs] skip existing: ${externalId}`);
         totalSkip++;
+        // 離れた位置の失敗を連続と数えない
+        check(true);
         continue;
       }
 
