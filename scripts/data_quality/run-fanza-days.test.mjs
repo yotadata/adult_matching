@@ -121,7 +121,7 @@ test('a date range limits the plan to days before the daily start',()=>{
     const dir=mkdtempSync(join(tmpdir(),'ingest-range-'));
     try {
       const bin=join(dir,'bin'); mkdirSync(bin);
-      writeFileSync(join(bin,'psql'), '#!/bin/sh\ncat >/dev/null\nprintf "[]\\n"\n', {mode:0o700});
+      writeFileSync(join(bin,'psql'), '#!/bin/sh\necho "$*" >> psql-args\ncat >/dev/null\nprintf "[]\\n"\n', {mode:0o700});
       writeFileSync(join(bin,'docker'),'#!/bin/sh\nexit 1\n',{mode:0o700});
       const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
       const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_START_DATE:start,INGEST_END_DATE:end,INGEST_MAX_DAYS:'2',INGEST_GUARD:'0',INGEST_RECOVERY:'0',INGEST_RECONCILE_DAYS:'0'}});
@@ -129,6 +129,8 @@ test('a date range limits the plan to days before the daily start',()=>{
       const rows=run.stdout.trim().split('\n').map(JSON.parse);
       assert.deepEqual(rows[0],{planned:4,days:2,through:'2025-05-02'},run.stderr);
       assert.deepEqual([...new Set(rows.slice(1).map(x=>x.day))],['2025-05-02','2025-05-01']);
+      // 成功と失敗の記録も、指定した期間で読む
+      assert.match(readFileSync(join(dir,'psql-args'),'utf8'),/-v start=2025-05-01 -v end=2025-05-02/);
     } finally {rmSync(dir,{recursive:true,force:true});}
   }
 });
