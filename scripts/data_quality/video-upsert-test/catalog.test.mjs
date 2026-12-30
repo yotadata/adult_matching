@@ -137,6 +137,17 @@ test('MGS pages that cannot be parsed return nothing', () => {
   }
 });
 
+test('MGS price is the lowest current price, and images are the linked full-size captures', () => {
+  const option = (details) => `<label class="price-option"><div class="price-option-details">${details}</div></label>`;
+  const shot = (i) => `<li><a class="sample_image" href="https://image.mgstage.com/cap_e_${i}.jpg"><img src="https://image.mgstage.com/cap_t1_${i}.jpg"></a></li>`;
+  const parsed = parseMgsDetail(page('<h1 class="tag">t</h1><div class="detail_data"><table><tr><th>品番：</th><td>X-1</td></tr></table></div>'
+    + option('<span class="pre-sale-price">1,630円</span><span class="now-price">1,141<span class="price-suffix">円(税込)</span></span>')
+    + option('<span class="now-price">546<span class="price-suffix">円(税込)</span></span>')
+    + `<ul>${shot(0)}${shot(1)}</ul>`), 'X-1');
+  assert.equal(parsed.values.price, 546);
+  assert.deepEqual(parsed.values.image_urls, ['https://image.mgstage.com/cap_e_0.jpg', 'https://image.mgstage.com/cap_e_1.jpg']);
+});
+
 test('MGS missing fields stay empty, and points are not read as a price', () => {
   const parsed = parseMgsDetail(page('<h1 class="tag">t</h1><div class="detail_data"><table><tr><th>品番：</th><td>X-1</td></tr><tr><th>ポイント：</th><td>100</td></tr><tr><th>収録時間：</th><td>0min</td></tr></table></div>'), 'X-1');
   assert.equal(parsed.values.external_id, 'mgs_X-1');

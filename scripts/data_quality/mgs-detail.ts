@@ -68,11 +68,11 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
     : null;
   const thumbnailSmall = jacketImgSrc ?? null;
 
-  // キャプチャ画像一覧（cap_t1_N_ 形式）
+  // キャプチャ画像一覧。サムネイル(cap_t1_)ではなく、リンク先の大きい画像(cap_e_)を取る
   const imageUrls: string[] = [];
-  $('div.sample_img img, ul.sample_images img, div#cap_image img').each((_, el) => {
-    const src = $(el).attr('src') || $(el).attr('data-src');
-    if (src && src.includes('image.mgstage.com')) imageUrls.push(src);
+  $('a.sample_image').each((_, el) => {
+    const href = $(el).attr('href');
+    if (href && href.includes('image.mgstage.com')) imageUrls.push(href);
   });
 
   // 詳細テーブルのパース（th末尾の「：」を除去して正規化）
@@ -125,10 +125,13 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
     }
   });
 
-  // 価格（最安値を使用）
-  const priceRaw =
-    meta['価格'] || meta['販売価格'] || null; // ポイント数は価格ではないので使わない
-  const price = parsePrice(priceRaw);
+  // 価格は視聴形式ごとの現在の価格(セール中はセール価格)の最安値。ポイント数は価格ではないので使わない
+  const prices: number[] = [];
+  $('.price-option-details .now-price').each((_, el) => {
+    const value = parsePrice($(el).text());
+    if (value) prices.push(value);
+  });
+  const price = prices.length > 0 ? Math.min(...prices) : null;
 
   // 配信開始日
   const releasedAt = parseMgsDate(
