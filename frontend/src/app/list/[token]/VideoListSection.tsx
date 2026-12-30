@@ -1,6 +1,7 @@
 'use client';
 
 import { WorkCardThumb, WORK_CARD_IMAGE } from '@/components/WorkCard';
+import Link from 'next/link';
 import VideoEntities from '@/components/VideoEntities';
 import { trackViewItem } from '@/lib/analytics';
 import { useState, useCallback, useEffect } from 'react';
@@ -622,6 +623,12 @@ function NormalCard({ video, affiliateUrl, delisted, rank, onPlay }: {
         >
           {cardContent}
         </a>
+      )}
+      {/* カードはサンプル再生か販売元へ移るので、作品ページへの道を別に置く（配信終了のカードは作品ページへ移る） */}
+      {!delisted && (
+        <Link href={`/videos/${video.id}`} prefetch={false} data-nav-placement="public_list_card_page" className="mt-1 block text-xs font-bold text-violet-400 hover:underline">
+          作品ページを見る
+        </Link>
       )}
     </div>
   );

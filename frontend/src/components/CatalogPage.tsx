@@ -117,7 +117,7 @@ export async function CatalogDetail({ kind, params, searchParams }: DetailProps 
         </div>
 
         <div className="mt-6">
-          <LinkChips label="同じメーカーのシリーズ" items={siblings.map((s) => ({ href: `${CATALOG.series.path}/${s.id}`, name: s.name }))} />
+          <LinkChips label="同じメーカーのシリーズ" moreHref={maker && `${CATALOG.maker.path}/${maker.id}`} items={siblings.map((s) => ({ href: `${CATALOG.series.path}/${s.id}`, name: s.name }))} />
         </div>
       </div>
     </>

@@ -13,4 +13,7 @@ for (const base of ['/list', '/u']) {
   assert.equal((await fetch(`${APP}${base}/missing`)).status, 404, `${base}/missing`);
   assert.equal((await fetch(`${APP}${base}/boom`)).status, 500, `${base}/boom`);
 }
+// 公開リストのカードから作品ページへ直接進める（サーバーの HTML にリンクがある）
+const list = await (await fetch(`${APP}/list/many`)).text();
+assert.ok(list.includes('href="/videos/00000000-0000-4000-8000-000000000000"'), '作品ページへのリンク');
 console.log('check ok');
