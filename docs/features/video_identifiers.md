@@ -48,7 +48,7 @@ flowchart LR
 | 新作のメーカー品番 | 取得する手段がない |
 | 作品をまとめる条件 | 未検討 |
 
-割合と品番検索の案は [coverage_2026-12-31.md](../seo/product_code/coverage_2026-12-31.md)。
+番号の割合と品番検索の案は [11_product_code_search.md](../data_quality/11_product_code_search.md)。
 
 ## 調べた取得元
 

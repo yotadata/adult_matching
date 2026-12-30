@@ -1,4 +1,4 @@
--- 品番データの不足を測る。結果と説明は coverage_2026-12-31.md
+-- 品番データの不足を測る。結果と説明は 11_product_code_search.md
 -- 本番の表は読むだけ。作るのは接続を閉じると消える一時テーブルだけで、集計は読み取り専用にして行う。
 \pset footer off
 set statement_timeout = '110s';
