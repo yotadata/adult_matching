@@ -27,6 +27,7 @@ import { createCatalogWriter, writeVideo, type PreparedVideo } from '../data_qua
 import { parseMgsDetail } from '../data_quality/mgs-detail.ts';
 import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
 import { summarizeDryRun } from './dryRun.ts';
+import { HaltError, withRetry } from './retry.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -83,6 +84,16 @@ let actressIndex: ActressIndex | null = null;
 // ── ユーティリティ ─────────────────────────────────────
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+// 通信の失敗は試し直す。429 と 5xx は終了コード 3 にして、日ごとの実行も止める
+async function get(url: string, config?: Parameters<typeof httpClient.get>[1]) {
+  try {
+    return await withRetry(() => httpClient.get(url, config));
+  } catch (error) {
+    if (error instanceof HaltError) process.exitCode = 3;
+    throw error;
+  }
 }
 
 // ── Supabase helpers ───────────────────────────────────
@@ -151,7 +162,7 @@ async function fetchListPage(page: number, gteDate: string, lteDate: string): Pr
 
   let html: string;
   try {
-    const res = await httpClient.get(url);
+    const res = await get(url);
     html = res.data as string;
   } catch (err: any) {
     console.error(`[ingest_mgs] fetch list page=${page} failed`);
@@ -205,9 +216,10 @@ async function fetchProductDetail(productId: string) {
 
   let html: string;
   try {
-    const res = await httpClient.get(url);
+    const res = await get(url);
     html = res.data as string;
   } catch (err: any) {
+    if (err instanceof HaltError) throw err;
     console.error(`[ingest_mgs] fetch detail ${productId} failed:`, err.message);
     return null;
   }
@@ -225,7 +237,7 @@ async function fetchProductDetail(productId: string) {
   let sampleVideoUrl: string | null = null;
   if (dataPid) {
     try {
-      const sampleRes = await httpClient.get(
+      const sampleRes = await get(
         `/sampleplayer/sampleRespons.php?pid=${dataPid}`,
         { headers: { Referer: 'https://www.mgstage.com/' } },
       );
@@ -239,7 +251,10 @@ async function fetchProductDetail(productId: string) {
         if (debugLogs) console.log(`[ingest_mgs] sample url for ${productId}: ${sampleVideoUrl}`);
       }
     } catch (err: any) {
-      if (debugLogs) console.warn(`[ingest_mgs] sample fetch failed ${productId}:`, err.message);
+      // 取り込み済みは次の実行で飛ばすので、サンプル無しでは保存せず、作品ごと失敗にする
+      if (err instanceof HaltError) throw err;
+      console.error(`[ingest_mgs] sample fetch ${productId} failed:`, err.message);
+      return null;
     }
   }
 
@@ -270,15 +285,19 @@ async function dryRun(gteDate: string, lteDate: string) {
   if (productIds.length === 0) throw new Error('Empty initial response');
   const details = [];
   let consecutiveFailures = 0;
+  let outOfRange = 0;
   for (const productId of productIds) {
     await sleep(requestDelayMs);
     const detail = await fetchProductDetail(productId);
     details.push(detail);
+    // 一覧の日付指定が効いているかを確かめる(指定外の作品があれば件数に出る)
+    const day = detail?.values.product_released_at?.slice(0, 10);
+    if (day && (day < gteDate || day > lteDate)) outOfRange++;
     consecutiveFailures = detail ? 0 : consecutiveFailures + 1;
     // 続けて失敗するときは、相手に負担をかけないように打ち切る
     if (consecutiveFailures >= 3) break;
   }
-  console.log('[ingest_mgs] dry run ' + JSON.stringify(summarizeDryRun(details)));
+  console.log('[ingest_mgs] dry run ' + JSON.stringify({ ...summarizeDryRun(details), outOfRange }));
   // 打ち切りや全件失敗を成功にしない
   if (consecutiveFailures >= 3 || details.every((d) => !d)) throw new Error('Dry run aborted');
 }
@@ -298,6 +317,7 @@ async function main() {
   let totalSkip = 0;
   let totalFailure = 0;
   let totalFetched = 0;
+  const seen = new Set<string>();
 
   while (page <= pageLimit) {
     const productIds = await fetchListPage(page, gteDate, lteDate);
@@ -307,6 +327,10 @@ async function main() {
       console.log(`\n[ingest_mgs] page=${page} 件数0のため終了`);
       break;
     }
+
+    // 範囲外のページに前のページと同じ一覧が返っても、繰り返さない
+    if (productIds.every((id) => seen.has(id))) break;
+    productIds.forEach((id) => seen.add(id));
 
     console.log(`\n[ingest_mgs] page=${page} / ${productIds.length}件処理開始`);
 
@@ -348,6 +372,6 @@ const run = process.env.DRY_RUN === '1'
 
 run().catch(() => {
   console.error('[ingest_mgs] run failed');
-  process.exitCode = 1;
+  if (process.exitCode !== 3) process.exitCode = 1;
 });
 
