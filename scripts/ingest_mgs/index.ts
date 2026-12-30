@@ -14,6 +14,8 @@
  *   SKIP_EXISTING      - '1' のとき DB に存在する作品をスキップ（デフォルト: 1）
  *   INGEST_MGS_DEBUG   - '1' のとき詳細ログ出力
  *   REQUEST_DELAY_MS   - リクエスト間の待機 ms（デフォルト: 800）
+ *   DRY_RUN            - '1' のとき DB を読み書きせず、項目ごとの取得件数だけを出す
+ *   DRY_RUN_LIMIT      - 試し実行で調べる作品数（デフォルト: 20、最大: 120）
  */
 import axios from 'axios';
 import * as cheerio from 'cheerio';
@@ -24,6 +26,7 @@ import { auditRun } from '../data_quality/ingestion.ts';
 import { createCatalogWriter, writeVideo, type PreparedVideo } from '../data_quality/catalog-write.ts';
 import { parseMgsDetail } from '../data_quality/mgs-detail.ts';
 import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
+import { summarizeDryRun } from './dryRun.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -244,11 +247,9 @@ async function fetchProductDetail(productId: string) {
   return video;
 }
 
-// ── メイン ─────────────────────────────────────────────
-async function main() {
+function dateRange() {
   const today = new Date();
   const fmt = (d: Date) => d.toISOString().split('T')[0];
-
   const lteDate = process.env.LTE_RELEASE_DATE?.trim() || fmt(today);
   let gteDate: string;
   if (process.env.GTE_RELEASE_DATE?.trim()) {
@@ -258,6 +259,31 @@ async function main() {
     d.setDate(today.getDate() - 30);
     gteDate = fmt(d);
   }
+  return { gteDate, lteDate };
+}
+
+// ── 書き込まない試し実行 ───────────────────────────────
+// 一覧の 1 ページ目から少数を調べる。DB には接続せず、取り込みの記録も残さない。
+async function dryRun(gteDate: string, lteDate: string) {
+  const limit = Math.min(Math.max(Number(process.env.DRY_RUN_LIMIT) || 20, 1), 120);
+  const productIds = (await fetchListPage(1, gteDate, lteDate)).slice(0, limit);
+  if (productIds.length === 0) throw new Error('Empty initial response');
+  const details = [];
+  let consecutiveFailures = 0;
+  for (const productId of productIds) {
+    await sleep(requestDelayMs);
+    const detail = await fetchProductDetail(productId);
+    details.push(detail);
+    consecutiveFailures = detail ? 0 : consecutiveFailures + 1;
+    // 続けて失敗するときは、相手に負担をかけないように打ち切る
+    if (consecutiveFailures >= 3) break;
+  }
+  console.log('[ingest_mgs] dry run ' + JSON.stringify(summarizeDryRun(details)));
+}
+
+// ── メイン ─────────────────────────────────────────────
+async function main() {
+  const { gteDate, lteDate } = dateRange();
 
   console.log(`[ingest_mgs] 取得期間: ${gteDate} 〜 ${lteDate}`);
   console.log(`[ingest_mgs] skipExisting=${skipExisting} pageLimit=${pageLimit} delay=${requestDelayMs}ms`);
@@ -314,7 +340,11 @@ async function main() {
   return { success: totalSuccess, failure: totalFailure, fetched: totalFetched, skipped: totalSkip, incomplete: page > pageLimit };
 }
 
-auditRun('mgs', 'ingest', main).catch(() => {
+const run = process.env.DRY_RUN === '1'
+  ? () => { const { gteDate, lteDate } = dateRange(); return dryRun(gteDate, lteDate); }
+  : () => auditRun('mgs', 'ingest', main);
+
+run().catch(() => {
   console.error('[ingest_mgs] run failed');
   process.exitCode = 1;
 });
