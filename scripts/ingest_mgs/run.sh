@@ -40,6 +40,12 @@ if [[ "${REQUEST_DELAY_MS:-}" != "" ]]; then
   DOCKER_ENV_ARGS+=(--env "REQUEST_DELAY_MS=${REQUEST_DELAY_MS}")
 fi
 
+for name in DRY_RUN DRY_RUN_LIMIT; do
+  if [[ "${!name:-}" != "" ]]; then
+    DOCKER_ENV_ARGS+=(--env "$name=${!name}")
+  fi
+done
+
 exec docker run "${DOCKER_FLAGS[@]}" \
   --env-file "$ENV_FILE" \
   --env INGEST_MGS_ENV_FILE="$ENV_FILE" \
