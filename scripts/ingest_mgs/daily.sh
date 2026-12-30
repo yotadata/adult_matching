@@ -30,7 +30,8 @@ main() {
   if [[ "$start" > "$end" ]]; then echo "nothing to do"; return 0; fi
 
   # 専用の worktree だけを main にそろえる。取得できないときは手元のコードで続ける
-  if [[ "${MGS_DAILY_UPDATE:-}" == 1 ]]; then
+  # (.git がファイルでない場所で checkout すると、メインの作業ツリーが切り替わる)
+  if [[ "${MGS_DAILY_UPDATE:-}" == 1 && -f .git ]]; then
     # 通信が止まったまま残ると次の回が始まらないので、低速が 60 秒続いたら打ち切る
     if git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch -q https://github.com/yotadata/adult_matching.git main; then
       git checkout -q --detach FETCH_HEAD

@@ -24,7 +24,10 @@ fi
 
 # 作業中のブランチに影響されないよう、実行専用の worktree を作る
 git -C "$MAIN_ROOT" fetch -q origin main
+git -C "$MAIN_ROOT" worktree prune
 if [[ -d "$RUNNER" ]]; then
+  # .git が無いと git がメインの作業ツリーを操作するので、ここで止める
+  [[ -f "$RUNNER/.git" ]] || { echo "not a worktree, remove it and run again: $RUNNER" >&2; exit 1; }
   git -C "$RUNNER" checkout -q --detach origin/main
 else
   git -C "$MAIN_ROOT" worktree add -q --detach "$RUNNER" origin/main
