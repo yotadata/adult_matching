@@ -6,7 +6,15 @@
 bash scripts/backfill_fanza_performers/run.sh
 ```
 
-内訳は `.tmp/plan.json`（Git 対象外）に出る。テストは `plan.test.mjs`。
+内訳は `.tmp/plan.json`（Git 対象外）に出る。worktree からは `BACKFILL_ENV_FILE` で env ファイルを指定する。
+
+テスト:
+
+```bash
+docker run --rm -v "$PWD":/w -w /w node:22-alpine node --experimental-strip-types --test scripts/backfill_fanza_performers/plan.test.mjs
+```
+
+紐付けの数は、追加する作品の分だけ。`writeVideo` は取り込み済みの作品にも紐付けを足すので、DB にある作品が 0 本でない対象では少なく出る。
 
 ## 結果（2026-12-30）
 
@@ -24,7 +32,7 @@ bash scripts/backfill_fanza_performers/run.sh
 | 新しいジャンル | 0 | 0 |
 
 - サンプル動画の有無は、API の応答に URL があるかで数えた。**再生できるかは確かめていない。** 2006 年以前の作品には URL がほぼ無い。
-- `floor` を指定しない検索では作品が 0 件になる女優がいる（指定すると返る）。[調査の一覧](../../docs/seo/11_performer_404_2026-12-30.md)の人数より多いのはこのため。
+- `floor` を指定しない検索では作品が 0 件になる女優がいる（指定すると返る）。[調査の一覧](https://github.com/yotadata/adult_matching/pull/492)の人数より多いのはこのため。
 
 ## 本番に入れる前に決めること
 
