@@ -32,18 +32,6 @@ function parseMgsDate(raw: string | null): string | null {
   return `${m[1]}-${m[2]}-${m[3]}T00:00:00`;
 }
 
-/**
- * 価格文字列 → 数値（円）
- * "476円～" → 476
- */
-function parsePrice(raw: string | null): number | null {
-  if (!raw) return null;
-  const m = raw.match(/[\d,]+/);
-  if (!m) return null;
-  const n = parseInt(m[0].replace(/,/g, ''), 10);
-  return isNaN(n) ? null : n;
-}
-
 /** MGSアフィリエイトURL生成 */
 function toMgsAffiliateUrl(productId: string, affiliateId: string): string | null {
   if (!affiliateId) return null;
@@ -68,11 +56,11 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
     : null;
   const thumbnailSmall = jacketImgSrc ?? null;
 
-  // キャプチャ画像一覧（cap_t1_N_ 形式）
+  // キャプチャ画像一覧。サムネイル(cap_t1_)ではなく、リンク先の大きい画像(cap_e_)を取る
   const imageUrls: string[] = [];
-  $('div.sample_img img, ul.sample_images img, div#cap_image img').each((_, el) => {
-    const src = $(el).attr('src') || $(el).attr('data-src');
-    if (src && src.includes('image.mgstage.com')) imageUrls.push(src);
+  $('a.sample_image').each((_, el) => {
+    const href = $(el).attr('href');
+    if (href && href.includes('image.mgstage.com')) imageUrls.push(href);
   });
 
   // 詳細テーブルのパース（th末尾の「：」を除去して正規化）
@@ -125,11 +113,6 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
     }
   });
 
-  // 価格（最安値を使用）
-  const priceRaw =
-    meta['価格'] || meta['販売価格'] || null; // ポイント数は価格ではないので使わない
-  const price = parsePrice(priceRaw);
-
   // 配信開始日
   const releasedAt = parseMgsDate(
     meta['配信開始日'] || meta['発売日'] || meta['商品発売日'] || null,
@@ -160,7 +143,8 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
       label: (meta['レーベル'] || meta['レーベル：'])?.trim() || null,
       product_url: productUrl,
       affiliate_url: affiliateUrl,
-      price,
+      // 価格は保存しない(セール価格がサイトに残り続けるため)
+      price: null,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
       distribution_code: null,
       maker_code: productCode,
