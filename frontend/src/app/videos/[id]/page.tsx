@@ -305,7 +305,7 @@ export default async function VideoPage(
             )}
             {/* 価格は有料の印象を与えるので、検索結果の説明文に使わせない。画面には出す */}
             {meta.map(([label, value]) => (
-              <div key={label} data-nosnippet={label === '価格' ? '' : undefined}>
+              <div key={label} data-nosnippet={label.endsWith('価格') ? '' : undefined}>
                 {label}: {metaLinks[label] ? <Link href={metaLinks[label]} prefetch={false} className="underline hover:text-violet-400">{value}</Link> : value}
               </div>
             ))}

@@ -33,15 +33,15 @@ const hasTotals=sql("SELECT count(*) FROM information_schema.columns WHERE table
 // 総件数を記録した成功が無い日(この仕組みの前に取り込んだ日)は、再照合の対象にする
 const verified=hasTotals ? ', bool_or(source_total IS NOT NULL) AS verified' : '';
 // 日時は JST の文字列で受け取り、日付の比較に使う
-const completed=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, to_char(max(finished_at) AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD\"T\"HH24:MI:SS') AS last_success"+verified+" FROM ingestion_ops.date_runs WHERE source IN ('FANZA','FANZA_AMATEUR') AND status='success' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
+const completed=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, to_char(max(finished_at) AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD\"T\"HH24:MI:SS') AS last_success"+verified+" FROM ingestion_ops.date_runs WHERE status='success' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
 // 未設定なら従来どおり(INGEST_MAX_DAYS の枠を新しい日から使う)
 const optional=name=>process.env[name] ? Number(process.env[name]) : undefined;
 const backlogDays=optional('INGEST_BACKLOG_DAYS');
 const reconcileDays=optional('INGEST_RECONCILE_DAYS') ?? 0;
 const reconcileFailures=hasTotals ? ", count(*) FILTER (WHERE kind='reconcile') AS reconcile_count" : '';
-const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count"+reconcileFailures+" FROM ingestion_ops.date_runs WHERE source IN ('FANZA','FANZA_AMATEUR') AND status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
+const failures=JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT source, release_date, count(*) AS count"+reconcileFailures+" FROM ingestion_ops.date_runs WHERE status='failed' AND release_date>=:'start'::date AND release_date<=:'end'::date GROUP BY 1,2) x;",range));
 // 再照合が途中で終わった日は、タグや出演者が欠けた作品が残り得るので、次は全件を書き直す
-const unfinished=hasTotals ? JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT DISTINCT source, release_date FROM ingestion_ops.date_runs r WHERE r.source IN ('FANZA','FANZA_AMATEUR') AND r.kind='reconcile' AND r.status<>'success' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.started_at>r.started_at)) x;")) : [];
+const unfinished=hasTotals ? JSON.parse(sql("SELECT coalesce(json_agg(x),'[]'::json) FROM (SELECT DISTINCT source, release_date FROM ingestion_ops.date_runs r WHERE r.kind='reconcile' AND r.status<>'success' AND NOT EXISTS (SELECT 1 FROM ingestion_ops.date_runs s WHERE s.source=r.source AND s.release_date=r.release_date AND s.status='success' AND s.started_at>r.started_at)) x;")) : [];
 const plan=planDays({start,end,maxDays,completed,backlogDays,reconcileDays:hasTotals?reconcileDays:0,failures});
 console.log(JSON.stringify({planned:plan.length,days:new Set(plan.map(x=>x.day)).size,through:end}));
 let failed=0;
