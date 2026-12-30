@@ -3,7 +3,7 @@ import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { isUpcomingRelease, isVrContent, resolvePreview } from '@/lib/videoMeta';
+import { isUpcomingRelease, isVrContent, resolvePreview, priceDisplay } from '@/lib/videoMeta';
 import ViewItemTracker from '@/components/ViewItemTracker';
 import WatchFullCta from '@/components/WatchFullCta';
 import VideoPreview from '@/components/VideoPreview';
@@ -153,6 +153,7 @@ export default async function VideoPage(
   const delisted = video.delisted_at != null;
   const affiliateUrl = delisted ? null : video.affiliate_url ?? video.product_url ?? null;
   const canonicalUrl = `${SITE_URL}/videos/${id}`;
+  const price = !delisted && video.price != null ? priceDisplay(video.price, video.source, '¥') : null;
   // 「----」のような空欄の代わりの値は出さない
   const meta = ([
     ['品番', code],
@@ -161,7 +162,7 @@ export default async function VideoPage(
     ['シリーズ', video.series],
     ['監督', video.director],
     ['収録時間', durationLabel(video.duration_seconds)],
-    ['価格', !delisted && video.price != null ? `¥${Number(video.price).toLocaleString()}` : null],
+    [price?.label ?? '価格', price?.value ?? null],
   ] as const).filter(([, value]) => hasValue(value));
   const parent = breadcrumbParent(performers, catalogLinks.maker);
   const preview = resolvePreview({

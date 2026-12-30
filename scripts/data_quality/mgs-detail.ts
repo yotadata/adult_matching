@@ -32,6 +32,18 @@ function parseMgsDate(raw: string | null): string | null {
   return `${m[1]}-${m[2]}-${m[3]}T00:00:00`;
 }
 
+/**
+ * 価格文字列 → 数値（円）
+ * "476円～" → 476
+ */
+function parsePrice(raw: string | null): number | null {
+  if (!raw) return null;
+  const m = raw.match(/[\d,]+/);
+  if (!m) return null;
+  const n = parseInt(m[0].replace(/,/g, ''), 10);
+  return isNaN(n) ? null : n;
+}
+
 /** MGSアフィリエイトURL生成 */
 function toMgsAffiliateUrl(productId: string, affiliateId: string): string | null {
   if (!affiliateId) return null;
@@ -113,6 +125,15 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
     }
   });
 
+  // 価格は視聴形式ごとの現在の価格(セール中はセール価格)の最安値。画面では参考価格として出す。
+  // ポイント数は価格ではないので使わない
+  const prices: number[] = [];
+  $('.price-option-details .now-price').each((_, el) => {
+    const value = parsePrice($(el).text());
+    if (value) prices.push(value);
+  });
+  const price = prices.length > 0 ? Math.min(...prices) : null;
+
   // 配信開始日
   const releasedAt = parseMgsDate(
     meta['配信開始日'] || meta['発売日'] || meta['商品発売日'] || null,
@@ -143,8 +164,7 @@ export function parseMgsDetail($: any, productId: string, affiliateId = '') {
       label: (meta['レーベル'] || meta['レーベル：'])?.trim() || null,
       product_url: productUrl,
       affiliate_url: affiliateUrl,
-      // 価格は保存しない(セール価格がサイトに残り続けるため)
-      price: null,
+      price,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
       distribution_code: null,
       maker_code: productCode,

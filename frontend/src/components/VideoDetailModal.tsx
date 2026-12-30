@@ -8,7 +8,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { isUpcomingRelease, resolveEmbedUrl } from '@/lib/videoMeta';
+import { isUpcomingRelease, resolveEmbedUrl, priceDisplay } from '@/lib/videoMeta';
 import { trackEvent } from '@/lib/analytics';
 
 type Performer = { id: string; name: string };
@@ -151,7 +151,7 @@ export default function VideoDetailModal({ isOpen, onClose, videoId }: { isOpen:
                           </div>
                         )}
                         {typeof video.price === 'number' && (
-                          <div className="text-sm text-gray-600">価格: ￥{Number(video.price).toLocaleString()}</div>
+                          <div className="text-sm text-gray-600">{priceDisplay(video.price, video.source, '￥').label}: {priceDisplay(video.price, video.source, '￥').value}</div>
                         )}
                         {video.description && (
                           <p className="text-sm text-gray-700 whitespace-pre-wrap">{video.description}</p>

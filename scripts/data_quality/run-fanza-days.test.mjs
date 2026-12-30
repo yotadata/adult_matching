@@ -134,3 +134,26 @@ test('a date range limits the plan to days before the daily start',()=>{
     } finally {rmSync(dir,{recursive:true,force:true});}
   }
 });
+
+// MGS の行が混ざると、FANZA の再照合の枠と過去分の順序が崩れる
+test('every journal query reads only FANZA sources',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'ingest-sources-'));
+  try {
+    const bin=join(dir,'bin'); mkdirSync(bin);
+    writeFileSync(join(bin,'psql'), `#!/bin/sh
+q=$(cat)
+printf '%s\\n' "$q" >> "${dir}/queries"
+case "$q" in
+ *information_schema*) printf '2\\n';;
+ *json_build_object*) printf '{"lock_waiters":1,"database_bytes":1000,"recent_failure":false}\\n';;
+ *) printf '[]\\n';;
+esac
+`,{mode:0o700});
+    const script=fileURLToPath(new URL('./run-fanza-days.mjs',import.meta.url));
+    const run=spawnSync(process.execPath,[script],{cwd:dir,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,REMOTE_DATABASE_URL:'mock',INGEST_END_DATE:'2026-09-07',INGEST_MAX_DAYS:'1',INGEST_GUARD:'1',INGEST_RECOVERY:'0'}});
+    assert.equal(run.status,0,run.stderr+run.stdout);
+    const reads=readFileSync(join(dir,'queries'),'utf8').split('\n').filter(q=>q.includes('FROM ingestion_ops.date_runs'));
+    assert.equal(reads.length,4);
+    for(const q of reads) assert.match(q,/source IN \('FANZA','FANZA_AMATEUR'\)/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
