@@ -10,7 +10,12 @@ declare
   definition text;
   old_loop text;
   hits integer := 0;
-  new_loop constant text := $new$FOREACH v_word IN ARRAY v_words LOOP
+  new_loop constant text := $new$-- 同じ語の繰り返しは結果が変わらないのに、時間だけかかる
+    v_words := ARRAY(SELECT u.w FROM unnest(v_words) WITH ORDINALITY u(w, i) GROUP BY u.w ORDER BY min(u.i));
+    DECLARE
+      v_total integer := 0; -- 女優の出演作として条件に入れた ID の合計
+    BEGIN
+    FOREACH v_word IN ARRAY v_words LOOP
       DECLARE
         v_name text := public.kana_normalize(v_word);
         v_key text;
@@ -27,12 +32,20 @@ declare
           WHERE split_part(lp.search_key, ' ', 1) LIKE '%' || v_key || '%'
              OR split_part(lp.search_key, ' ', 2) LIKE v_key || '%';
         END IF;
+        -- 広く当たる語を並べると SQL が数 MB になり 3 秒を超えるので、合計が上限を超える語は
+        -- 女優を探さない（題名などには当たる）。1 人の出演作は多くても数千本
+        IF v_total + coalesce(cardinality(v_videos), 0) > 100000 THEN
+          v_videos := NULL;
+        ELSE
+          v_total := v_total + coalesce(cardinality(v_videos), 0);
+        END IF;
         v_filter := v_filter || format(
           ' AND (vi.title ILIKE %1$L OR vi.maker ILIKE %1$L OR vi.series ILIKE %1$L OR vi.distribution_code ILIKE %1$L%2$s)',
           '%' || v_word || '%',
           CASE WHEN v_videos IS NULL THEN '' ELSE format(' OR vi.id = ANY(%L::uuid[])', v_videos) END);
       END;
-    END LOOP;$new$;
+    END LOOP;
+    END;$new$;
 begin
   for fn in
     select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'explore_videos'

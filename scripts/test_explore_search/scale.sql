@@ -29,5 +29,6 @@ refresh materialized view listed_performers;
 vacuum analyze;
 -- 最悪に近い語: 女優の 4 人に 1 人（出演の 3 割前後）が当たる
 update performers set name = name || '花音' where ('x' || substr(id::text, 1, 4))::bit(16)::int % 4 = 0;
+update performers set name = name || '月乃' where ('x' || substr(id::text, 1, 4))::bit(16)::int % 4 = 1;
 refresh materialized view listed_performers;
 vacuum analyze;

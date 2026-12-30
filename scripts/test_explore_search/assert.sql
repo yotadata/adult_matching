@@ -18,6 +18,7 @@ begin
     ('AND title',   '花子 旅行',       '1'),
     ('AND costar',  '花子 さくら',     '3'),
     ('AND none',    '花子 冬',         ''),
+    ('repeated',    '花子 花子',       '6,3,1'),
     -- 読みは前方一致
     ('mid reading', 'はなこ',          ''),
     ('one char',    '花',              '6'),
