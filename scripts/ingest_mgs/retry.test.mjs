@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HaltError, withRetry } from './retry.ts';
+import { failureBreaker, HaltError, withRetry } from './retry.ts';
 
 const failing = (status, times = Infinity) => {
   let calls = 0;
@@ -29,4 +29,9 @@ test('429 と 5xx は試し直さず止め、その他の 4xx は試し直さな
   const notFound = failing(404);
   await assert.rejects(withRetry(notFound.request, options), (e) => !(e instanceof HaltError));
   assert.equal(notFound.calls(), 1);
+});
+
+test('3 件続けて失敗したら打ち切り、成功があれば数え直す', () => {
+  const tripped = failureBreaker();
+  assert.deepEqual([false, false, true, false, false, false].map((ok) => tripped(ok)), [false, false, false, false, false, true]);
 });

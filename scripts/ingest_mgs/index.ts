@@ -27,7 +27,7 @@ import { createCatalogWriter, writeVideo, type PreparedVideo } from '../data_qua
 import { parseMgsDetail } from '../data_quality/mgs-detail.ts';
 import { buildActressIndex, matchPerformerIds, type Actress, type ActressIndex } from './performerMatch.ts';
 import { summarizeDryRun } from './dryRun.ts';
-import { HaltError, withRetry } from './retry.ts';
+import { failureBreaker, HaltError, withRetry } from './retry.ts';
 
 const defaultEnvPath = 'docker/env/dev.env';
 const envFilePath =
@@ -318,6 +318,13 @@ async function main() {
   let totalFailure = 0;
   let totalFetched = 0;
   const seen = new Set<string>();
+  const tripped = failureBreaker();
+  // 打ち切りは終了コード 3 にして、日ごとの実行も止める
+  const check = (ok: boolean) => {
+    if (!tripped(ok)) return;
+    process.exitCode = 3;
+    throw new HaltError('Too many consecutive failures');
+  };
 
   while (page <= pageLimit) {
     const productIds = await fetchListPage(page, gteDate, lteDate);
@@ -350,11 +357,13 @@ async function main() {
       const detail = await fetchProductDetail(productId);
       if (!detail) {
         totalFailure++;
+        check(false);
         continue;
       }
 
       const ok = await insertVideoData(detail, detail.performers);
       if (ok) totalSuccess++; else totalFailure++;
+      check(ok);
     }
 
     page++;

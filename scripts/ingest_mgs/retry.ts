@@ -15,3 +15,12 @@ export async function withRetry<T>(request: () => Promise<T>, { delays = [5000, 
     }
   }
 }
+
+// 作品の取得が続けて失敗するときは、遮断や通信断とみなして打ち切る
+export function failureBreaker(limit = 3) {
+  let count = 0;
+  return (ok: boolean) => {
+    count = ok ? 0 : count + 1;
+    return count >= limit;
+  };
+}
