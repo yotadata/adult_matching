@@ -644,6 +644,14 @@ export function ResultContent({ typeKey }: { typeKey: QuizTypeKey }) {
         </div>
       )}
 
+      <nav aria-label="作品を探す" data-nav-placement="quiz_result_browse" className="mb-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-bold">
+        {[['/performers', '女優から探す'], ['/tags', 'ジャンルから探す'], ['/series', 'シリーズから探す']].map(([href, label]) => (
+          <Link key={href} href={href} prefetch={false} className="underline underline-offset-4" style={{ color: 'rgba(180,150,80,0.7)' }}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       <button onClick={() => router.push('/quiz')} className="text-sm font-bold underline underline-offset-4" style={{ color: 'rgba(180,150,80,0.5)' }}>
         もう一度診断する
       </button>

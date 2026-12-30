@@ -77,6 +77,7 @@ insert into catalog_stats (entity_id, video_count, content_hash)
 SQL
 body="$(get /series/$S)"
 expect /series/$S 200 '同じメーカーのシリーズ'
+expect /series/$S 200 '同じメーカーのシリーズをもっと見る'
 grep -qE '姉妹13<.*姉妹12<' <<<"$body" && echo "ok   作品数の多い順" || { echo "FAIL 作品数の多い順でない"; fail=1; }
 if grep -qE '他社<|姉妹1<' <<<"$body"; then echo "FAIL 別のメーカーか 13 件目が出る"; fail=1; else echo "ok   同じメーカーの 12 件まで"; fi
 # 発売前の作品があれば、そのことを書く

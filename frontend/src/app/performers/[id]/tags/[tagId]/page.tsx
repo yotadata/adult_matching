@@ -136,7 +136,7 @@ export default async function PerformerTagPage(props: Props) {
 
         <LinkChips label={`${names.performer}のほかのジャンル`} items={genres.filter((g) => g.tag_id !== tagId).slice(0, 12)
           .map((g) => ({ href: performerTagPath(id, g.tag_id), name: `${g.name}（${g.video_count}）`, nofollow: !g.indexable }))} />
-        <LinkChips label={`「${names.tag}」の作品が多い女優`} items={others.map((p) => ({ href: performerTagPath(p.id, tagId), name: p.name }))} />
+        <LinkChips label={`「${names.tag}」の作品がある女優`} items={others.map((p) => ({ href: performerTagPath(p.id, tagId), name: p.name }))} />
         <LinkChips label="一覧" items={[
           { href: performerPath, name: `${names.performer}の全作品` },
           { href: `/tags/${tagId}`, name: `「${names.tag}」の全作品` },
