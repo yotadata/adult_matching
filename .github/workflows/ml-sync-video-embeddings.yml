@@ -83,19 +83,6 @@ jobs:
           EOF
           fi
 
-      - name: Debug env
-        run: |
-          echo "==== docker/env/prd.ci.env ===="
-          cat docker/env/prd.ci.env
-          echo "SUPABASE_URL env: ${SUPABASE_URL}"
-          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY env set? ${NEXT_PUBLIC_SUPABASE_ANON_KEY:+yes}"
-          echo "SUPABASE_ANON_KEY env set? ${SUPABASE_ANON_KEY:+yes}"
-          if [[ -f docker/env/supabase-ca.crt ]]; then
-            echo "Supabase CA cert present"
-          else
-            echo "Supabase CA cert missing"
-          fi
-
       - name: Sync embeddings
         env:
           SYNC_VIDEO_ENV_FILE: docker/env/prd.ci.env
@@ -103,7 +90,8 @@ jobs:
           INPUT_LOOKBACK_DAYS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.lookback_days || '' }}
           INPUT_START_DATE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.start_date || '' }}
           INPUT_END_DATE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.end_date || '' }}
-          INPUT_SKIP_INGEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.skip_ingest || '' }}
+          # 定期実行の取得は fanza-ingest-daily.yml が行うので、ここでは飛ばす
+          INPUT_SKIP_INGEST: ${{ github.event_name == 'schedule' && 'true' || github.event.inputs.skip_ingest }}
           INPUT_SKIP_FETCH: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.skip_fetch || '' }}
         run: |
           LOOKBACK="${INPUT_LOOKBACK_DAYS:-$DEFAULT_LOOKBACK_DAYS}"

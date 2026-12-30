@@ -397,10 +397,6 @@ def _ensure_ipv4_hostaddr(conninfo: str, allow_pooler: bool = True) -> str:
                 auth = f"{auth}:{quote(password)}"
             netloc = f"{auth}@{pooler_host}:{pooler_port}"
             pooler_conn = urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
-            print(json.dumps({
-                "info": "pooler_url_computed",
-                "url": pooler_conn
-            }, ensure_ascii=False))
             return _ensure_ipv4_hostaddr(pooler_conn, allow_pooler=False)
 
         token = os.environ.get("SUPABASE_ACCESS_TOKEN")
@@ -430,8 +426,6 @@ def _fetch_pooler_connection(project_ref: str | None, token: str | None) -> str 
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.load(resp)
         conn = data.get("connectionString") or data.get("connection_string")
-        if conn:
-            print(json.dumps({"info": "pooler_url_used", "url": conn}, ensure_ascii=False))
         return conn
     except urllib.error.HTTPError as exc:
         print(json.dumps({"warn": "pooler_fetch_failed", "status": exc.code}, ensure_ascii=False), file=sys.stderr)
@@ -449,7 +443,6 @@ def main() -> None:
         raise ValueError("Database URL not provided. Set --db-url or SUPABASE_DB_URL / REMOTE_DATABASE_URL env.")
 
     db_url = _ensure_ipv4_hostaddr(db_url)
-    print(json.dumps({"info": "db_url", "url": db_url}, ensure_ascii=False))
 
     model_meta_path = artifacts_dir / "model_meta.json"
     meta: dict | None = None
@@ -467,18 +460,6 @@ def main() -> None:
     if not model_version:
         model_version = "unknown"
     print(json.dumps({"info": "model_version", "value": model_version}, ensure_ascii=False))
-
-    print(
-        json.dumps(
-            {
-                "debug": "connection_info",
-                "db_url": db_url,
-                "env_sslmode": os.environ.get("PGSSLMODE"),
-                "env_sslrootcert": os.environ.get("PGSSLROOTCERT"),
-            },
-            ensure_ascii=False,
-        )
-    )
 
     video_df = load_embeddings(artifacts_dir / "video_embeddings.parquet", "video_id")
     video_rows, video_skipped, video_non_uuid = prepare_rows(video_df, "video_id")

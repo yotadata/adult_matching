@@ -95,7 +95,6 @@ def _ensure_ipv4_hostaddr(conninfo: str, allow_pooler: bool = True) -> str:
                 auth = f"{auth}:{quote(password)}"
             netloc = f"{auth}@{pooler_host}:{pooler_port}"
             pooler_conn = urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
-            print(json.dumps({"info": "pooler_url_computed", "url": pooler_conn}, ensure_ascii=False))
             return _ensure_ipv4_hostaddr(pooler_conn, allow_pooler=False)
 
     if not ipv4_addr:
