@@ -70,7 +70,10 @@ jobs:
           import os
           print(urlparse(os.environ['REMOTE_DATABASE_URL']).password)
           ")
+          # プーラーの URL はシークレットと文字列が違うため、明示的に伏せる
+          echo "::add-mask::$DB_PASS"
           POOLER_URL="postgresql://postgres.${SUPABASE_PROJECT_ID}:${DB_PASS}@${SUPABASE_REGION}.pooler.supabase.com:5432/postgres?sslmode=require"
+          echo "::add-mask::$POOLER_URL"
           echo "POOLER_DATABASE_URL=${POOLER_URL}" >> "$GITHUB_ENV"
           echo "Pooler URL constructed (password masked)"
 

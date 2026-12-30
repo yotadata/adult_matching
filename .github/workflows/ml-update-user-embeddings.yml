@@ -67,11 +67,6 @@ jobs:
           ENV
           fi
 
-      - name: Debug env snapshot
-        run: |
-          echo "==== docker/env/prd.ci.env ===="
-          cat docker/env/prd.ci.env
-
       - name: Sync user embeddings
         env:
           SYNC_USER_ENV_FILE: docker/env/prd.ci.env
