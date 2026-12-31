@@ -16,7 +16,7 @@ create temp table words as select array['人妻','中出し','美少女','巨乳
 insert into videos (id, external_id, source, title, maker, series, distribution_code, product_released_at, sample_video_url, thumbnail_url, description, image_urls)
 select md5('v' || n)::uuid, 'scale' || n, 'FANZA',
   (select string_agg(w[1 + floor(random() * 30)::int], 'の' ) from words, generate_series(1, 12) g where n > 0),
-  'メーカー' || (n % 800), 'シリーズ' || (n % 5000), lpad(n::text, 13, '4'),
+  case when n % 6 = 0 then 'メーカー大' else 'メーカー' || (n % 800) end, 'シリーズ' || (n % 5000), lpad(n::text, 13, '4'),
   timestamptz '2000-01-01' + random() * 9000 * interval '1 day', 'https://example.invalid/s.mp4', 'https://example.invalid/t.jpg',
   repeat(md5('d' || n), 8), array(select 'https://example.invalid/images/' || md5(n::text || g) || '.jpg' from generate_series(1, 12) g)
 from generate_series(1, 240000) n;

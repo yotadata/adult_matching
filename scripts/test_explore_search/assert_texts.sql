@@ -25,6 +25,12 @@ select pg_temp.expect('deleted', pg_temp.hits('春'), '');
 insert into videos (id, external_id, source, title, product_released_at)
 values ('00000000-0000-4000-8000-0000000000b7', 'es-7', 'FANZA', '春の新作', '2026-02-01');
 select pg_temp.expect('inserted', pg_temp.hits('春'), '7');
+-- % と _ は列の境目をまたがない
+update videos set title = 'XxTitle', maker = 'YyMaker', series = 'ZzSeries' where external_id = 'es-7';
+select pg_temp.expect('wildcard across columns ' || q, pg_temp.hits(q), '')
+from unnest(array['XxTitle_YyMaker', 'title%maker', 'Maker_Zz', 'e%z']) q;
+select pg_temp.expect('wildcard in a column', pg_temp.hits('xx%tle yy_aker'), '7');
+update videos set title = '春の新作', maker = null, series = null where external_id = 'es-7';
 -- 順位のある作品が先
 insert into fanza_rankings (video_id, rank, source, external_id)
 values ('00000000-0000-4000-8000-0000000000b2', 1, 'test', 'es-2');

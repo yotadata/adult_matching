@@ -7,7 +7,7 @@ set statement_timeout = 0;
 create table public.video_search_texts (
   video_id uuid primary key references public.videos(id) on delete cascade,
   released_at timestamptz,
-  body text not null -- 題名・メーカー・シリーズ・配信コードを改行でつなぎ、小文字にしたもの
+  body text not null -- 題名・メーカー・シリーズ・配信コードを制御文字 chr(1) でつなぎ、小文字にしたもの
 );
 alter table public.video_search_texts enable row level security;
 revoke all on public.video_search_texts from anon, authenticated;
@@ -20,7 +20,7 @@ begin
   else
     insert into public.video_search_texts as s (video_id, released_at, body)
     values (new.id, new.product_released_at,
-      lower(concat_ws(chr(10), new.title, new.maker, new.series, new.distribution_code)))
+      lower(concat_ws(chr(1), new.title, new.maker, new.series, new.distribution_code)))
     on conflict (video_id) do update set released_at = excluded.released_at, body = excluded.body
     where (s.released_at, s.body) is distinct from (excluded.released_at, excluded.body);
   end if;
@@ -32,7 +32,7 @@ after insert or update of title, maker, series, distribution_code, product_relea
 on public.videos for each row execute function public.sync_video_search_text();
 
 insert into public.video_search_texts (video_id, released_at, body)
-select id, product_released_at, lower(concat_ws(chr(10), title, maker, series, distribution_code))
+select id, product_released_at, lower(concat_ws(chr(1), title, maker, series, distribution_code))
 from public.videos where external_id is not null and delisted_at is null;
 analyze public.video_search_texts;
 
@@ -97,8 +97,11 @@ begin
     changed := regexp_replace(definition,
       'v_filter := v_filter \|\| format\(\s*'' AND \(vi\.title ILIKE.*?END\);',
       $loop$v_keyword := v_keyword || format(
-          ' AND (s.body LIKE %L%s)',
-          '%' || lower(v_word) || '%',
+          ' AND (%s%s)',
+          -- % と _ はワイルドカードなので、列の境目をまたがないように列ごとに確かめ直す
+          format('s.body LIKE %L', '%' || lower(v_word) || '%') || CASE WHEN v_word ~ '[%_]' THEN format(
+            ' AND EXISTS (SELECT 1 FROM unnest(string_to_array(s.body, chr(1))) f WHERE f LIKE %L)',
+            '%' || lower(v_word) || '%') ELSE '' END,
           CASE WHEN v_videos IS NULL THEN '' ELSE format(' OR s.video_id = ANY(%L::uuid[])', v_videos) END);$loop$);
     if changed = definition then raise exception 'explore_videos のキーワード条件が見つかりません'; end if;
     definition := changed;
