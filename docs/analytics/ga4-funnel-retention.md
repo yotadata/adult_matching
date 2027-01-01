@@ -2,6 +2,7 @@
 
 イベント定義は [event-spec.md](event-spec.md)。以下の画面手順は実データでは未確認（本番反映前のため）。
 日付の区切りはプロパティのタイムゾーン（America/Los_Angeles）で、日本時間とは一致しない。
+事業KPIとしての暦月ログインMAUと、下記の直近30日MAU（WAU / MAU用）の定義の違いは [事業KPIツリー](../strategy/business_kpi_tree.md) を参照する。
 
 ## 1. デプロイ前に必要なこと
 

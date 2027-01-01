@@ -1,6 +1,7 @@
 # 要件定義（ドラフト）
 
 本プロジェクトで開発・運用する機能の要件を記録します。新規機能や仕様変更時は、ここをまず更新してから実装に着手してください。
+事業全体で追うKPIと施策の関係は [事業KPIツリー](strategy/business_kpi_tree.md) を参照してください。
 
 - 環境変数の一覧／設定方針は `docs/env/variables.md` に集約しています。GitHub Actions ごとの必要 Secrets や入力パラメータは `docs/env/github_actions.md` を参照してください。
 - GitHub Actions の命名規約および現在の命名一覧は `docs/workflows/naming_conventions.md` で管理します。ワークフローを追加・改名した場合は同ドキュメントを更新してください。

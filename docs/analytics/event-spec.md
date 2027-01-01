@@ -3,6 +3,7 @@
 実装: `frontend/src/lib/analytics.ts`, `frontend/src/components/AffiliateTracker.tsx`, `frontend/src/lib/affiliateLinks.ts`
 テスト: `bash scripts/test_affiliate_tracking/run.sh`, `bash scripts/test_ga4_funnel/run.sh`
 分析手順: [ga4-funnel-retention.md](ga4-funnel-retention.md)
+事業KPIと施策の関係: [事業KPIツリー](../strategy/business_kpi_tree.md)
 
 ## イベント
 
