@@ -29,7 +29,7 @@
 
 ## 2. 指標
 
-ページ種別は URL で分ける: `/videos/`、`/performers/`、`/tags/`、`/makers`、`/series`、`/archive`、その他。
+ページ種別は URL で分ける: `/videos/`、`/performers/{ID}`、`/performers/{ID}/tags/{ID}`、`/tags/`、`/makers`、`/series`、`/archive`、その他。女優×ジャンルは女優詳細と別の群にする。GSC のページフィルタでは、女優詳細は `/performers/[^/?]+/?(\?|$)`、組み合わせは `/performers/[^/?]+/tags/[^/?]+/?(\?|$)` の正規表現で分ける。
 
 ### Search Console
 
@@ -52,7 +52,7 @@
 | 再訪率 | [既存の定義](../analytics/ga4-funnel-retention.md) |
 | 送客率 | `affiliate_click` があるセッション ÷ セッション |
 
-- 新しいページ種別は `pageTypeFromPath`（`affiliateLinks.ts`）に追加する。追加しないと `other` になる。
+- 新しいページ種別は `pageTypeFromPath`（`affiliateLinks.ts`）に追加する。追加しないと既存の親ページ種別または `other` になる。女優×ジャンルは `performer_tag` として計測する。変更の本番反映前は `performer` に含まれていたため、前後を種別別に比較するときは区切って扱う。過去分を分ける必要がある場合は、ランディングページのパスで集計する（取得可能な範囲に限る）。
 - イベントデータの保持が 2 か月なので（[監査](../analytics/audit-2026-12-25.md)）、各時点の値を表に書き残す。
 
 ### インフラ
