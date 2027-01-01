@@ -7,7 +7,7 @@ const bundle = await build({
   bundle: true,
   write: false,
   alias: { '@': './src' },
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID': '"G-TEST"' },
   plugins: [{
     name: 'next-navigation-stub',
     setup(b) {
@@ -131,6 +131,29 @@ await test('SPA 遷移後は新しい page_type で数え直し、クリック�
   assert.equal(clicks.length, 1);
   assert.equal(clicks[0].page_type, 'list');
   await t.context.close();
+});
+
+await test('女優×ジャンルは女優詳細と区別して初回と SPA 遷移の page_type を送る', async () => {
+  const t = await open({ path: '/performers/p1/tags/t1/?page=2' });
+  const config = async () => t.page.evaluate(() => window.events.filter((e) => e[0] === 'config').at(-1)[2]);
+  try {
+    assert.equal((await config()).page_type, 'performer_tag');
+    assert.equal((await t.events('affiliate_impression')).filter((e) => e.page_type === 'performer_tag').length, 2);
+    await t.page.click('#reserved');
+    assert.equal((await t.events('probe')).at(-1).page_type, 'performer_tag');
+    await t.page.evaluate(() => { history.pushState({}, '', '/performers/p1'); dispatchEvent(new PopStateEvent('popstate')); });
+    await t.page.waitForTimeout(400);
+    assert.equal((await config()).page_type, 'performer');
+    await t.page.click('#reserved');
+    assert.equal((await t.events('probe')).at(-1).page_type, 'performer');
+    await t.page.evaluate(() => { history.pushState({}, '', '/performers/p1/tags/t1'); dispatchEvent(new PopStateEvent('popstate')); });
+    await t.page.waitForTimeout(400);
+    assert.equal((await config()).page_type, 'performer_tag');
+    await t.page.click('#reserved');
+    assert.equal((await t.events('probe')).at(-1).page_type, 'performer_tag');
+  } finally {
+    await t.context.close();
+  }
 });
 
 await test('作品ページへの内部リンクは ID なしの select_item', async () => {
