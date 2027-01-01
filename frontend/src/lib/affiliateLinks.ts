@@ -3,7 +3,7 @@
 export const MEASUREMENT_VERSION = '1';
 
 export type PageType =
-  | 'home' | 'grid' | 'swipe' | 'video' | 'performer' | 'tag' | 'maker' | 'series' | 'ranking' | 'search' | 'list' | 'user_list' | 'quiz' | 'other';
+  | 'home' | 'grid' | 'swipe' | 'video' | 'performer' | 'performer_tag' | 'tag' | 'maker' | 'series' | 'ranking' | 'search' | 'list' | 'user_list' | 'quiz' | 'other';
 
 export type StoreLink = {
   provider: 'fanza' | 'mgs';
@@ -42,6 +42,8 @@ export function pageTypeFromPath(pathname: string): PageType {
   if (pathname === '/grid') return 'grid';
   if (pathname === '/swipe') return 'swipe';
   if (pathname.startsWith('/videos/')) return 'video';
+  // 組み合わせページは女優詳細より先に判定する。
+  if (/^\/performers\/[^/]+\/tags\/[^/]+\/?$/.test(pathname)) return 'performer_tag';
   if (pathname.startsWith('/performers/')) return 'performer';
   if (pathname === '/tags' || pathname.startsWith('/tags/')) return 'tag';
   if (pathname === '/makers' || pathname.startsWith('/makers/')) return 'maker';
