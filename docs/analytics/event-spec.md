@@ -30,7 +30,9 @@
 
 アフィリエイト系の項目: `affiliate_provider`(fanza/mgs), `placement_id`, `click_location`(`placement_id` と同じ値。既存の集計は `placement_id` を使う), `link_id`(al_redirect/mgs_product/direct), `measurement_version`
 
-`page_type`: home/grid/swipe/video/performer/tag/search/list/user_list/quiz/other。2026-12-25 の変更より前は home/grid/swipe/tag/user_list/quiz が `other` だった。
+`page_type`: home/grid/swipe/video/performer/performer_tag/tag/maker/series/search/list/user_list/quiz/other。2026-12-25 の変更より前は home/grid/swipe/tag/user_list/quiz が `other` だった。
+
+`performer_tag` は `/performers/{女優ID}/tags/{タグID}` のページ（末尾スラッシュ・クエリの有無を問わない）。従来は `performer` として計測していたため、変更の本番反映前後で `performer` の件数を直接比較しない。既存の `page_type` を使い、ID やタグ名を追加送信しない。`item_type` と `destination_type` の分類は変更しない。
 
 新しい導線を足すときは、リンクか親要素に `data-aff-placement="..."` を付ける。付け忘れると `unknown` になる。
 
