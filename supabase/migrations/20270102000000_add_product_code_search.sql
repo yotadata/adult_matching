@@ -48,6 +48,8 @@ $$;
 
 create index videos_product_code_keys_idx on public.videos
   using gin (public.product_code_keys(source, external_id, maker_code));
+-- 式の索引の統計は、analyze するまで作られない
+analyze public.videos;
 
 -- 検索の 1 語に品番が一致する作品。読んだ品番のほか、番号の表の値（公式の品番、配信品番そのもの）も見る
 create function public.find_videos_by_code(p_word text) returns uuid[]
@@ -118,6 +120,10 @@ begin
   for fn in
     select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'explore_videos'
   loop
+    -- 足す関数は公開ロールに実行させないので、invoker のままだとキーワード検索がすべて失敗する
+    if not (select p.prosecdef from pg_proc p where p.oid = fn.oid) then
+      raise exception 'explore_videos が SECURITY DEFINER ではありません';
+    end if;
     definition := pg_get_functiondef(fn.oid);
     changed := replace(definition, 'v_keyword := v_keyword || format(',
       E'v_videos := nullif(coalesce(v_videos, ''{}'') || public.find_videos_by_code(v_word), ''{}'');\n        v_keyword := v_keyword || format(');

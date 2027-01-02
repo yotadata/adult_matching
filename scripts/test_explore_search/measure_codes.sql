@@ -10,6 +10,9 @@ analyze videos;
 analyze video_identifiers;
 select count(*) as videos from videos;
 set local role anon;
+do $$ begin
+  if json_array_length(public.explore_videos(p_query => 'QQQ-001')) is distinct from 2 then raise exception 'NG 品番の検索が当たらない'; end if;
+end $$;
 set local statement_timeout = '3s';
 \timing on
 select json_array_length(public.explore_videos(p_query => 'QQQ-001', p_limit => 30)) as hits;

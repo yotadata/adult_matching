@@ -15,7 +15,10 @@ from (values
   ('d1', 'mywife710',         'FANZA_AMATEUR', null,           3600),
   ('d2', 'mgs_300MIUM-001',   'mgs',           '300MIUM-001',  3600),
   ('d3', 'aiddb00046',        'FANZA',         null,           7200),
-  ('d4', '1akdl00345b',       'FANZA',         null,           3600)
+  ('d4', '1akdl00345b',       'FANZA',         null,           3600),
+  ('d5', 'h_1489j99200',      'FANZA',         null,           7200),
+  ('d6', '1wxyz00055',        'FANZA',         null,           9000),
+  ('d7', 'mgs_110WXYZ-055',   'mgs',           '110WXYZ-055',  7200)
 ) as v(n, e, s, m, d);
 insert into video_identifiers (video_id, id_type, value, edition, source)
 values ('00000000-0000-4000-8000-0000000000c9', 'maker', 'TMRD1213', 'DVD', 'maker_official');
@@ -47,7 +50,9 @@ begin
   for c in select * from (values
     ('c1', 'SSIS-144'), ('c2', 'AKDL-374'), ('c3', 'AKDL-374'), ('c4', 'FJIN-093'), ('c5', null),
     ('c6', null), ('c7', null), ('c8', 'A001-G01'), ('c9', 'TMRD-1213'),
-    ('d1', null), ('d2', null), ('d3', null), ('d4', 'AKDL-345b')
+    ('d1', null), ('d2', null), ('d3', null), ('d4', 'AKDL-345b'),
+    -- 接頭辞があって末尾の英字がない j99 も出さない。再生時間が違う組の MGS は短い形にしない
+    ('d5', null), ('d7', null)
   ) as t(n, expected)
   loop
     got := public.video_display_code(('00000000-0000-4000-8000-0000000000' || c.n)::uuid);

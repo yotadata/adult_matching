@@ -58,8 +58,8 @@ if [ "${SCALE:-1}" = 1 ]; then
   echo "== 適用後"
   out=$(psql_in -d scale < "$DIR/measure.sql" 2>&1)
   grep -E "offset=|経路" <<<"$out"
-  # 時間切れに限らず、失敗した呼び出しがあれば落とす。エラー文には巨大な SQL が付くので先頭だけ出す
   echo "== 品番"; psql_in -d scale < "$DIR/measure_codes.sql"
+  # 時間切れに限らず、失敗した呼び出しがあれば落とす。エラー文には巨大な SQL が付くので先頭だけ出す
   if grep -q "ERROR:" <<<"$out"; then grep -m3 "ERROR:" <<<"$out" >&2; exit 1; fi
   # 当たるはずの語が 0 件なら、速くても意味がない
   if grep -E "^(佐藤美咲0|さとうみさき|佐藤|花音|彼女) +offset=0 rows=0 " <<<"$out" >&2; then exit 1; fi
