@@ -52,3 +52,9 @@ test('末尾の英字が小文字でも、作品名にあれば足さない', ()
   assert.equal(titleHasCode('FJIN-093b 作品', 'FJIN-093b'), true);
   assert.equal(titleHasCode('FJIN-093 作品', 'FJIN-093b'), false);
 });
+
+test('作品の ID によらず品番を出す', () => {
+  for (const id of ['0abc', '1abc', 'eabc', 'fabc']) {
+    assert.deepEqual(productCodeFor({ id, source: 'FANZA', maker_code: null }, 'SNOS-408'), { code: 'SNOS-408', mgsCode: null }, id);
+  }
+});
