@@ -12,7 +12,7 @@ import VideoFacts from '@/components/VideoFacts';
 import { durationLabel } from '@/lib/pageFacts';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
-import { productCodeFor, showsProductCode, titleWithCode } from '@/lib/productCode';
+import { productCodeFor, productCodeText, showsProductCode, titleWithCode } from '@/lib/productCode';
 import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLead } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -63,20 +63,16 @@ const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | nu
   return data as unknown as VideoDetailWithRelations | null;
 });
 
-// 作品本体の取得に混ぜない。表がない・読めないときは、品番なしで表示する
+// 作品本体の取得に混ぜない。読めないときは、品番なしで表示する（MGS は品番欄の値を出す）
 const getProductCode = cache(async (id: string): Promise<string | null> => {
   if (!showsProductCode(id)) return null;
-  const { data, error } = await supabase
-    .from('video_identifiers')
-    .select('value')
-    .eq('video_id', id)
-    .eq('id_type', 'maker')
-    .eq('edition', 'DVD')
-    .order('value')
-    .limit(1)
-    .maybeSingle();
-  if (error) console.error(`Failed to load product code (${error.code})`);
-  return data?.value ?? null;
+  const { data, error } = await supabase.rpc('video_display_code', { p_video_id: id });
+  if (error) {
+    // 無効な UUID は作品の取得側で 404 にする
+    if (error.code !== '22P02') console.error(`Failed to load product code (${error.code})`);
+    return null;
+  }
+  return data as string | null;
 });
 
 function previewForSearch(video: VideoDetailWithRelations) {
@@ -93,9 +89,11 @@ export async function generateMetadata(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
   const { id } = await params;
-  const [video, stored] = await Promise.all([getVideo(id), getProductCode(id)]);
+  const [video, read] = await Promise.all([getVideo(id), getProductCode(id)]);
   if (!video) return { title: { absolute: `動画が見つかりません | ${SITE_NAME}` } };
-  const code = productCodeFor(video, stored);
+  const found = productCodeFor(video, read);
+  const code = found?.code ?? null;
+  const codeText = found && productCodeText(found);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers.name] : []);
 
@@ -103,12 +101,12 @@ export async function generateMetadata(
   const hasVideo = previewForSearch(video) !== null;
   const description = video.description
     ? (hasVideo
-      ? withVideoLead(`${code ? `品番: ${code}。` : ''}${video.description}`, performers)
-      : `${code ? `品番: ${code}。` : ''}${video.description}`.slice(0, 120))
+      ? withVideoLead(`${codeText ? `品番: ${codeText}。` : ''}${video.description}`, performers)
+      : `${codeText ? `品番: ${codeText}。` : ''}${video.description}`.slice(0, 120))
     : videoDescription({
       hasVideo,
       title: video.title,
-      code,
+      code: codeText,
       performers,
       maker: video.maker,
       releasedAt: video.product_released_at,
@@ -142,10 +140,10 @@ export default async function VideoPage(
   const { id } = await params;
   // 作品本体の取得と並行して始め、表示は Suspense で後から差し込む
   const relatedPromise = getRelatedVideos(supabase, id);
-  const [video, stored, catalogLinks] = await Promise.all([getVideo(id), getProductCode(id), getCatalogLinks(id)]);
+  const [video, read, catalogLinks] = await Promise.all([getVideo(id), getProductCode(id), getCatalogLinks(id)]);
   if (!video) notFound();
   const metaLinks: Record<string, string | undefined> = { メーカー: catalogLinks.maker?.href, シリーズ: catalogLinks.series?.href };
-  const code = productCodeFor(video, stored);
+  const found = productCodeFor(video, read);
 
   const performers = video.video_performers.flatMap(r => r.performers ? [r.performers] : []);
   const tags = video.video_tags.flatMap(r => r.tags ? [r.tags] : []);
@@ -156,7 +154,8 @@ export default async function VideoPage(
   const price = !delisted && video.price != null ? priceDisplay(video.price, video.source, '¥') : null;
   // 「----」のような空欄の代わりの値は出さない
   const meta = ([
-    ['品番', code],
+    ['品番', found?.code ?? null],
+    ['MGS品番', found?.mgsCode ?? null],
     ['メーカー', video.maker],
     ['レーベル', video.label],
     ['シリーズ', video.series],

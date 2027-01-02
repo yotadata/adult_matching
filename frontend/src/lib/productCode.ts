@@ -8,19 +8,33 @@ export function showsProductCode(videoId: string): boolean {
 // MGS の maker_code は作品ページの「品番」欄の値。変換せず、品番の形のものだけ出す
 const MGS_CODE = /^[0-9]*[A-Z][0-9A-Z]*(-[0-9A-Z]+){1,2}$/;
 
-// stored は video_identifiers のメーカー品番（DVD）。公式サイトはハイフンなしで書くので、表示では英字と数字の間に足す
+export type ProductCode = {
+  code: string; // title の先頭と「品番」に出す
+  mgsCode: string | null; // code が MGS の品番欄の値から先頭の数字を除いた形のとき、元の値
+};
+
+// read は DB の video_display_code が返す値。FANZA は公式の品番か配信品番から読んだもの、
+// MGS は先頭の数字を除いた形が FANZA の同じ作品にあるときだけ返る
 export function productCodeFor(
   video: { id: string; source: string | null; maker_code: string | null },
-  stored: string | null,
-): string | null {
+  read: string | null,
+): ProductCode | null {
   if (!showsProductCode(video.id)) return null;
-  if (video.source !== 'mgs') return stored && stored.replace(/^([A-Z]+)([0-9]+)$/, '$1-$2');
-  return video.maker_code && MGS_CODE.test(video.maker_code) ? video.maker_code : null;
+  if (video.source !== 'mgs') return read ? { code: read, mgsCode: null } : null;
+  const own = video.maker_code && MGS_CODE.test(video.maker_code) ? video.maker_code : null;
+  if (!own) return null;
+  return read && read !== own ? { code: read, mgsCode: own } : { code: own, mgsCode: null };
+}
+
+// 説明文に出す形
+export function productCodeText(found: ProductCode): string {
+  return found.mgsCode ? `${found.code}（MGS品番: ${found.mgsCode}）` : found.code;
 }
 
 // 作品名がすでに同じ品番を含むか。全角、ハイフンの有無、数字部のゼロ埋めの違いは同じとみなす
 export function titleHasCode(title: string, code: string): boolean {
-  const parts = code.split('-');
+  // 末尾の英字は小文字のことがある（FJIN-093b）
+  const parts = code.toUpperCase().split('-');
   const body = parts.map(p => (/^[0-9]+$/.test(p) ? `0*${Number(p)}` : p)).join('[-‐－ ]?');
   // 300MIUM のように数字で始まる品番は、前に数字が続くものを別の番号とみなす
   const before = /^[0-9]/.test(code) ? '[0-9A-Z]' : '[A-Z]';
