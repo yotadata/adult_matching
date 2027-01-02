@@ -1,13 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productCodeFor, productCodeText, showsProductCode, titleHasCode, titleWithCode } from '../../frontend/src/lib/productCode.ts';
-
-test('群は ID の先頭で決まる', () => {
-  assert.equal(showsProductCode('0abc'), true);
-  assert.equal(showsProductCode('1abc'), false);
-  assert.equal(showsProductCode('eabc'), true);
-  assert.equal(showsProductCode('fabc'), false);
-});
+import { productCodeFor, productCodeText, titleHasCode, titleWithCode } from '../../frontend/src/lib/productCode.ts';
 
 test('作品名に同じ品番があれば足さない', () => {
   for (const title of ['SNOS-408 作品', '作品 snos00408', '【ＳＮＯＳ－４０８】作品', 'SNOS 408']) {
@@ -20,9 +13,9 @@ test('作品名に同じ品番があれば足さない', () => {
   assert.equal(titleWithCode('作品', null), '作品');
 });
 
-const mgs = { id: '0abc', source: 'mgs', maker_code: '300MIUM-001' };
+const mgs = { source: 'mgs', maker_code: '300MIUM-001' };
 
-test('MGS は対象群だけ、品番欄の値を出す', () => {
+test('MGS は品番欄の値を出す', () => {
   assert.deepEqual(productCodeFor(mgs, null), { code: '300MIUM-001', mgsCode: null });
   for (const maker_code of ['AAS-001', '00324IDX-026B', '741A005-B01', '022BDSF-539-01']) {
     assert.equal(productCodeFor({ ...mgs, maker_code }, null).code, maker_code, maker_code);
@@ -30,7 +23,6 @@ test('MGS は対象群だけ、品番欄の値を出す', () => {
   for (const maker_code of [null, '', '----', 'abc123', '300MIUM001']) {
     assert.equal(productCodeFor({ ...mgs, maker_code }, null), null, String(maker_code));
   }
-  assert.equal(productCodeFor({ ...mgs, id: '1abc' }, null), null);
 });
 
 test('MGS は、FANZA で裏付けのある短い形を先に出し、元の値も残す', () => {
@@ -41,10 +33,9 @@ test('MGS は、FANZA で裏付けのある短い形を先に出し、元の値�
 });
 
 test('MGS 以外は DB が返した品番だけを出し、maker_code は使わない', () => {
-  const fanza = { id: '0abc', source: 'FANZA', maker_code: 'SNOS-999' };
+  const fanza = { source: 'FANZA', maker_code: 'SNOS-999' };
   assert.deepEqual(productCodeFor(fanza, 'SNOS-408'), { code: 'SNOS-408', mgsCode: null });
   assert.equal(productCodeFor(fanza, null), null);
-  assert.equal(productCodeFor({ ...fanza, id: '1abc' }, 'SNOS-408'), null);
 });
 
 test('数字や英字を含む品番も、作品名にあれば足さない', () => {

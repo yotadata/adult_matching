@@ -12,7 +12,7 @@ import VideoFacts from '@/components/VideoFacts';
 import { durationLabel } from '@/lib/pageFacts';
 import { getRelatedVideos } from '@/lib/relatedVideos';
 import { getCatalogLinks } from '@/lib/catalog';
-import { productCodeFor, productCodeText, showsProductCode, titleWithCode } from '@/lib/productCode';
+import { productCodeFor, productCodeText, titleWithCode } from '@/lib/productCode';
 import { breadcrumbParent, hasValue, searchablePreview, titleWithContext, videoDescription, videoObjectJsonLd, withVideoLead } from '@/lib/videoSeo';
 
 const SITE_URL = 'https://www.seihekilab.com';
@@ -65,7 +65,6 @@ const getVideo = cache(async (id: string): Promise<VideoDetailWithRelations | nu
 
 // 作品本体の取得に混ぜない。読めないときは、品番なしで表示する（MGS は品番欄の値を出す）
 const getProductCode = cache(async (id: string): Promise<string | null> => {
-  if (!showsProductCode(id)) return null;
   const { data, error } = await supabase.rpc('video_display_code', { p_video_id: id });
   if (error) {
     // 無効な UUID は作品の取得側で 404 にする
