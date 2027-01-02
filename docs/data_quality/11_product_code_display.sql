@@ -21,7 +21,7 @@ with c as (
       when id in (select video_id from official) then true
       when source <> 'FANZA' then false
       when ext ~ '^h_1724[a-z][0-9]{3}[a-z][0-9]+$' then true
-      when p is null or p[2] ~ '^(ai|re)' then false
+      when p is null or p[2] ~ '^(ai|re)' or (p[2] = 'j' and p[3] ~ '^99') then false
       when length(p[3]) = 5 and p[4] = '' then p[1] is not null or p[3] like '00%'
       when length(p[3]) = 5 and p[3] like '00%' then p[1] is not null
       when length(p[3]) = 6 and p[4] = '' then (p[1] ~ '^[0-9]+$' and p[3] like '0%') or (p[1] like 'h\_%' and p[3] like '00%')

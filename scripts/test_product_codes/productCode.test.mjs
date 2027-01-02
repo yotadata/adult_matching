@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productCodeFor, showsProductCode, titleHasCode, titleWithCode } from '../../frontend/src/lib/productCode.ts';
+import { productCodeFor, productCodeText, showsProductCode, titleHasCode, titleWithCode } from '../../frontend/src/lib/productCode.ts';
 
 test('群は ID の先頭で決まる', () => {
   assert.equal(showsProductCode('0abc'), true);
@@ -22,10 +22,10 @@ test('作品名に同じ品番があれば足さない', () => {
 
 const mgs = { id: '0abc', source: 'mgs', maker_code: '300MIUM-001' };
 
-test('MGS は対象群だけ、公式の品番を出す', () => {
-  assert.equal(productCodeFor(mgs, null), '300MIUM-001');
+test('MGS は対象群だけ、品番欄の値を出す', () => {
+  assert.deepEqual(productCodeFor(mgs, null), { code: '300MIUM-001', mgsCode: null });
   for (const maker_code of ['AAS-001', '00324IDX-026B', '741A005-B01', '022BDSF-539-01']) {
-    assert.equal(productCodeFor({ ...mgs, maker_code }, null), maker_code, maker_code);
+    assert.equal(productCodeFor({ ...mgs, maker_code }, null).code, maker_code, maker_code);
   }
   for (const maker_code of [null, '', '----', 'abc123', '300MIUM001']) {
     assert.equal(productCodeFor({ ...mgs, maker_code }, null), null, String(maker_code));
@@ -33,10 +33,16 @@ test('MGS は対象群だけ、公式の品番を出す', () => {
   assert.equal(productCodeFor({ ...mgs, id: '1abc' }, null), null);
 });
 
-test('MGS 以外は確認済みの品番だけを出し、maker_code は使わない', () => {
-  assert.equal(productCodeFor({ id: '0abc', source: 'FANZA', maker_code: null }, 'SNOS408'), 'SNOS-408');
+test('MGS は、FANZA で裏付けのある短い形を先に出し、元の値も残す', () => {
+  const found = productCodeFor({ ...mgs, maker_code: '110AKDL-374' }, 'AKDL-374');
+  assert.deepEqual(found, { code: 'AKDL-374', mgsCode: '110AKDL-374' });
+  assert.equal(productCodeText(found), 'AKDL-374（MGS品番: 110AKDL-374）');
+  assert.equal(titleWithCode('110AKDL-374 作品', found.code), '110AKDL-374 作品');
+});
+
+test('MGS 以外は DB が返した品番だけを出し、maker_code は使わない', () => {
   const fanza = { id: '0abc', source: 'FANZA', maker_code: 'SNOS-999' };
-  assert.equal(productCodeFor(fanza, 'SNOS-408'), 'SNOS-408');
+  assert.deepEqual(productCodeFor(fanza, 'SNOS-408'), { code: 'SNOS-408', mgsCode: null });
   assert.equal(productCodeFor(fanza, null), null);
   assert.equal(productCodeFor({ ...fanza, id: '1abc' }, 'SNOS-408'), null);
 });
@@ -49,4 +55,9 @@ test('数字や英字を含む品番も、作品名にあれば足さない', ()
   assert.equal(titleHasCode('00324IDX-026 作品', '00324IDX-026B'), false);
   assert.equal(titleHasCode('022BDSF-539-01', '022BDSF-539-01'), true);
   assert.equal(titleHasCode('022BDSF-539-02', '022BDSF-539-01'), false);
+});
+
+test('末尾の英字が小文字でも、作品名にあれば足さない', () => {
+  assert.equal(titleHasCode('FJIN-093b 作品', 'FJIN-093b'), true);
+  assert.equal(titleHasCode('FJIN-093 作品', 'FJIN-093b'), false);
 });
